@@ -749,6 +749,10 @@ body.pc-redim{cursor:col-resize;user-select:none}
 .pr-barre i{display:block;width:100%;max-width:26px;border-radius:4px 4px 0 0;background:#1971c2;min-height:2px}
 .pr-barre small{font-size:10.5px;color:var(--muted)}.pr-n{font-size:11.5px;font-weight:700;min-height:14px}
 .pc-tete h3[title]:hover,.pc-tete img.logo-p[title]:hover{text-decoration:underline;opacity:.85}
+.pc-an{display:inline-flex;align-items:center;justify-content:center;width:22px;margin-right:6px;vertical-align:middle}
+.pc-an img.logo-an{height:18px;width:auto;max-width:22px;margin:0}
+.pc-an-vide{height:18px;border-radius:50%;background:var(--line);color:var(--muted);font-size:11px;font-weight:700}
+.pc-lieux{display:inline-flex;gap:12px;align-items:center}.pc-lieux>span{display:inline-flex;align-items:center;gap:4px}.pc-lieux img.logo-an{height:18px}
 .cf-table{width:100%;border-collapse:collapse;font-size:13px}
 .cf-table th,.cf-table td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
 .cf-table td img.logo-p{height:16px;vertical-align:middle}
@@ -1551,7 +1555,7 @@ function renderConsultations(){
       <button class="btn-panneau${cMasque?'':' on'}" id="tog-compta" title="${cMasque?'Afficher':'Masquer'} la comptabilité">💶 Comptabilité <span class="fl">${cMasque?'▾':'▴'}</span></button>
       ${masque?`<input type="search" id="q-mini" placeholder="Rechercher un patient…" value="${esc(view.q)}" style="min-width:200px">
         <button class="primary small" id="add-mini">+ Nouvelle consultation</button>`:''}
-      ${dossierAttente?`<button class="small primary" id="dos-verifier2" title="La vérification hebdomadaire du dossier « ${esc(dossierCR().nom||'')} » est due : le navigateur demande de confirmer l'accès">📁 Vérifier les nouveaux comptes rendus</button>`:''}
+      ${attenteDossier.cr||attenteDossier.psg?`<button class="small primary" id="dos-verifier2" title="La vérification hebdomadaire des dossiers de comptes rendus est due : le navigateur demande de confirmer l'accès">📁 Vérifier les nouveaux comptes rendus</button>`:''}
       ${actifs.length?`<span class="filtres-actifs">Filtres actifs : <b>${actifs.join(' · ')}</b> <button class="small" id="raz-filtres">✕ Effacer</button></span>`:''}
       ${nSomnum?`<label class="somnum-masques" title="Les patients Somnum sont masqués par défaut ; cochez pour les afficher"><input type="checkbox" class="cb-somnum" ${view.voirSomnum?'checked':''}> ${logoAnalyse('PSG')}${view.voirSomnum?`${nSomnum} patient${nSomnum>1?'s':''} Somnum affiché${nSomnum>1?'s':''}`:`${nSomnum} patient${nSomnum>1?'s':''} Somnum masqué${nSomnum>1?'s':''}`}</label>`:''}
     </div>
@@ -1563,7 +1567,8 @@ function renderConsultations(){
           <div class="imp-lieux">${['PG','PSG'].map(a=>`<button class="imp-lieu" data-import="${a}" style="--fc:${COULEUR_ANALYSE[a]}" title="Importer des consultations réalisées à ${LIB_ANALYSE[a]}">${logoAnalyse(a)}<span>${LIB_ANALYSE[a]}</span></button>`).join('')}</div></div>
         <button id="btn-pdf" title="Polygraphies (Nox) et rapports d'observance PPC — vous pouvez aussi glisser les fichiers sur la page">📄 Importer des rapports<span class="sous">polygraphies, observance PPC (PDF)</span></button>
         <button id="btn-dap" title="Demande d'accord préalable (Sécurité sociale) : rangée dans les documents du patient (colonne « Documents »)">🛡️ Importer une DAP<span class="sous">demande d'accord préalable (PDF ou capture)</span></button>
-        ${dossierHTML()}
+        ${dossierHTML('cr')}
+        ${dossierHTML('psg')}
         <button id="btn-lecture-doc" title="Lire le médecin adresseur directement dans Doctolib ouvert (favori à installer une fois)">📖 Lecture Doctolib<span class="sous">médecins adresseurs, sans capture</span></button>
         <button id="b-informer-doc" title="Envoyer à chaque patient « à informer » le message Doctolib « 1 - Résultat de polygraphie » (favori à installer une fois)">${ICONES_CONTACT.Doctolib.replace('width="18" height="18"','width="15" height="15" style="vertical-align:-3px"')} Informer via Doctolib <b>${patientsAInformer().length}</b><span class="sous">message « 1 - Résultat de polygraphie » aux patients à informer</span></button>
         <a class="btn" href="#email" title="Lire un e-mail (fichier .eml ou texte copié) et ses pièces jointes">📧 Importer un e-mail</a>
@@ -2312,7 +2317,7 @@ function cartesPPC(tous){
   const entetes=PPC_COLS.map((c,i)=>`<span class="pc-th${T.k===c.k?' on':''}" data-pctri="${c.k}" title="Trier par ${c.lib.toLowerCase()} (cliquer à nouveau pour inverser)">${c.lib}${T.k===c.k?(T.dir>0?' ▲':' ▼'):''}<i class="pc-grip" data-col="${i}" title="Glisser pour élargir ou rétrécir la colonne (double-clic : taille d’origine)"></i></span>`).join('');
   const ligne=p=>{ const h=obsH(p), al=alerte(p), d0=init.get(p.key);
     return `<button class="pc-row${al?' pc-alerte':''}" data-k="${esc(p.key)}" title="Ouvrir la fiche complète">
-      <span class="pc-nom"><b>${esc(p.nom)}</b> ${esc(p.prenom||'')}${p.rv.appareil?`<small>${esc(p.rv.appareil)}</small>`:''}</span>
+      <span class="pc-nom">${p.analyse?`<span class="pc-an" title="Examen réalisé à ${esc(LIB_ANALYSE[p.analyse]||p.analyse)}">${logoAnalyse(p.analyse)}</span>`:'<span class="pc-an pc-an-vide" title="Lieu de l’examen non renseigné (PMB ou Somnum)">?</span>'}<b>${esc(p.nom)}</b> ${esc(p.prenom||'')}${p.rv.appareil?`<small>${esc(p.rv.appareil)}</small>`:''}</span>
       <span class="pc-v ${classeIAH(p.iah)}">${esc(p.iah)||'—'}</span>
       <span class="pc-v pc-d">${d0?fmtDate(d0):'—'}</span>
       <span class="pc-v">${h==null?'<span class="muted">—</span>':`<span class="${al?'val-bad':'val-ok'}">${al?'⚠️ ':''}${fmtObs(h)}</span>`}</span>
@@ -2320,6 +2325,7 @@ function cartesPPC(tous){
   return `<div class="pc-resume"><span><b>${L.length}</b> patient${L.length>1?'s':''} sous PPC</span>
       ${nAl?`<button class="pc-filtre${T.k==='obs'&&T.dir>0?' on':''}" data-alertes title="Trier par observance croissante : les alertes en premier">⚠️ <b>${nAl}</b> observance${nAl>1?'s':''} &lt; 4 h</button>`:'<span class="val-ok">✔ aucune observance &lt; 4 h</span>'}
       ${nSans?`<span class="muted">${nSans} sans rapport de télésuivi</span>`:''}
+      <span class="pc-lieux">${['PG','PSG'].map(a=>{ const n=L.filter(x=>x.analyse===a).length; return n?`<span title="Patients dont l’examen a été réalisé à ${LIB_ANALYSE[a]}">${logoAnalyse(a)} <b>${n}</b> ${LIB_ANALYSE[a]}</span>`:''; }).join('')}</span>
       <span class="spacer"></span><span class="hint">Clic sur un titre de colonne : tri ▲ / ▼ · bord droit du titre : largeur</span></div>
     <div class="pc-grille" style="--pc-gabarit:${gabaritPC()}">${groupes.map(g=>{ const nom=g.pr==='__none'?'Prestataire non renseigné':g.pr, ouvert=viewPPC.deroules.has(g.pr), na=g.l.filter(alerte).length;
       return `<section class="pc-carte" style="--pc:${g.pr==='__none'?COULEUR_PPC_SANS_PRESTA:couleurPresta(g.pr)}">
@@ -6049,52 +6055,68 @@ document.addEventListener('mousedown',e=>{ if(!view.ajoutOuvert) return;
 // À l'ouverture de la page, si la dernière vérification date de plus de 7 jours, les nouveaux PDF sont lus et intégrés.
 // Chaque fichier n'est lu qu'une fois (repéré par son chemin, sa taille et sa date de modification).
 const DOSSIER_JOURS=7, CR_MAX_DEFAUT=10; // à chaque vérification : seulement les 10 nouveaux CR les plus récents (0 = tous)
-const dossierCR = () => state.reglages && state.reglages.dossierCR || {};
+let dossierAttente=false; // (ancien nom, remplacé par attenteDossier)
+// Deux dossiers indépendants : comptes rendus de polygraphie (ex. CR Nox) et de polysomnographie Somnum (« CR PSG »,
+// rangés par mois dans des sous-dossiers : on choisit une fois le dossier parent, les sous-dossiers sont parcourus).
+const DOSSIERS={
+  cr:{cle:'dossierCR', id:'crNox', icone:'📁', titre:'Comptes rendus automatiques', exemple:'CR Nox', analyse:''},
+  psg:{cle:'dossierPSG', id:'crPSG', icone:'🌙', titre:'CR PSG (Somnum)', exemple:'PSG CR', analyse:'PSG'}};
+const regDossier = t => (state.reglages||{})[DOSSIERS[t].cle] || {};
+const majDossier = (t, v) => { state.reglages={...(state.reglages||{}), [DOSSIERS[t].cle]:v}; save(); };
+const dossierCR = () => regDossier('cr');
 const dossierPossible = () => typeof window.showDirectoryPicker==='function';
-async function choisirDossierCR(){
+const attenteDossier={cr:false, psg:false};
+async function choisirDossierCR(t='cr'){
+  const cfg=DOSSIERS[t];
   if(!dossierPossible()){ toast('Ouvrez ce fichier dans Chrome ou Edge pour choisir un dossier'); return; }
-  let h; try{ h=await window.showDirectoryPicker({id:'crNox', mode:'read'}); }catch(e){ return; } // fenêtre fermée
-  await DocsCR.put('dossierCR', h);
+  let h; try{ h=await window.showDirectoryPicker({id:cfg.id, mode:'read'}); }catch(e){ return; } // fenêtre fermée
+  await DocsCR.put(cfg.cle, h);
   // Premier passage : tout l'historique, ou seulement les comptes rendus à venir
   toast('Comptage des comptes rendus du dossier…');
   const deja=[]; try{ for await (const x of pdfsDuDossier(h)){ const f=await x.e.getFile(); deja.push(x.chemin+'|'+f.size+'|'+f.lastModified); } }catch(e){ console.error(e); }
-  const tout=deja.length && confirm(`Le dossier « ${h.name} » contient déjà ${deja.length} PDF.\n\nOK : les intégrer tous maintenant (comptez environ ${Math.max(1,Math.round(deja.length/60))} min, page ouverte ; les patients absents du tableau seront ajoutés).\nAnnuler : ne rien reprendre de l'existant, seulement les comptes rendus ajoutés à partir d'aujourd'hui.`);
+  const tout=deja.length && confirm(`Le dossier « ${h.name} » (et ses sous-dossiers) contient déjà ${deja.length} PDF.\n\nOK : les intégrer maintenant (selon le réglage « Lire », par défaut les ${CR_MAX_DEFAUT} plus récents ; page ouverte ; les patients absents du tableau seront ajoutés).\nAnnuler : ne rien reprendre de l'existant, seulement les comptes rendus ajoutés à partir d'aujourd'hui.`);
   const vus={}; if(!tout) deja.forEach(k=>vus[k]=today());
-  state.reglages={...(state.reglages||{}), dossierCR:{nom:h.name, choisi:today(), derniere:tout?'':new Date().toISOString(), vus}}; save();
-  toast(`📁 Dossier « ${h.name} » mémorisé${tout?' : intégration en cours…':' : vérification chaque semaine'}`);
-  if(tout) verifierDossierCR(true); else render();
+  majDossier(t, {...regDossier(t), nom:h.name, choisi:today(), derniere:tout?'':new Date().toISOString(), vus});
+  toast(`${cfg.icone} Dossier « ${h.name} » mémorisé${tout?' : intégration en cours…':' : vérification chaque semaine'}`);
+  if(tout) verifierDossierCR(true, t); else render();
 }
-// Tous les PDF du dossier et de ses sous-dossiers
+// Tous les PDF du dossier et de ses sous-dossiers (ex. un sous-dossier par mois)
 async function* pdfsDuDossier(dir, chemin=''){
   for await (const [nom, e] of dir.entries()){
     if(e.kind==='directory') yield* pdfsDuDossier(e, chemin+nom+'/');
     else if(/\.pdf$/i.test(nom)) yield {e, chemin:chemin+nom};
   }
 }
-async function verifierDossierCR(parUtilisateur=false){
+// complet=true : importation complète — tous les PDF du dossier et des sous-dossiers, y compris ceux déjà vus ou écartés
+// (un compte rendu déjà importé est reconnu et n'est pas doublé)
+async function verifierDossierCR(parUtilisateur=false, t='cr', complet=false){
+  const cfg=DOSSIERS[t];
   if(importLog && !importLog.done) return;
-  let h; try{ h=await DocsCR.get('dossierCR'); }catch(e){}
-  if(!h){ if(parUtilisateur) choisirDossierCR(); return; }
+  let h; try{ h=await DocsCR.get(cfg.cle); }catch(e){}
+  if(!h){ if(parUtilisateur) choisirDossierCR(t); return; }
   // l'accès doit parfois être reconfirmé (une fois par session) : il faut alors un clic
   let perm=await h.queryPermission({mode:'read'});
   if(perm!=='granted' && parUtilisateur) perm=await h.requestPermission({mode:'read'});
-  if(perm!=='granted'){ dossierAttente=true; render(); return; }
-  dossierAttente=false;
-  const d=dossierCR(), vus=d.vus||{};
+  if(perm!=='granted'){ attenteDossier[t]=true; render(); return; }
+  attenteDossier[t]=false;
+  const d=regDossier(t), vus=d.vus||{};
   importLog={done:false, p:0, label:`Lecture du dossier « ${h.name} »…`, lines:[]}; render();
   const nouveaux=[];
-  try{ for await (const x of pdfsDuDossier(h)){ const f=await x.e.getFile(); const k=x.chemin+'|'+f.size+'|'+f.lastModified; if(!vus[k]) nouveaux.push({k,f,chemin:x.chemin}); } }
+  try{ for await (const x of pdfsDuDossier(h)){ const f=await x.e.getFile(); const k=x.chemin+'|'+f.size+'|'+f.lastModified; if(complet || !vus[k]) nouveaux.push({k,f,chemin:x.chemin}); } }
   catch(e){ console.error(e); importLog.lines.push(`❌ Lecture du dossier impossible (${esc(e.message||e)}).`); }
   // seulement les N comptes rendus les plus récents (réglage « Lire : les 10 derniers », par défaut) ; les plus anciens
-  // sont notés comme vus : ils ne seront plus proposés
-  const max=+(d.max??CR_MAX_DEFAUT); let nVieux=0;
+  // sont notés comme vus : ils ne seront plus proposés (sauf importation complète)
+  const max=complet?0:+(d.max??CR_MAX_DEFAUT); let nVieux=0;
+  if(complet) nouveaux.sort((a,b)=>a.f.lastModified-b.f.lastModified); // du plus ancien au plus récent
   if(max>0 && nouveaux.length>max){ nouveaux.sort((a,b)=>b.f.lastModified-a.f.lastModified); const vieux=nouveaux.splice(max); vieux.forEach(x=>vus[x.k]=today()); nVieux=vieux.length; }
   let nI=0, nA=0;
   for(const [i,x] of nouveaux.entries()){
     importLog.label=`${x.chemin} (${i+1}/${nouveaux.length})`; importLog.p=i/nouveaux.length; refreshLog();
     try{
       let text=await fileToText(x.f);
-      if(classify(text)==='poly' && (estRapportExamen(text)||estCRMaison(text)||/polygraphie|polysomnographie/i.test(text))){
+      // dossier CR PSG : tout compte rendu y est une polysomnographie Somnum (analyse « Somnum »)
+      if(cfg.analyse==='PSG') text='Compte rendu de polysomnographie\n'+text;
+      if(cfg.analyse==='PSG' || (classify(text)==='poly' && (estRapportExamen(text)||estCRMaison(text)||/polygraphie|polysomnographie/i.test(text)))){
         // nom du fichier (« Stéphanie CHIRON.pdf ») : utilisé seulement si le nom n'est pas trouvé dans le texte
         const nomF=x.chemin.split('/').pop().replace(/\.pdf$/i,'').trim();
         if(!(estCRMaison(text)?parseCRMaison(text):parsePolygraphie(text)).nom && /[A-ZÀ-Þ]{2,}/.test(nomF)) text+=`\nPatient : ${nomF}\n`;
@@ -6102,37 +6124,44 @@ async function verifierDossierCR(parUtilisateur=false){
       else nA++;
       vus[x.k]=today();
     }catch(e){ console.error(e); importLog.lines.push(`❌ ${esc(x.chemin)} : lecture impossible (${esc(e.message||e)}).`); }
-    state.reglages={...(state.reglages||{}), dossierCR:{...dossierCR(), vus}}; save();
+    majDossier(t, {...regDossier(t), vus});
   }
-  state.reglages={...(state.reglages||{}), dossierCR:{...dossierCR(), nom:h.name, derniere:new Date().toISOString(), vus}}; save();
+  majDossier(t, {...regDossier(t), nom:h.name, derniere:new Date().toISOString(), vus});
   importLog.lines.unshift(nouveaux.length
-    ? `📁 Dossier « ${esc(h.name)} » : ${nouveaux.length} nouveau(x) fichier(s) — ${nI} compte(s) rendu(s) intégré(s)${nA?`, ${nA} autre(s) document(s) ignoré(s)`:''}${nVieux?` ; ${nVieux} plus ancien(s) non lu(s) (réglage : les ${max} plus récents)`:''}.`
-    : `📁 Dossier « ${esc(h.name)} » : aucun nouveau compte rendu.`);
+    ? `${cfg.icone} Dossier « ${esc(h.name)} »${complet?' (importation complète)':''} : ${nouveaux.length} ${complet?'fichier(s) lu(s)':'nouveau(x) fichier(s)'} — ${nI} compte(s) rendu(s) intégré(s)${nA?`, ${nA} autre(s) document(s) ignoré(s)`:''}${nVieux?` ; ${nVieux} plus ancien(s) non lu(s) (réglage : les ${max} plus récents)`:''}.`
+    : `${cfg.icone} Dossier « ${esc(h.name)} » : aucun nouveau compte rendu.`);
   importLog.done=true; render();
 }
-let dossierAttente=false;
-// À l'ouverture : vérification si la dernière date de plus de 7 jours
+// À l'ouverture : vérification de chaque dossier si la dernière date de plus de 7 jours (l'un après l'autre)
 async function verifierDossierAuto(){
-  const d=dossierCR(); if(!d.nom || !dossierPossible()) return;
-  const der=d.derniere?Date.parse(d.derniere):0;
-  if(Date.now()-der < DOSSIER_JOURS*864e5) return;
-  verifierDossierCR(false);
+  if(!dossierPossible()) return;
+  for(const t of Object.keys(DOSSIERS)){
+    const d=regDossier(t); if(!d.nom) continue;
+    const der=d.derniere?Date.parse(d.derniere):0;
+    if(Date.now()-der < DOSSIER_JOURS*864e5) continue;
+    while(importLog && !importLog.done) await new Promise(r=>setTimeout(r,1000));
+    await verifierDossierCR(false, t);
+  }
 }
-function dossierHTML(){
-  const d=dossierCR();
-  if(!d.nom) return `<button id="dos-choisir" title="Choisir une fois le dossier où sont rangés les comptes rendus (ex. CR Nox) : ils seront ensuite intégrés automatiquement chaque semaine">📁 Comptes rendus automatiques<span class="sous">choisir le dossier (ex. CR Nox)</span></button>`;
+function dossierHTML(t='cr'){
+  const cfg=DOSSIERS[t], d=regDossier(t), att=attenteDossier[t];
+  if(!d.nom) return `<button data-dos="choisir" data-t="${t}" title="Choisir une fois le dossier où sont rangés ces comptes rendus (ex. ${cfg.exemple}) ; ses sous-dossiers (un par mois…) sont lus aussi. Ils seront ensuite intégrés automatiquement chaque semaine">${cfg.icone} ${cfg.titre}<span class="sous">choisir le dossier (ex. ${cfg.exemple})</span></button>`;
   const der=d.derniere?new Date(d.derniere):null, proch=der?new Date(der.getTime()+DOSSIER_JOURS*864e5):null;
-  return `<div class="dossier-cr${dossierAttente?' attente':''}"><div><b>📁 ${esc(d.nom)}</b> <span class="sous">${der?`vérifié le ${der.toLocaleDateString('fr-FR')} · prochaine fois vers le ${proch.toLocaleDateString('fr-FR')}`:'jamais vérifié'}</span>
-    ${dossierAttente?'<span class="sous" style="color:var(--warn)">⏰ vérification due : cliquez « Vérifier » pour autoriser l\'accès</span>':''}</div>
-    <div class="toolbar" style="margin:4px 0 0"><button class="small${dossierAttente?' primary':''}" id="dos-verifier">🔄 Vérifier maintenant</button><button class="small" id="dos-changer" title="Choisir un autre dossier">Changer</button>
-      <label class="sous" title="Les comptes rendus plus anciens ne sont pas relus : ils sont notés comme vus">Lire : <select id="dos-max">${[[10,'les 10 plus récents'],[20,'les 20 plus récents'],[50,'les 50 plus récents'],[0,'tous les nouveaux']].map(([v,l])=>`<option value="${v}"${v===+(d.max??CR_MAX_DEFAUT)?' selected':''}>${l}</option>`).join('')}</select></label></div></div>`;
+  return `<div class="dossier-cr${att?' attente':''}"><div><b>${cfg.icone} ${esc(d.nom)}</b>${t==='psg'?' <span class="sous">(Somnum, sous-dossiers compris)</span>':''} <span class="sous">${der?`vérifié le ${der.toLocaleDateString('fr-FR')} · prochaine fois vers le ${proch.toLocaleDateString('fr-FR')}`:'jamais vérifié'}</span>
+    ${att?'<span class="sous" style="color:var(--warn)">⏰ vérification due : cliquez « Vérifier » pour autoriser l\'accès</span>':''}</div>
+    <div class="toolbar" style="margin:4px 0 0"><button class="small${att?' primary':''}" data-dos="verifier" data-t="${t}">🔄 Vérifier maintenant</button><button class="small" data-dos="complet" data-t="${t}" title="Lire TOUS les comptes rendus du dossier et de ses sous-dossiers, y compris les anciens déjà vus ou écartés (ceux déjà importés ne sont pas doublés)">📥 Importation complète</button><button class="small" data-dos="choisir" data-t="${t}" title="Choisir un autre dossier">Changer</button>
+      <label class="sous" title="Les comptes rendus plus anciens ne sont pas relus : ils sont notés comme vus">Lire : <select data-dos-max="${t}">${[[10,'les 10 plus récents'],[20,'les 20 plus récents'],[50,'les 50 plus récents'],[0,'tous les nouveaux']].map(([v,l])=>`<option value="${v}"${v===+(d.max??CR_MAX_DEFAUT)?' selected':''}>${l}</option>`).join('')}</select></label></div></div>`;
 }
 function bindDossier(app){
-  const c=app.querySelector('#dos-choisir'); if(c) c.onclick=choisirDossierCR;
-  const v=app.querySelector('#dos-verifier'); if(v) v.onclick=()=>verifierDossierCR(true);
-  const ch=app.querySelector('#dos-changer'); if(ch) ch.onclick=choisirDossierCR;
-  const mx=app.querySelector('#dos-max'); if(mx) mx.onchange=()=>{ state.reglages={...(state.reglages||{}), dossierCR:{...dossierCR(), max:+mx.value}}; save(); toast(+mx.value?`Seuls les ${mx.value} comptes rendus les plus récents seront lus`:'Tous les nouveaux comptes rendus seront lus'); };
-  const v2=app.querySelector('#dos-verifier2'); if(v2) v2.onclick=()=>verifierDossierCR(true);
+  app.querySelectorAll('[data-dos="choisir"]').forEach(b=>b.onclick=()=>choisirDossierCR(b.dataset.t));
+  app.querySelectorAll('[data-dos="verifier"]').forEach(b=>b.onclick=()=>verifierDossierCR(true, b.dataset.t));
+  app.querySelectorAll('[data-dos="complet"]').forEach(b=>b.onclick=async()=>{ const t=b.dataset.t;
+    let h; try{ h=await DocsCR.get(DOSSIERS[t].cle); }catch(e){}
+    let n=0; if(h){ try{ if(await h.queryPermission({mode:'read'})!=='granted') await h.requestPermission({mode:'read'}); for await (const x of pdfsDuDossier(h)) n++; }catch(e){} }
+    if(!confirm(`Importation complète du dossier « ${regDossier(t).nom} »${n?` : ${n} PDF (sous-dossiers compris)`:''}.\n\nTous les comptes rendus seront relus, y compris les anciens ; ceux déjà importés ne seront pas doublés.\nComptez environ ${Math.max(1,Math.round(n/60))} min, page ouverte.`)) return;
+    verifierDossierCR(true, t, true); });
+  app.querySelectorAll('[data-dos-max]').forEach(mx=>mx.onchange=()=>{ const t=mx.dataset.dosMax; majDossier(t, {...regDossier(t), max:+mx.value}); toast(+mx.value?`Seuls les ${mx.value} comptes rendus les plus récents seront lus`:'Tous les nouveaux comptes rendus seront lus'); });
+  const v2=app.querySelector('#dos-verifier2'); if(v2) v2.onclick=async()=>{ for(const t of Object.keys(DOSSIERS)) if(attenteDossier[t]){ await verifierDossierCR(true, t); while(importLog && !importLog.done) await new Promise(r=>setTimeout(r,1000)); } };
 }
 
 /* ============ Télésuivi PPC : plateformes des prestataires + coffre des identifiants ============ */
