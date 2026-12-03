@@ -787,6 +787,49 @@ tr.sv-retard td{background:color-mix(in srgb,#e03131 7%,transparent)}
 .cp-totaux b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.cp-totaux span{font-size:12px;color:var(--muted)}
 .cp-eur{width:84px;text-align:right}
 .cp-t select{font-size:12.5px;padding:3px 5px}
+.tc-barre{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 6px}
+.tc-modes{display:inline-flex}.tc-modes button{border-radius:0}.tc-modes button:first-child{border-radius:8px 0 0 8px}.tc-modes button:last-child{border-radius:0 8px 8px 0}.tc-modes button+button{margin-left:-1px}
+.tc-modes button.on{background:#1971c2;color:#fff;border-color:#1971c2}
+.tc-barre select{font-size:12.5px;padding:3px 6px}
+.tc-menu{position:absolute;z-index:60;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;box-shadow:0 8px 24px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:3px;font-size:13.5px;max-height:70vh;overflow:auto}
+table.tc{width:auto;min-width:100%}
+table.tc.tc-serre{min-width:0}
+table.tc.tc-serre th{white-space:normal;line-height:1.2;vertical-align:bottom}
+table.tc.tc-serre td,table.tc.tc-serre th{padding-left:5px;padding-right:5px}
+.tc-barre button.on{background:#1971c2;color:#fff;border-color:#1971c2}
+table.tc .tc-cache{display:none!important}
+table.tc th.tc-th{position:relative}
+.tc-grip{position:absolute;top:0;bottom:0;right:-4px;width:9px;cursor:col-resize;z-index:2}
+.tc-grip::after{content:'';position:absolute;top:25%;bottom:25%;left:4px;width:1px;background:var(--line)}
+.tc-grip:hover::after{background:#1971c2;width:2px}
+table.tc td.tc-coupe{overflow:hidden;text-overflow:ellipsis}
+table.tc td.tc-coupe input,table.tc td.tc-coupe select{max-width:100%;min-width:0!important}
+table.tc-compact th,table.tc-compact td{padding:2px 5px!important;font-size:12px!important}
+table.tc-compact input,table.tc-compact select{font-size:11.5px!important;padding:1px 4px!important}
+table.tc-compact img.logo-p{height:14px!important}
+table.tc-large th,table.tc-large td{padding:9px 12px!important;font-size:15px!important}
+table.tc-large input,table.tc-large select{font-size:14px!important;padding:5px 7px!important}
+.cp-nat{width:150px}.cp-code{width:84px}
+.cp-t input.cp-sug::placeholder{color:color-mix(in srgb,var(--muted) 85%,transparent);font-style:italic;opacity:1}
+.cp-t select.cp-sug{color:var(--muted);font-style:italic}
+/* ===== En-tête : rubriques, sous-onglets, actions discrètes ===== */
+.nav-rubriques a{font-size:14.5px!important;padding:7px 16px!important}
+.sous-nav{flex-basis:100%;order:10;display:flex;gap:2px;width:fit-content;margin-top:-2px}
+.sous-nav[hidden],.sn-groupe[hidden]{display:none!important}
+.sous-nav{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}
+.sn-groupe{display:flex;gap:2px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:3px}
+.sous-nav a{font-size:12.5px!important;padding:5px 12px!important}
+.ic-discret{display:inline-flex;align-items:center;gap:3px;background:transparent;border:1px solid transparent;border-radius:9px;padding:5px 8px;font-size:16px;color:var(--muted);text-decoration:none;cursor:pointer;position:relative}
+.ic-discret:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);border-color:var(--line)}
+.ic-discret.active{background:var(--accent-soft);color:var(--accent)}
+.ic-discret .nav-n{font-size:10.5px;position:absolute;top:-3px;right:-4px;min-width:16px;padding:0 4px;line-height:16px;text-align:center}
+.menu-donnees{position:relative;display:inline-flex}
+.pt-attention{position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:#e03131}
+.donnees-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:50;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;min-width:220px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:3px}
+.donnees-pop[hidden]{display:none}
+.donnees-pop button{justify-content:flex-start;text-align:left;width:100%}
+.dp-titre{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:6px 4px 2px}
+.dp-titre:first-child{margin-top:0}
 .cf-table{width:100%;border-collapse:collapse;font-size:13px}
 .cf-table th,.cf-table td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
 .cf-table td img.logo-p{height:16px;vertical-align:middle}
@@ -869,27 +912,45 @@ tr.sv-retard td{background:color-mix(in srgb,#e03131 7%,transparent)}
 <body>
 <header>
   <h1><span class="marque" aria-hidden="true">🌙</span><span>Suivi sommeil<small>consultations · PPC · OAM</small></span></h1>
-  <nav>
-    <a href="#afaire" id="nav-afaire" title="Patients à informer et comptes rendus en attente depuis plus de 30 jours">✅ À faire <span class="nav-n" id="nav-afaire-n"></span></a>
-    <a href="#consultations" id="nav-consult">Consultations</a>
-    <a href="#calendrier" id="nav-cal" title="Calendrier mensuel des examens : patients et IAH jour par jour">📅 Calendrier</a>
-    <a href="#ppc" id="nav-ppc">Patients PPC</a>
-    <a href="#oam" id="nav-oam">Patients OAM</a>
-    <a href="#complexes" id="nav-cx">Patients compliqués</a>
-    <a href="#suivi" id="nav-suivi" title="Appels, rendez-vous à 4 mois et annuels (PMB ou Somnum)">📞 Suivi des patients</a>
+  <!-- Rubriques : Patients (vue consultations / calendrier) · Patients traités (PPC, OAM, compliqués, organisation du suivi) · Comptabilité -->
+  <nav class="nav-rubriques" aria-label="Rubriques">
+    <a href="#consultations" id="rub-patients" data-rub="patients" title="Consultations et calendrier des examens">👥 Patients</a>
+    <a href="#ppc" id="rub-ttt" data-rub="ttt" title="Patients sous PPC, sous OAM, patients compliqués et organisation du suivi">🩺 Patients traités</a>
     <a href="#compta" id="nav-compta" title="Actes, facturation et règlements (PMB ou Somnum)">💶 Comptabilité</a>
   </nav>
   <div class="spacer"></div>
   <div class="actions-entete">
   <button id="btn-ajout" class="primary" title="Nouvelle consultation, imports (consultations, rapports, DAP, e-mail), Doctolib">➕ Ajouter ▾</button>
-  <button id="btn-alertes" title="Alertes de suivi : visites à 4 mois et annuelles (patients sous PPC ou OAM)">🔔 Alertes <span class="nav-n" id="alertes-n" hidden></span></button>
-  <button id="btn-auto" title="Sauvegarde automatique dans un dossier (ex. Google Drive)">☁️ Sauvegarde auto</button>
-  <button id="btn-export" title="Enregistrer une sauvegarde complète dans le dossier « Suivi sommeil » (dans Logiciels Pro (CLAUDE)) (choisi une fois)">💾 Sauvegarder</button>
-  <button id="btn-import" title="Restaurer depuis une sauvegarde .json">📂 Restaurer</button>
-  <button id="btn-csv" title="Exporter le tableau des consultations pour Excel">📊 Export Excel</button>
-  <button id="btn-sheet" title="Copier les examens pour les coller dans votre Google Sheet (Etat · Nom · IAH · Action · Prestataire · Commentaire · Médecin adresseur · Date)">📗 Vers Google Sheet</button>
-  <button id="btn-theme" title="Passer en mode sombre / clair"></button>
+  <a href="#afaire" id="nav-afaire" class="ic-discret" title="À faire : patients à informer, comptes rendus en attente, jours à vérifier">✅<span class="nav-n" id="nav-afaire-n"></span></a>
+  <button id="btn-alertes" class="ic-discret" title="Alertes de suivi : visites à 4 mois et annuelles (patients sous PPC ou OAM)">🔔<span class="nav-n" id="alertes-n" hidden></span></button>
+  <div class="menu-donnees">
+    <button id="btn-donnees" class="ic-discret" title="Sauvegardes, restauration, exports et affichage" aria-haspopup="true">⚙️<span class="pt-attention" hidden></span></button>
+    <div class="donnees-pop" id="donnees-pop" hidden>
+      <div class="dp-titre">Données</div>
+      <button id="btn-auto" title="Sauvegarde automatique dans un dossier (ex. Google Drive)">☁️ Sauvegarde auto</button>
+      <button id="btn-export" title="Enregistrer une sauvegarde complète dans le dossier « Suivi sommeil » (dans Logiciels Pro (CLAUDE)) (choisi une fois)">💾 Sauvegarder</button>
+      <button id="btn-import" title="Restaurer depuis une sauvegarde .json">📂 Restaurer</button>
+      <div class="dp-titre">Exports</div>
+      <button id="btn-csv" title="Exporter le tableau des consultations pour Excel">📊 Export Excel</button>
+      <button id="btn-sheet" title="Copier les examens pour les coller dans votre Google Sheet (Etat · Nom · IAH · Action · Prestataire · Commentaire · Médecin adresseur · Date)">📗 Vers Google Sheet</button>
+      <div class="dp-titre">Affichage</div>
+      <button id="btn-theme" title="Passer en mode sombre / clair"></button>
+    </div>
   </div>
+  </div>
+  <!-- Sous-onglets de la rubrique ouverte -->
+  <nav class="sous-nav" id="sous-nav" aria-label="Vues">
+    <span class="sn-groupe" id="sn-patients">
+      <a href="#consultations" id="nav-consult">📋 Vue consultations</a>
+      <a href="#calendrier" id="nav-cal" title="Calendrier mensuel des examens : patients et IAH jour par jour">📅 Vue calendrier</a>
+    </span>
+    <span class="sn-groupe" id="sn-ttt">
+      <a href="#ppc" id="nav-ppc">🫁 Patients sous PPC</a>
+      <a href="#oam" id="nav-oam">🦷 Patients sous OAM</a>
+      <a href="#complexes" id="nav-cx">⚠️ Patients compliqués</a>
+      <a href="#suivi" id="nav-suivi" title="Appels, rendez-vous à 4 mois et annuels (PMB ou Somnum)">📞 Organisation du suivi</a>
+    </span>
+  </nav>
   <input type="file" id="file-import" accept=".json,application/json" hidden>
   <input type="file" id="pdf-import" accept=".pdf,application/pdf,image/*,.eml,.msg" multiple hidden>
   <input type="file" id="dap-import" accept=".pdf,application/pdf,image/*" multiple hidden>
@@ -989,6 +1050,11 @@ function render(){
   document.getElementById('nav-cal').classList.toggle('active', h==='calendrier');
   document.getElementById('nav-suivi').classList.toggle('active', h==='suivi');
   document.getElementById('nav-compta').classList.toggle('active', h==='compta');
+  // rubriques et sous-onglets ; chaque rubrique rouvre la dernière vue utilisée
+  const rubP=['consultations','calendrier','import','doublons','email'].includes(h), rubT=['ppc','oam','complexes','suivi'].includes(h)||h.startsWith('fiche/');
+  document.getElementById('rub-patients').classList.toggle('active', rubP); document.getElementById('rub-ttt').classList.toggle('active', rubT);
+  document.getElementById('sn-patients').hidden=!rubP; document.getElementById('sn-ttt').hidden=!rubT; document.getElementById('sous-nav').hidden=!(rubP||rubT);
+  try{ if(h==='consultations'||h==='calendrier') localStorage.setItem('suiviSommeil_vuePatients', h); if(['ppc','oam','complexes','suivi'].includes(h)) localStorage.setItem('suiviSommeil_vueTtt', h); }catch(e){}
   const nAF=aFaire().total; const nb=document.getElementById('nav-afaire-n'); nb.textContent=nAF||''; nb.hidden=!nAF;
   if(typeof majBadgeAlertes==='function') majBadgeAlertes();
   if(typeof majBoutonAuto==='function') majBoutonAuto();
@@ -3086,6 +3152,73 @@ document.addEventListener('paste',e=>{
   impCharger(img?img.getAsFile():txt);
 });
 
+/* ============ Tableaux réglables (Suivi des patients, Comptabilité, Patients compliqués) ============ */
+// Sur un tableau déjà affiché : affichage Compact / Normal / Élargi, colonnes à montrer ou cacher (☰ Colonnes),
+// largeur de chaque colonne à la souris (poignée à droite de l'en-tête ; « ↔ Ajuster » = largeurs automatiques selon le contenu),
+// vues enregistrées sous un nom (colonnes + largeurs + affichage). Réglages gardés dans state.reglages.tables[id].
+function tableReglable(table, id, opts={}){
+  if(!table) return;
+  const lire=()=>({cachees:opts.cachees||[], larg:{}, mode:'normal', vues:{}, ...(((state.reglages||{}).tables||{})[id]||{})});
+  const ecrire=v=>{ const t={...((state.reglages||{}).tables||{})}; t[id]={...lire(), ...v}; state.reglages={...(state.reglages||{}), tables:t}; save(); };
+  const ths=[...table.querySelectorAll('thead tr:first-child > th')], nb=ths.length;
+  const noms=ths.map((th,i)=>th.dataset.col||th.textContent.replace(/[▲▼↕]/g,'').trim()||'');
+  table.classList.add('tc');
+  table.querySelectorAll('tbody > tr').forEach(tr=>{ if(tr.children.length===nb) tr.classList.add('tc-l'); });
+  // largeur d'un champ = largeur de son texte (valeur, sinon texte d'aide) + marge ; mesurée avec la police réelle
+  const mesure=document.createElement('canvas').getContext('2d');
+  const serrerChamp=el=>{ if(el.type==='checkbox'||el.type==='date') return; const cs=getComputedStyle(el); mesure.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const t=el.tagName==='SELECT'?((el.options[el.selectedIndex]||{}).text||''):(el.value||el.placeholder||'');
+    el.style.width=Math.max(34, Math.ceil(mesure.measureText(t).width)+(el.tagName==='SELECT'?30:16))+'px'; el.style.minWidth='0'; };
+  const appliquer=()=>{ const r=lire(), serre=r.serre!==false;
+    table.classList.toggle('tc-compact', r.mode==='compact'); table.classList.toggle('tc-large', r.mode==='large'); table.classList.toggle('tc-serre', serre);
+    table.querySelectorAll('tr.tc-l input, tr.tc-l select').forEach(el=>{ if(serre) serrerChamp(el); else { el.style.width=''; el.style.minWidth=''; } });
+    barre.querySelector('[data-tc-auto]').classList.toggle('on', serre && !Object.keys(r.larg).length); barre.querySelector('[data-tc-plein]').classList.toggle('on', !serre);
+    ths.forEach((th,i)=>{ const cache=!!noms[i] && r.cachees.includes(noms[i]);
+      th.classList.toggle('tc-cache', cache);
+      table.querySelectorAll(`tr.tc-l > :nth-child(${i+1})`).forEach(td=>td.classList.toggle('tc-cache', cache));
+      const w=noms[i]&&r.larg[noms[i]]; th.style.width=w?w+'px':''; th.style.minWidth=w?w+'px':''; th.style.maxWidth=w?w+'px':'';
+      table.querySelectorAll(`tr.tc-l > :nth-child(${i+1})`).forEach(td=>{ td.style.maxWidth=w?w+'px':''; td.classList.toggle('tc-coupe', !!w); }); });
+    barre.querySelectorAll('[data-tc-mode]').forEach(b=>b.classList.toggle('on', b.dataset.tcMode===r.mode));
+    const sel=barre.querySelector('[data-tc-vue]'); sel.innerHTML=`<option value="">— vues enregistrées —</option>${Object.keys(r.vues).map(n=>`<option${n===r.vueActive?' selected':''}>${esc(n)}</option>`).join('')}`;
+    barre.querySelector('[data-tc-suppr]').hidden=!r.vueActive||!r.vues[r.vueActive];
+  };
+  // barre de réglages au-dessus du tableau
+  const zone=table.closest('.tablewrap')||table;
+  zone.previousElementSibling?.classList?.contains('tc-barre') && zone.previousElementSibling.remove();
+  const barre=document.createElement('div'); barre.className='tc-barre';
+  barre.innerHTML=`<span class="tc-modes" role="group" aria-label="Affichage">${[['compact','Compact'],['normal','Normal'],['large','Élargi']].map(([v,l])=>`<button class="small" data-tc-mode="${v}">${l}</button>`).join('')}</span>
+    <button class="small" data-tc-cols title="Choisir les colonnes affichées">☰ Colonnes</button>
+    <button class="small" data-tc-auto title="Réduire chaque colonne au plus juste selon son contenu (affichage le moins large)">↔ Ajuster au contenu</button><button class="small" data-tc-plein title="Étaler le tableau sur toute la largeur de l’écran">⟷ Pleine largeur</button>
+    <select data-tc-vue title="Revenir à une vue enregistrée"></select><button class="small" data-tc-suppr title="Supprimer cette vue" hidden>🗑</button>
+    <button class="small" data-tc-sauver title="Enregistrer les colonnes, largeurs et affichage actuels sous un nom">💾 Enregistrer la vue</button>`;
+  zone.before(barre);
+  barre.querySelectorAll('[data-tc-mode]').forEach(b=>b.onclick=()=>{ ecrire({mode:b.dataset.tcMode, vueActive:''}); appliquer(); });
+  barre.querySelector('[data-tc-auto]').onclick=()=>{ ecrire({larg:{}, serre:true, vueActive:''}); appliquer(); };
+  barre.querySelector('[data-tc-plein]').onclick=()=>{ ecrire({larg:{}, serre:false, vueActive:''}); appliquer(); };
+  table.addEventListener('input', e=>{ if(lire().serre!==false && e.target.matches('input,select')) serrerChamp(e.target); });
+  barre.querySelector('[data-tc-sauver]').onclick=()=>{ const r=lire(), n=(prompt('Nom de cette vue (ex. « Facturation du mois », « Appels ») :', r.vueActive||'')||'').trim(); if(!n) return;
+    ecrire({vues:{...r.vues, [n]:{cachees:r.cachees, larg:r.larg, mode:r.mode, serre:r.serre!==false}}, vueActive:n}); appliquer(); toast(`Vue « ${n} » enregistrée`); };
+  barre.querySelector('[data-tc-vue]').onchange=e=>{ const r=lire(), v=r.vues[e.target.value]; if(!v){ ecrire({vueActive:''}); appliquer(); return; } ecrire({...v, vueActive:e.target.value}); appliquer(); };
+  barre.querySelector('[data-tc-suppr]').onclick=()=>{ const r=lire(); if(!r.vueActive||!confirm(`Supprimer la vue « ${r.vueActive} » ?`)) return; const v={...r.vues}; delete v[r.vueActive]; ecrire({vues:v, vueActive:''}); appliquer(); };
+  barre.querySelector('[data-tc-cols]').onclick=e=>{ e.stopPropagation(); document.querySelector('.tc-menu')?.remove();
+    const r=lire(), m=document.createElement('div'); m.className='tc-menu';
+    m.innerHTML=noms.map((n,i)=>n&&!(opts.fixes||[]).includes(n)?`<label><input type="checkbox" data-i="${i}" ${r.cachees.includes(n)?'':'checked'}> ${esc(n)}</label>`:'').join('')+'<div class="hint" style="margin-top:4px">Cochez les colonnes à afficher</div>';
+    document.body.appendChild(m); const b=e.target.getBoundingClientRect(); m.style.left=Math.min(b.left, innerWidth-m.offsetWidth-8)+'px'; m.style.top=(b.bottom+4+scrollY)+'px';
+    m.querySelectorAll('input').forEach(cb=>cb.onchange=()=>{ const n=noms[+cb.dataset.i], c=new Set(lire().cachees); cb.checked?c.delete(n):c.add(n); ecrire({cachees:[...c], vueActive:''}); appliquer(); });
+    const dehors=ev=>{ if(!m.contains(ev.target)){ m.remove(); document.removeEventListener('mousedown',dehors,true); } }; document.addEventListener('mousedown',dehors,true); };
+  // largeur à la souris : poignée à droite de chaque en-tête
+  ths.forEach((th,i)=>{ if(!noms[i]) return; th.classList.add('tc-th'); const g=document.createElement('i'); g.className='tc-grip'; g.title='Glisser pour régler la largeur (double-clic : automatique)'; th.appendChild(g);
+    g.onclick=ev=>ev.stopPropagation();
+    g.ondblclick=ev=>{ ev.stopPropagation(); const l={...lire().larg}; delete l[noms[i]]; ecrire({larg:l, vueActive:''}); appliquer(); };
+    g.onmousedown=ev=>{ ev.preventDefault(); ev.stopPropagation(); const x0=ev.clientX, w0=th.getBoundingClientRect().width; document.body.classList.add('pc-redim');
+      const bouge=e2=>{ const w=Math.max(40, Math.round(w0+e2.clientX-x0)); th.style.width=th.style.minWidth=th.style.maxWidth=w+'px'; };
+      const lache=()=>{ document.removeEventListener('mousemove',bouge); document.removeEventListener('mouseup',lache); document.body.classList.remove('pc-redim');
+        ecrire({larg:{...lire().larg, [noms[i]]:Math.round(th.getBoundingClientRect().width)}, vueActive:''}); appliquer(); };
+      document.addEventListener('mousemove',bouge); document.addEventListener('mouseup',lache); };
+  });
+  appliquer();
+}
+
 /* ============ Onglet « Suivi des patients » : appels, rendez-vous à 4 mois et annuels ============ */
 // Une ligne par patient (dernier examen), PMB ou Somnum selon la bascule. Données dans state.rdv[clé] :
 //   appel {etat, date} · rdv4 (date prévue) · rdvAn (date prévue) · suivi4 / suiviAn (visite faite) · comSuivi
@@ -3112,7 +3245,7 @@ function renderSuivi(){
       <input type="search" id="q-suivi" placeholder="Rechercher un patient…" value="${esc(viewSuivi.q)}" style="min-width:200px">
       <span class="hint">${L.length} patient${L.length>1?'s':''}</span></div>
     <div class="chips">${chip('','Tous')}${chip('rappeler','📞 À appeler / rappeler',nF.rappeler)}${chip('rdv4','🗓️ RDV 4 mois à prendre',nF.rdv4)}${chip('prevus','📅 RDV prévus',nF.prevus)}</div>
-    <div class="tablewrap"><table class="sv-t"><thead><tr><th>Patient</th><th>Examen</th><th>IAH</th><th>Traitement</th><th>Téléphone</th><th>Appel</th><th>RDV 4 mois</th><th>RDV annuel</th><th>Commentaire</th></tr></thead><tbody>
+    <div class="tablewrap"><table class="sv-t"><thead><tr><th>Patient</th><th>Examen</th><th>IAH</th><th>Traitement</th><th>Téléphone</th><th>Appel</th><th>RDV 4 mois</th><th>RDV annuel</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Adresse</th><th>Médecin adresseur</th><th>Annonce</th><th>Statut</th></tr></thead><tbody>
     ${vis.map(p=>{ const c=p.c, r=o(p.k), ap=r.appel||{};
       const rdvCell=(f,fait,lib)=>`<td class="sv-rdv">${r[fait]?`<span class="val-ok" title="${lib} faite">✔ ${estDate(r[fait])?fmtDate(r[fait]):'faite'}</span> <button class="small sv-x" data-annule="${fait}" title="Annuler">×</button>`
         :`<input type="date" data-rdv="${f}" value="${esc(estDate(r[f])?r[f]:'')}" title="Date prévue du rendez-vous">${estDate(r[f])?`<button class="small" data-fait="${fait}" data-de="${f}" title="Noter le rendez-vous comme fait">✓</button>`:''}`}</td>`;
@@ -3125,11 +3258,14 @@ function renderSuivi(){
         <td><select data-appel>${ETATS_APPEL.map(([v,l])=>`<option value="${v}"${v===(ap.etat||'')?' selected':''}>${l}</option>`).join('')}</select>${ap.date?`<div class="hint">le ${fmtDate(ap.date)}</div>`:''}</td>
         ${rdvCell('rdv4','suivi4','Visite des 4 mois')}
         ${rdvCell('rdvAn','suiviAn','Visite annuelle')}
-        <td><input type="text" data-com value="${esc(r.comSuivi||'')}" placeholder="—"></td></tr>`; }).join('')}
+        <td><input type="text" data-com value="${esc(r.comSuivi||'')}" placeholder="—"></td>
+        <td class="hint">${estDate(r.ddn)?fmtDate(r.ddn):'—'}</td><td class="hint">${r.nir?esc(fmtNir(r.nir)):'—'}</td><td class="hint">${esc(r.adresse||'')||'—'}</td>
+        <td class="hint">${esc(c.adresseur||'')||'—'}</td><td class="hint">${estDate(r.annonce)?fmtDate(r.annonce):'—'}</td><td class="hint">${esc(ST_LABEL(c.statut||'rien'))}</td></tr>`; }).join('')}
     </tbody></table></div>
     ${L.length>viewSuivi.nb?`<button id="sv-plus" style="margin-top:8px">Afficher plus (${L.length-viewSuivi.nb})</button>`:''}
     <p class="hint">Appel : la date est notée automatiquement. RDV : choisissez la date prévue dans le calendrier, puis ✓ quand la visite a eu lieu (elle apparaît alors dans « Suivi à 4 mois » / « Suivi annuel » et l’alerte disparaît).</p>`;
   bindBasculeSite(app, renderSuivi);
+  tableReglable(app.querySelector('.sv-t'), 'suivi', {fixes:['Patient'], cachees:['Date de naissance','N° de sécurité sociale','Adresse','Médecin adresseur','Annonce','Statut']});
   const qi=app.querySelector('#q-suivi'); qi.oninput=()=>{ viewSuivi.q=qi.value; renderSuivi(); const n=document.getElementById('q-suivi'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); };
   app.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{ viewSuivi.filtre=b.dataset.sf; renderSuivi(); });
   const pl=app.querySelector('#sv-plus'); if(pl) pl.onclick=()=>{ viewSuivi.nb+=200; renderSuivi(); };
@@ -3147,9 +3283,25 @@ function renderSuivi(){
 // Lignes : examens (polygraphie / polysomnographie), annonces de résultats, consultations de suivi (4 mois, annuelle, ponctuelle)
 // tirées du dossier de chaque patient, + actes ajoutés à la main. Facturation, règlement, mode, nature et commentaire
 // sont gardés dans state.rdv[clé].compta[identifiant de l'acte] ; les actes ajoutés dans state.rdv[clé].actes.
-const COMPTA_TYPES={PG:'Polygraphie', PSG:'Polysomnographie', annonce:'Annonce de résultats', suivi:'Consultation de suivi', autre:'Autre acte'};
-const FACT_PRESETS=['254,79','30','60','69,12'], REGL_PRESETS=['32,18','9','20,74'];
-const MODES_REGL=['','CB','CMU','ALD','Espèces','Chèque','Exo'], NATURES=[['','—'],['premiere','Première consultation'],['renouvellement','Renouvellement'],['annuelle','Consultation annuelle']];
+const COMPTA_TYPES={PG:'PG', PSG:'PSG', annonce:'Annonce', suivi:'Suivi', consult:'Consultation', autre:'Autre'};
+// Natures proposées selon l'acte (on peut aussi taper une nature libre ; celles déjà utilisées sont reproposées)
+const NATURES_TYPE={PSG:['Première consultation','Contrôle','Ajustement'], PG:['Première consultation','Contrôle','Ajustement'],
+  annonce:['Première consultation','Renouvellement'], suivi:['4 mois','Annuel','Ponctuel'], consult:['Suivi','Ponctuel','Conseil','Renouvellement','Dépression'], autre:[]};
+const NATURES_ANCIENNES={premiere:'Première consultation', renouvellement:'Renouvellement', annuelle:'Annuel'};
+const FACT_PRESETS=['254,79','60','30','69,12'], REGL_PRESETS=['32','18','9','20,74'];
+const MODES_REGL=['CB','CMU','ALD','Espèces','Chèque','Exo'], MODE_DEFAUT='CB';
+// Codification : montant → cote (PSG 254,79 € = AMQP014, polysomnographie de 12 à 24 h sans vidéo ; AMQP015 avec vidéo)
+const CODES_ACTES=[['254,79','AMQP014'],['60','APC'],['30','G'],['69,12','ALQP003']];
+const codeDe = fact => { const n=num(fact); const c=CODES_ACTES.find(([m])=>num(m)===n); return c?c[1]:''; };
+// Propositions d'emblée : PSG → 254,79 € / 32 € · annonce → 60 € / 18 € · consultation de renouvellement → 30 € / 9 € · dépression → 69,12 €
+function propositionActe(type, nature){
+  const n=normText(nature||'');
+  if(type==='PSG') return {fact:'254,79', regl:'32'};
+  if(type==='annonce') return {fact:'60', regl:'18'};
+  if(type==='consult' && /renouvel/.test(n)) return {fact:'30', regl:'9'};
+  if((type==='consult'||type==='suivi') && /depress/.test(n)) return {fact:'69,12', regl:''};
+  return {fact:'', regl:''};
+}
 let viewCompta={mois:'', q:''};
 function actesCompta(){
   const parK=new Map(); for(const c of state.consults){ if(!c.nom || estNonPatient(c.nom,c.prenom)) continue; const k=patientKey(c); (parK.get(k)||parK.set(k,[]).get(k)).push(c); }
@@ -3159,8 +3311,8 @@ function actesCompta(){
     const site=cs.some(c=>c.analyse==='PSG')?'PSG':'PG', ajout=(id,date,type,extra={})=>{ if(estDate(date)) L.push({k, id, date, type, c:ref, site, d:(o.compta||{})[id]||{}, ...extra}); };
     for(const c of cs){ const d=dateExamen(c)||c.date; ajout('ex:'+c.id, d, c.analyse==='PSG'?'PSG':'PG', {iah:c.iah}); }
     ajout('annonce', o.annonce, 'annonce');
-    ajout('suivi4', o.suivi4, 'suivi', {sous:'4 mois'}); ajout('suiviAn', o.suiviAn, 'suivi', {sous:'annuelle'});
-    (o.ponctuels||[]).forEach(d=>ajout('ponct:'+d, d, 'suivi', {sous:'ponctuelle'}));
+    ajout('suivi4', o.suivi4, 'suivi', {natDef:'4 mois'}); ajout('suiviAn', o.suiviAn, 'suivi', {natDef:'Annuel'});
+    (o.ponctuels||[]).forEach(d=>ajout('ponct:'+d, d, 'suivi', {natDef:'Ponctuel'}));
     (o.actes||[]).forEach(a=>ajout('acte:'+a.id, a.date, a.type||'autre', {manuel:a.id, sous:a.lib||''}));
   }
   return L;
@@ -3175,39 +3327,49 @@ function renderComptaOnglet(){
   const mois=viewCompta.mois || moisDispo[0] || today().slice(0,7);
   let L=tous.filter(a=>(mois==='tout' || a.date.startsWith(mois)) && (!q || norm(a.c.nom+' '+(a.c.prenom||'')).includes(q)));
   L.sort((a,b)=>b.date.localeCompare(a.date) || norm(a.c.nom).localeCompare(norm(b.c.nom)));
-  const totF=L.reduce((s,a)=>s+nbEuro(a.d.fact),0), totR=L.reduce((s,a)=>s+nbEuro(a.d.regl),0), nonF=L.filter(a=>!a.d.fact).length;
-  const parMode={}; L.forEach(a=>{ if(a.d.mode) parMode[a.d.mode]=(parMode[a.d.mode]||0)+1; });
+  // valeurs effectives : celles saisies, sinon les propositions (affichées en gris)
+  L.forEach(a=>{ const nat=NATURES_ANCIENNES[a.d.nature]||a.d.nature||a.natDef||''; const pr=propositionActe(a.type, nat);
+    a.e={nature:nat, fact:a.d.fact||pr.fact, regl:a.d.regl||pr.regl, mode:a.d.mode||MODE_DEFAUT, pFact:pr.fact, pRegl:pr.regl};
+    a.e.code=a.d.code||codeDe(a.e.fact); });
+  const totF=L.reduce((s,a)=>s+nbEuro(a.e.fact),0), totR=L.reduce((s,a)=>s+nbEuro(a.e.regl),0), nonF=L.filter(a=>!a.e.fact).length;
+  const parMode={}; L.forEach(a=>{ if(a.e.fact||a.e.regl) parMode[a.e.mode]=(parMode[a.e.mode]||0)+1; });
+  const natUtil={}; actesCompta().forEach(a=>{ const n=a.d.nature; if(n && !NATURES_ANCIENNES[n]) (natUtil[a.type]=natUtil[a.type]||new Set()).add(n); });
   app.innerHTML=`<div class="toolbar"><h2 style="margin:0">💶 Comptabilité</h2>${basculeSiteHTML()}
       <label class="hint">Période <select id="cp-mois">${moisDispo.map(m=>`<option value="${m}"${m===mois?' selected':''}>${esc(nomMois(m))}</option>`).join('')}<option value="tout"${mois==='tout'?' selected':''}>Toutes les périodes</option></select></label>
       <input type="search" id="q-compta" placeholder="Rechercher un patient…" value="${esc(viewCompta.q)}" style="min-width:180px">
       <div class="spacer"></div><button class="small" id="cp-ajout" title="Ajouter un acte qui n’apparaît pas automatiquement">+ Acte</button><button class="small" id="cp-csv" title="Télécharger ce tableau (Excel / CSV)">⬇️ Export</button></div>
     <div class="cp-totaux"><div><b>${L.length}</b><span>acte${L.length>1?'s':''}</span></div><div><b>${fmtEuro(totF)}</b><span>facturé</span></div><div><b>${fmtEuro(totR)}</b><span>réglé par les patients</span></div>
       <div><b class="${nonF?'val-warn':'val-ok'}">${nonF}</b><span>sans facturation notée</span></div>${Object.keys(parMode).length?`<div><b style="font-size:13px">${Object.entries(parMode).map(([m,n])=>`${esc(m)} ${n}`).join(' · ')}</b><span>modes de règlement</span></div>`:''}</div>
-    <datalist id="dl-fact">${FACT_PRESETS.map(v=>`<option value="${v}">`).join('')}</datalist><datalist id="dl-regl">${REGL_PRESETS.map(v=>`<option value="${v}">`).join('')}</datalist>
-    <div class="tablewrap"><table class="cp-t"><thead><tr><th>Date</th><th>Nom</th><th>Prénom</th><th>Examen / acte</th><th>Nature</th><th>Facturation (€)</th><th>Règlement patient (€)</th><th>Mode</th><th>Prestataire</th><th>IAH</th><th>Commentaire</th></tr></thead><tbody>
+    <datalist id="dl-fact">${FACT_PRESETS.map(v=>`<option value="${v}">${codeDe(v)}</option>`).join('')}</datalist><datalist id="dl-regl">${REGL_PRESETS.map(v=>`<option value="${v}">`).join('')}</datalist>
+    <datalist id="dl-code">${[...new Set(CODES_ACTES.map(c=>c[1]).concat(['AMQP015']))].map(v=>`<option value="${v}">`).join('')}</datalist>
+    ${Object.keys(COMPTA_TYPES).map(t=>`<datalist id="dl-nat-${t}">${[...new Set([...(NATURES_TYPE[t]||[]), ...(natUtil[t]||[])])].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('')}
+    <div class="tablewrap"><table class="cp-t"><thead><tr><th>Date</th><th>Nom</th><th>Prénom</th><th>Examen / acte</th><th>Nature</th><th>Code</th><th>Facturation (€)</th><th>Règlement patient (€)</th><th>Mode</th><th>Prestataire</th><th>IAH</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Médecin adresseur</th></tr></thead><tbody>
     ${L.map(a=>`<tr data-k="${esc(a.k)}" data-id="${esc(a.id)}">
       <td class="hint">${fmtDate(a.date)}</td><td><button class="sv-nom" data-fiche><b>${esc(a.c.nom)}</b></button></td><td>${esc(a.c.prenom||'')}</td>
-      <td>${esc(COMPTA_TYPES[a.type]||a.type)}${a.sous?` <span class="muted">${esc(a.sous)}</span>`:''}${a.manuel?' <button class="small sv-x" data-suppr title="Supprimer cet acte ajouté">×</button>':''}</td>
-      <td><select data-cf="nature">${NATURES.map(([v,l])=>`<option value="${v}"${v===(a.d.nature||'')?' selected':''}>${l}</option>`).join('')}</select></td>
-      <td><input class="cp-eur" data-cf="fact" list="dl-fact" value="${esc(a.d.fact||'')}" placeholder="—" inputmode="decimal"></td>
-      <td><input class="cp-eur" data-cf="regl" list="dl-regl" value="${esc(a.d.regl||'')}" placeholder="—" inputmode="decimal"></td>
-      <td><select data-cf="mode">${MODES_REGL.map(v=>`<option value="${v}"${v===(a.d.mode||'')?' selected':''}>${v||'—'}</option>`).join('')}</select></td>
+      <td><b>${esc(COMPTA_TYPES[a.type]||a.type)}</b>${a.sous?` <span class="muted">${esc(a.sous)}</span>`:''}${a.manuel?' <button class="small sv-x" data-suppr title="Supprimer cet acte ajouté">×</button>':''}</td>
+      <td><input class="cp-nat${a.d.nature?'':' cp-sug'}" data-cf="nature" list="dl-nat-${a.type}" value="${esc(a.d.nature?a.e.nature:'')}" placeholder="${esc(a.e.nature||'—')}" title="Choisir ou taper une nature"></td>
+      <td><input class="cp-code${a.d.code?'':' cp-sug'}" data-cf="code" list="dl-code" value="${esc(a.d.code||'')}" placeholder="${esc(a.e.code||'—')}" title="Cotation (proposée d’après le montant facturé)"></td>
+      <td><input class="cp-eur${a.d.fact?'':' cp-sug'}" data-cf="fact" list="dl-fact" value="${esc(a.d.fact||'')}" placeholder="${esc(a.e.pFact||'—')}" inputmode="decimal" title="${a.d.fact?'':a.e.pFact?'Proposé : '+a.e.pFact+' € (tapez un autre montant pour le changer)':''}"></td>
+      <td><input class="cp-eur${a.d.regl?'':' cp-sug'}" data-cf="regl" list="dl-regl" value="${esc(a.d.regl||'')}" placeholder="${esc(a.e.pRegl||'—')}" inputmode="decimal"></td>
+      <td><select class="${a.d.mode?'':'cp-sug'}" data-cf="mode" title="${a.d.mode?'':'CB proposé par défaut'}">${MODES_REGL.map(v=>`<option value="${v}"${v===a.e.mode?' selected':''}>${v}</option>`).join('')}</select></td>
       <td>${a.c.traitement==='PPC'&&a.c.prestataire?logoPresta(a.c.prestataire)+' <span class="hint">'+esc(a.c.prestataire)+'</span>':'<span class="muted">—</span>'}</td>
       <td><span class="${classeIAH(a.iah||a.c.iah)}">${esc(a.iah||a.c.iah)||'—'}</span></td>
-      <td><input type="text" data-cf="com" value="${esc(a.d.com||'')}" placeholder="—"></td></tr>`).join('')||`<tr><td colspan="11" class="empty">Aucun acte sur cette période.</td></tr>`}
+      <td><input type="text" data-cf="com" value="${esc(a.d.com||'')}" placeholder="—"></td>
+      ${(()=>{ const r=(state.rdv||{})[a.k]||{}; return `<td class="hint">${estDate(r.ddn)?fmtDate(r.ddn):'—'}</td><td class="hint">${r.nir?esc(fmtNir(r.nir)):'—'}</td><td class="hint">${esc(a.c.adresseur||'')||'—'}</td>`; })()}</tr>`).join('')||`<tr><td colspan="15" class="empty">Aucun acte sur cette période.</td></tr>`}
     </tbody></table></div>
-    <p class="hint">Facturation et règlement : choisissez un montant proposé ou tapez un montant libre. Les examens, annonces et consultations de suivi apparaissent d’après le dossier de chaque patient ; « + Acte » pour en ajouter un autre.</p>`;
+    <p class="hint">En gris : propositions (PSG 254,79 € / 32 € · annonce 60 € / 18 € · consultation de renouvellement 30 € / 9 € · consultation dépression 69,12 € ; mode CB). Elles comptent dans les totaux ; tapez une autre valeur pour la remplacer. Codes : 254,79 € = AMQP014 (AMQP015 avec vidéo), 60 € = APC, 30 € = G, 69,12 € = ALQP003. « + Acte » pour ajouter un acte qui n’apparaît pas automatiquement.</p>`;
   bindBasculeSite(app, renderComptaOnglet);
+  tableReglable(app.querySelector('.cp-t'), 'compta', {fixes:['Nom'], cachees:['Date de naissance','N° de sécurité sociale','Médecin adresseur']});
   app.querySelector('#cp-mois').onchange=e=>{ viewCompta.mois=e.target.value; renderComptaOnglet(); };
   const qi=app.querySelector('#q-compta'); qi.oninput=()=>{ viewCompta.q=qi.value; renderComptaOnglet(); const n=document.getElementById('q-compta'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); };
   app.querySelectorAll('tr[data-id]').forEach(tr=>{ const k=tr.dataset.k, id=tr.dataset.id;
     tr.querySelector('[data-fiche]').onclick=()=>{ const a=L.find(x=>x.k===k); if(a) fichePatient(a.c); };
-    tr.querySelectorAll('[data-cf]').forEach(el=>el.onchange=()=>{ const o=rdvInfo(k); o.compta=o.compta||{}; o.compta[id]={...(o.compta[id]||{}), [el.dataset.cf]:el.value.trim()}; save(); if(el.dataset.cf==='fact'||el.dataset.cf==='regl'||el.dataset.cf==='mode') renderComptaOnglet(); });
+    tr.querySelectorAll('[data-cf]').forEach(el=>el.onchange=()=>{ const o=rdvInfo(k); o.compta=o.compta||{}; o.compta[id]={...(o.compta[id]||{}), [el.dataset.cf]:el.value.trim()}; save(); if(el.dataset.cf!=='com') renderComptaOnglet(); });
     const sp=tr.querySelector('[data-suppr]'); if(sp) sp.onclick=()=>{ if(!confirm('Supprimer cet acte ?')) return; const o=rdvInfo(k), mid=id.slice(6); o.actes=(o.actes||[]).filter(a=>a.id!==mid); if(o.compta) delete o.compta[id]; save(); renderComptaOnglet(); };
   });
   app.querySelector('#cp-ajout').onclick=()=>ajouterActe(site);
-  app.querySelector('#cp-csv').onclick=()=>{ const lig=[['Date','Nom','Prénom','Examen / acte','Nature','Facturation','Règlement patient','Mode','Prestataire','IAH','Commentaire'],
-      ...L.map(a=>[fmtDate(a.date), a.c.nom, a.c.prenom||'', (COMPTA_TYPES[a.type]||a.type)+(a.sous?' '+a.sous:''), (NATURES.find(n=>n[0]===(a.d.nature||''))||['',''])[1].replace('—',''), a.d.fact||'', a.d.regl||'', a.d.mode||'', a.c.traitement==='PPC'?a.c.prestataire||'':'', a.iah||a.c.iah||'', a.d.com||''])];
+  app.querySelector('#cp-csv').onclick=()=>{ const lig=[['Date','Nom','Prénom','Examen / acte','Nature','Code','Facturation','Règlement patient','Mode','Prestataire','IAH','Commentaire'],
+      ...L.map(a=>[fmtDate(a.date), a.c.nom, a.c.prenom||'', (COMPTA_TYPES[a.type]||a.type)+(a.sous?' '+a.sous:''), a.e.nature, a.e.code, a.e.fact, a.e.regl, (a.e.fact||a.e.regl)?a.e.mode:'', a.c.traitement==='PPC'?a.c.prestataire||'':'', a.iah||a.c.iah||'', a.d.com||''])];
     download(`comptabilite_${LIB_ANALYSE[site]}_${mois}.csv`, '﻿'+lig.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n'), 'text/csv'); };
 }
 function ajouterActe(site){
@@ -3217,7 +3379,7 @@ function ajouterActe(site){
   fond.innerHTML=`<div class="cr-boite" style="width:min(460px,100%)"><div class="toolbar" style="margin:0 0 8px"><b>+ Ajouter un acte (${LIB_ANALYSE[site]})</b><div class="spacer"></div><button class="small" data-x>✕</button></div>
     <form class="cm-form"><input name="pat" list="dl-acte-pat" placeholder="Patient (NOM Prénom)" required autocomplete="off"><datalist id="dl-acte-pat">${tous.map(c=>`<option value="${esc(lib(c))}">`).join('')}</datalist>
       <input type="date" name="date" value="${today()}" required>
-      <select name="type">${Object.entries(COMPTA_TYPES).map(([v,l])=>`<option value="${v}"${v==='suivi'?' selected':''}>${l}</option>`).join('')}</select>
+      <select name="type">${Object.entries(COMPTA_TYPES).map(([v,l])=>`<option value="${v}"${v==='consult'?' selected':''}>${l}</option>`).join('')}</select>
       <input name="lib" placeholder="Précision (facultatif)">
       <div class="toolbar" style="margin:4px 0 0"><button class="primary" type="submit">Ajouter</button></div></form></div>`;
   document.body.appendChild(fond);
@@ -3601,6 +3763,7 @@ function renderComplexes(){
     <p class="hint">Les valeurs PtcCO₂ / SpO₂ du tableau sont celles du dernier examen et se modifient directement (le détail de tous les examens s'ouvre avec ▸).
       Couleurs : PtcCO₂ max &gt; 50 mmHg ou médiane &gt; 45 mmHg en rouge ; SpO₂ &lt; 90 % en rouge. Les rapports d'une même nuit sont regroupés dans un seul examen.</p>`;
   const P=k=>(state.complexes||{})[k];
+  tableReglable(app.querySelector('.cx-table'), 'complexes', {fixes:['Nom']});
   app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ viewCx.presta=b.dataset.p; renderComplexes(); });
   const qi=document.getElementById('q-cx'); qi.oninput=()=>{ viewCx.q=qi.value; renderComplexes(); const n=document.getElementById('q-cx'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); };
   document.getElementById('cx-add').onclick=()=>{
@@ -7352,6 +7515,17 @@ function majBoutonAuto(){
 render();
 setTimeout(verifierDossierAuto, 1500);
 document.getElementById('btn-alertes').onclick=()=>fenetreAlertes();
+// Rubriques : dernière vue utilisée
+document.querySelectorAll('[data-rub]').forEach(a=>a.onclick=e=>{ e.preventDefault(); let v='';
+  try{ v=localStorage.getItem(a.dataset.rub==='patients'?'suiviSommeil_vuePatients':'suiviSommeil_vueTtt')||''; }catch(x){}
+  location.hash=v||(a.dataset.rub==='patients'?'consultations':'ppc'); });
+// Menu ⚙️ « Données » : sauvegardes, restauration, exports, thème (discret) ; un point rouge si la sauvegarde attend une action
+(()=>{ const b=document.getElementById('btn-donnees'), pop=document.getElementById('donnees-pop'), auto=document.getElementById('btn-auto');
+  b.onclick=e=>{ e.stopPropagation(); pop.hidden=!pop.hidden; };
+  document.addEventListener('mousedown',e=>{ if(!pop.hidden && !e.target.closest('.menu-donnees')) pop.hidden=true; });
+  pop.addEventListener('click',e=>{ if(e.target.closest('button') && e.target.closest('button').id!=='btn-theme') pop.hidden=true; });
+  const maj=()=>{ const att=auto.classList.contains('primary'); b.querySelector('.pt-attention').hidden=!att; b.title=att?'Sauvegarde à confirmer — '+auto.textContent:'Sauvegardes, restauration, exports et affichage'; };
+  new MutationObserver(maj).observe(auto,{attributes:true, childList:true, subtree:true, characterData:true}); maj(); })();
 setTimeout(alertesHebdo, 3500); // alertes de la semaine (une fois par semaine)
 setTimeout(verifierMailsAuto, 2500); // mails des prestataires : à chaque ouverture
 setTimeout(verifierSync, 2500);
