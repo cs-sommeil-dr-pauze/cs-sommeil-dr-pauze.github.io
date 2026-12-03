@@ -753,6 +753,24 @@ body.pc-redim{cursor:col-resize;user-select:none}
 .pc-an img.logo-an{height:18px;width:auto;max-width:22px;margin:0}
 .pc-an-vide{height:18px;border-radius:50%;background:var(--line);color:var(--muted);font-size:11px;font-weight:700}
 .pc-lieux{display:inline-flex;gap:12px;align-items:center}.pc-lieux>span{display:inline-flex;align-items:center;gap:4px}.pc-lieux img.logo-an{height:18px}
+.site-bascule{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-right:8px;vertical-align:middle}
+.site-b{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:0;padding:6px 14px;font-weight:700;font-size:14px;background:var(--card);color:var(--muted);cursor:pointer}
+.site-b+.site-b{border-left:1px solid var(--line)}
+.site-b img.logo-an{height:20px;margin:0}
+.site-b b{font-size:11.5px;font-weight:700;border-radius:999px;padding:0 7px;background:color-mix(in srgb,var(--line) 60%,transparent)}
+.site-b.on{background:var(--fc);color:#fff}.site-b.on b{background:rgba(255,255,255,.25);color:#fff}
+.site-b:not(.on){opacity:.75}.site-b:not(.on) img{filter:grayscale(.6)}
+.al-opt{display:block;font-size:14px}
+.al-sect{border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin-bottom:8px}
+.al-sect summary{cursor:pointer;font-size:14px}
+.al-row{display:grid;grid-template-columns:90px auto minmax(0,1.2fr) minmax(0,1.5fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);font-size:13.5px}
+.al-row img.logo-p{height:18px;max-width:60px;margin:0}
+.al-date{font-weight:700;font-variant-numeric:tabular-nums}.al-retard .al-date{color:var(--bad)}.al-semaine .al-date{color:#e8590c}
+.al-nom{all:unset;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.al-nom:hover{text-decoration:underline}
+.al-act{display:flex;gap:4px}
+.fp-alertes label{cursor:pointer;margin-right:8px}
+.m-badge{font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;color:#fff;background:#1971c2}.m-badge.oam{background:#7048e8}
+@media (max-width:700px){.al-row{grid-template-columns:80px auto minmax(0,1fr);}.al-row .al-lib{grid-column:1/-1;font-size:12.5px}.al-row .al-act{grid-column:1/-1}}
 .cf-table{width:100%;border-collapse:collapse;font-size:13px}
 .cf-table th,.cf-table td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
 .cf-table td img.logo-p{height:16px;vertical-align:middle}
@@ -846,6 +864,7 @@ body.pc-redim{cursor:col-resize;user-select:none}
   <div class="spacer"></div>
   <div class="actions-entete">
   <button id="btn-ajout" class="primary" title="Nouvelle consultation, imports (consultations, rapports, DAP, e-mail), Doctolib">➕ Ajouter ▾</button>
+  <button id="btn-alertes" title="Alertes de suivi : visites à 4 mois et annuelles (patients sous PPC ou OAM)">🔔 Alertes <span class="nav-n" id="alertes-n" hidden></span></button>
   <button id="btn-auto" title="Sauvegarde automatique dans un dossier (ex. Google Drive)">☁️ Sauvegarde auto</button>
   <button id="btn-export" title="Enregistrer une sauvegarde complète dans le dossier « Suivi sommeil » (dans Logiciels Pro (CLAUDE)) (choisi une fois)">💾 Sauvegarder</button>
   <button id="btn-import" title="Restaurer depuis une sauvegarde .json">📂 Restaurer</button>
@@ -951,6 +970,7 @@ function render(){
   document.getElementById('nav-afaire').classList.toggle('active', h==='afaire');
   document.getElementById('nav-cal').classList.toggle('active', h==='calendrier');
   const nAF=aFaire().total; const nb=document.getElementById('nav-afaire-n'); nb.textContent=nAF||''; nb.hidden=!nAF;
+  if(typeof majBadgeAlertes==='function') majBadgeAlertes();
   if(typeof majBoutonAuto==='function') majBoutonAuto();
   if(h!=='consultations' && view.ajoutOuvert){ view.ajoutOuvert=false; document.getElementById('btn-ajout').classList.remove('ouvert'); }
   if(h==='afaire') renderAFaire();
@@ -1109,9 +1129,86 @@ function renderAFaire(){
     const c=state.consults.find(x=>x.id===tr.dataset.id);
     tr.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{ c.info=c.info===b.dataset.ct?'':b.dataset.ct; save(); render(); });
     tr.querySelector('[data-st]').onchange=e=>{ c.statut=e.target.value; save(); render(); };
-    tr.querySelector('[data-voir]').onclick=()=>{ Object.assign(view,{q:c.nom, fAlerte:false, fIah30:false, fStatut:'', fTrait:'', fAnalyse:'', fInformer:false, voirSomnum:c.analyse==='PSG'||view.voirSomnum}); location.hash='consultations'; };
+    tr.querySelector('[data-voir]').onclick=()=>{ Object.assign(view,{q:c.nom, fAlerte:false, fIah30:false, fStatut:'', fTrait:'', fAnalyse:'', fInformer:false, voirSomnum:c.analyse==='PSG'||view.voirSomnum}); choisirSite(c.analyse==='PSG'?'PSG':'PG'); location.hash='consultations'; };
     const cr=tr.querySelector('[data-act="cr"]'); if(cr) cr.onclick=()=>ouvrirCR(c);
   });
+}
+
+/* ============ Alertes de suivi (optionnelles, patient par patient) ============ */
+// Règles : • PPC ou OAM : visite des 4 mois = annonce + 4 mois (sans date d'annonce : 1er examen + 15 j + 4 mois)
+//          • PPC : visite annuelle = installation + 1 an (sans date d'installation : 1er examen + 15 j), puis chaque année
+// Une alerte disparaît quand la visite est notée (colonnes « Suivi à 4 mois » / « Suivi annuel », ou « ✓ Faite » ici).
+// Activation : case « 🔔 » dans la fiche du patient, ou pour tous les patients PPC / OAM (réglage dans la fenêtre Alertes).
+const ALERTE_RETARD_MOIS=3; // une échéance dépassée depuis plus de 3 mois n'est plus signalée (la visite a sans doute eu lieu)
+const alertesDefaut = () => !!(state.reglages||{}).alertesDefaut;
+const alertesActives = k => { const v=((state.rdv||{})[k]||{}).alertes; return v==null ? alertesDefaut() : !!v; };
+const plus15j = d => { const x=new Date(d+'T12:00'); x.setDate(x.getDate()+15); return isoLocal(x); };
+function echeancesPatient(k){
+  const cs=state.consults.filter(c=>patientKey(c)===k); if(!cs.length) return [];
+  const tr=cs.some(c=>c.traitement==='PPC')?'PPC':cs.some(c=>c.traitement==='OAM')?'OAM':''; if(!tr) return [];
+  const o=(state.rdv||{})[k]||{}, ex=cs.map(dateExamen).filter(estDate).sort(), debut=ex[0]?plus15j(ex[0]):'', limite=plusMois(today(),-ALERTE_RETARD_MOIS), out=[];
+  if(!o.suivi4){ const base=estDate(o.annonce)?o.annonce:debut;
+    if(base){ const d=plusMois(base,4); if(d>=limite) out.push({k, type:'suivi4', tr, lib:'Visite des 4 mois', date:d, base:estDate(o.annonce)?'annonce + 4 mois':'examen + 15 j + 4 mois'}); } }
+  if(tr==='PPC'){ const inst=estDate(o.installation)?o.installation:debut;
+    if(inst){ let n=1; const der=estDate(o.suiviAn)?o.suiviAn:'';
+      if(der) while(plusMois(inst,12*n)<=plusMois(der,6)) n++;  // la visite annuelle de cette année est faite
+      else if(o.suiviAn==='fait') n=2;
+      while(plusMois(inst,12*n)<limite) n++;                    // échéances trop anciennes : la suivante
+      out.push({k, type:'suiviAn', tr, lib:`Visite annuelle (${n} an${n>1?'s':''})`, date:plusMois(inst,12*n), base:estDate(o.installation)?'installation + '+n+' an'+(n>1?'s':''):'examen + 15 j + '+n+' an'+(n>1?'s':'')}); } }
+  return out;
+}
+const finSemaine = () => { const x=new Date(); x.setHours(12,0,0,0); x.setDate(x.getDate()+(7-(x.getDay()||7))); return isoLocal(x); }; // dimanche
+function listeAlertes(toutes=false){
+  const cles=[...new Set(state.consults.filter(c=>c.nom&&(c.traitement==='PPC'||c.traitement==='OAM')).map(patientKey))];
+  const auj=today(), fs=finSemaine(), m1=plusMois(auj,1), L=[];
+  for(const k of cles){ if(!toutes && !alertesActives(k)) continue;
+    for(const e of echeancesPatient(k)) L.push({...e, quand:e.date<auj?'retard':e.date<=fs?'semaine':e.date<=m1?'mois':'tard'}); }
+  return L.sort((a,b)=>a.date.localeCompare(b.date));
+}
+function majBadgeAlertes(){ const b=document.getElementById('alertes-n'); if(!b) return;
+  const n=listeAlertes().filter(a=>a.quand==='retard'||a.quand==='semaine').length; b.textContent=n||''; b.hidden=!n; }
+function blocAlertesPatient(k){
+  const e=echeancesPatient(k), act=alertesActives(k);
+  return `<div class="fp-bloc fp-alertes"><label title="Être prévenu des visites à 4 mois et annuelles de ce patient"><input type="checkbox" data-alertes-pat ${act?'checked':''}> 🔔 <b>Alertes de suivi</b></label>
+    <span class="hint">${e.length?e.map(x=>`${x.lib} : <b>${fmtDate(x.date)}</b> <span class="muted">(${x.base})</span>`).join(' · '):'aucune échéance à venir'}</span></div>`;
+}
+function fenetreAlertes(hebdo=false){
+  document.querySelector('.al-modal')?.remove();
+  const L=listeAlertes(), nAct=[...new Set(state.consults.filter(c=>c.traitement==='PPC'||c.traitement==='OAM').map(patientKey))].filter(alertesActives).length;
+  const qui=k=>state.consults.filter(c=>patientKey(c)===k).sort((a,b)=>((b.traitement==='PPC')-(a.traitement==='PPC'))||(b.date||'').localeCompare(a.date||''))[0];
+  const ligne=a=>{ const c=qui(a.k); if(!c) return ''; return `<div class="al-row al-${a.quand}" data-k="${esc(a.k)}" data-type="${a.type}">
+      <span class="al-date">${fmtDate(a.date)}</span>${c.prestataire&&a.tr==='PPC'?logoPresta(c.prestataire):`<span class="m-badge${a.tr==='OAM'?' oam':''}">${a.tr}</span>`}
+      <button class="al-nom" data-ouvrir title="Ouvrir la fiche"><b>${esc(c.nom)}</b> ${esc(c.prenom||'')}</button>
+      <span class="al-lib">${esc(a.lib)} <span class="muted">(${esc(a.base)})</span></span>
+      <span class="al-act"><button class="small" data-faite title="Noter la visite comme faite aujourd’hui">✓ Faite</button><button class="small" data-coupe title="Ne plus recevoir d’alertes pour ce patient">🔕</button></span></div>`; };
+  const SECT=[['retard','⚠️ En retard'],['semaine','📅 Cette semaine'],['mois','🗓️ Dans le mois'],['tard','Plus tard']];
+  const d0=new Date(); d0.setDate(d0.getDate()-((d0.getDay()+6)%7));
+  const fond=document.createElement('div'); fond.className='cr-modal al-modal';
+  fond.innerHTML=`<div class="cr-boite" style="width:min(900px,100%)">
+    <div class="toolbar" style="margin:0 0 8px"><b style="font-size:17px">🔔 ${hebdo?`Alertes de la semaine — du ${d0.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} au ${new Date(finSemaine()+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}`:'Alertes de suivi'}</b><div class="spacer"></div><button class="small" data-x>✕ Fermer</button></div>
+    <label class="al-opt"><input type="checkbox" id="al-defaut" ${alertesDefaut()?'checked':''}> Activer les alertes pour <b>tous</b> les patients sous PPC ou OAM <span class="hint">(sinon : patient par patient, case 🔔 dans sa fiche ; ${nAct} patient${nAct>1?'s':''} suivi${nAct>1?'s':''})</span></label>
+    <p class="hint" style="margin:4px 0 10px">Visite des 4 mois : annonce + 4 mois (PPC ou OAM) · visite annuelle : installation + 1 an, puis chaque année (PPC). Sans date d’annonce ou d’installation : premier examen + 15 jours. Chaque lundi (à la première ouverture de la semaine), les alertes de la semaine s’affichent.</p>
+    ${L.length?SECT.map(([q,t])=>{ const l=L.filter(a=>a.quand===q); return l.length?`<details class="al-sect"${q!=='tard'?' open':''}><summary><b>${t}</b> <span class="muted">${l.length}</span></summary>${l.map(ligne).join('')}</details>`:''; }).join('')
+      :`<p class="muted">${nAct?'Aucune visite à prévoir pour les patients suivis.':'Aucun patient n’a les alertes activées : cochez la case ci-dessus, ou la case 🔔 dans la fiche d’un patient.'}</p>`}
+  </div>`;
+  document.body.appendChild(fond);
+  const fermer=()=>{ fond.remove(); document.removeEventListener('keydown',ech); render(); };
+  const ech=e=>{ if(e.key==='Escape') fermer(); }; document.addEventListener('keydown',ech);
+  fond.querySelector('[data-x]').onclick=fermer;
+  fond.querySelector('#al-defaut').onchange=e=>{ state.reglages={...(state.reglages||{}), alertesDefaut:e.target.checked}; save(); fenetreAlertes(hebdo); };
+  fond.querySelectorAll('.al-row').forEach(r=>{ const k=r.dataset.k, c=qui(k);
+    r.querySelector('[data-ouvrir]').onclick=()=>{ fond.remove(); if(c) fichePatient(c); };
+    r.querySelector('[data-faite]').onclick=()=>{ rdvInfo(k)[r.dataset.type]=today(); save(); toast('Visite notée faite aujourd’hui ✔'); fenetreAlertes(hebdo); };
+    r.querySelector('[data-coupe]').onclick=()=>{ rdvInfo(k).alertes=false; save(); toast('Alertes désactivées pour ce patient'); fenetreAlertes(hebdo); };
+  });
+}
+// Chaque semaine (première ouverture du lundi au dimanche) : les alertes en retard ou de la semaine
+function alertesHebdo(){
+  const sem=new Date().getFullYear()+'-S'+semISO(new Date());
+  if((state.reglages||{}).alertesVues===sem) return;
+  const L=listeAlertes().filter(a=>a.quand==='retard'||a.quand==='semaine'); if(!L.length) return;
+  state.reglages={...(state.reglages||{}), alertesVues:sem}; save();
+  fenetreAlertes(true);
 }
 
 /* ============ Calendrier mensuel des examens ============ */
@@ -1129,7 +1226,8 @@ function renderCalendrier(){
   const [an0,mo0]=view.calMois.split('-').map(Number);
   const mois=[...Array(nb)].map((_,i)=>{ const x=new Date(an0,mo0-1-i,1,12); return [x.getFullYear(), x.getMonth()+1]; });
   const parJour={};
-  for(const c of state.consults){ const d=dateExamen(c); if(c.nom && d && c.analyse!=='PSG') (parJour[d]=parJour[d]||[]).push(c); } // Somnum toujours exclus
+  for(const c of state.consults){ const d=dateExamen(c); if(c.nom && d && duSite(c)) (parJour[d]=parJour[d]||[]).push(c); } // PMB ou Somnum selon le bouton de bascule
+  const pmb=siteActif()==='PG'; // jours à vérifier et taux de remplissage : propres à PMB (2 polygraphies par jour)
   // patient appareillé : prestataire PPC noté sur l'une de ses consultations
   const prestaDe=new Map(), ppcDe=new Map();
   for(const c of state.consults) if(c.traitement==='PPC'){ const k=patientKey(c); if(c.prestataire) prestaDe.set(k, c.prestataire); if(!ppcDe.get(k)) ppcDe.set(k, c.prestataire||''); }
@@ -1139,7 +1237,7 @@ function renderCalendrier(){
     const det=Object.entries(par).sort((a,b)=>b[1]-a[1]).map(([p,n])=>`<span class="cal-pr" title="${p==='__none'?'Prestataire non renseigné':esc(p)}">${p==='__none'?'<span class="muted">non renseigné</span>':logoPresta(p)||esc(p)} <b>${n}</b></span>`).join('');
     return `<div class="cal-stats"><span class="cal-ap">🫁 <b>${ap.length}</b> appareillé${ap.length>1?'s':''} sur ${nTot} patient${nTot>1?'s':''} (${Math.round(ap.length/nTot*100)} %)</span>${det}</div>`; };
   const clesPeriode=new Set();
-  const aVerif=new Set(joursAVerifier().map(j=>j.date)), ok=(state.reglages||{}).joursOK||{}, absences=(state.reglages||{}).absences||{};
+  const aVerif=new Set(pmb?joursAVerifier().map(j=>j.date):[]), ok=(state.reglages||{}).joursOK||{}, absences=(state.reglages||{}).absences||{};
   // Recherche d'un patient (nom et/ou prénom, sans tenir compte des accents ni de l'ordre)
   const q=view.calQ||'', mots=norm(q).split(/[\s,'’-]+/).filter(Boolean);
   const trouve=c=>mots.length>0 && mots.every(m=>norm(`${c.nom} ${c.prenom||''}`).replace(/[-’']/g,' ').includes(m));
@@ -1169,7 +1267,7 @@ function renderCalendrier(){
       const d=`${cle}-${String(j).padStart(2,'0')}`, l=parJour[d]||[];
       total+=l.length; if(aVerif.has(d)) nAv++; l.forEach(c=>{ cles.add(patientKey(c)); clesPeriode.add(patientKey(c)); });
       const js=new Date(d+'T12:00').getDay();
-      if(js!==0 && js!==6 && !estFerie(d) && !absences[d] && (d<=auj || cle>auj.slice(0,7))){ cap+=ANALYSES_PAR_JOUR; nCap+=l.length; }
+      if(pmb && js!==0 && js!==6 && !estFerie(d) && !absences[d] && (d<=auj || cle>auj.slice(0,7))){ cap+=ANALYSES_PAR_JOUR; nCap+=l.length; }
       cases.push(caseJour(d, false));
     }
     // ordre des semaines au choix (bouton ⇅) : par défaut la dernière semaine du mois en haut, la première en bas
@@ -1211,7 +1309,7 @@ function renderCalendrier(){
   // Résultats de la recherche : un patient par ligne, ses dates d'examen cliquables
   const resultats=()=>{
     if(!mots.length) return '<p class="hint">Tapez un nom pour voir toutes les semaines où le patient apparaît.</p>';
-    if(!occ.length) return '<p class="hint">Aucun examen trouvé (Somnum non affichés).</p>';
+    if(!occ.length) return `<p class="hint">Aucun examen trouvé à ${LIB_ANALYSE[siteActif()]} (l’autre lieu n’est pas affiché).</p>`;
     const parP=new Map();
     occ.forEach(d=>parJour[d].filter(trouve).forEach(c=>{ const k=patientKey(c); if(!parP.has(k)) parP.set(k,{c, l:[]}); parP.get(k).l.push(c); }));
     return `<div class="cr-tete"><b>${parP.size} patient${parP.size>1?'s':''}</b> · ${occ.length} jour${occ.length>1?'s':''}
@@ -1223,12 +1321,12 @@ function renderCalendrier(){
   const corps=vueSem
     ? `<div class="cal-periode"><b>🔍 « ${esc(q.trim())} »</b> — ${semaines.length} semaine${semaines.length>1?'s':''} avec un examen, de la plus ancienne à la plus récente</div>${semaines.slice(-40).map(blocSemaine).join('')}`
     : (()=>{ const g=mois.map(([a,m])=>grille(a,m)).join(''); return (nb>1&&clesPeriode.size?`<div class="cal-periode"><b>Sur ces ${nb} mois</b> ${taux(nCapPeriode,capPeriode)}${statsPPC(clesPeriode, clesPeriode.size)}</div>`:'')+g; })();
-  app.innerHTML=`<div class="toolbar"><h2 style="margin:0">📅 Calendrier des examens</h2>
+  app.innerHTML=`<div class="toolbar"><h2 style="margin:0">📅 Calendrier des examens</h2>${basculeSiteHTML()}
       <button class="small" id="cal-prec" title="Mois précédent">‹</button><b class="cal-mois"${vueSem?' style="text-transform:none"':''}>${vueSem?'Semaines du patient':periode}</b><button class="small" id="cal-suiv" title="Mois suivant">›</button>
       <button class="small" id="cal-auj" title="Revenir à aujourd’hui">📍 Aujourd’hui</button>
       <button class="small" id="cal-sens" title="Inverser l’ordre des semaines dans le mois">⇅ ${inverse?'Fin du mois en haut':'Début du mois en haut'}</button>
       <span class="cal-nb" role="group" aria-label="Nombre de mois affichés">Afficher ${NB.map(n=>`<button class="small${n===nb?' on':''}" data-nb="${n}">${n} mois</button>`).join('')}</span>
-      <span class="hint"><span class="iah-fort">IAH &gt; 15</span> · <span class="iah-grave">IAH &gt; 30</span> · <span class="cal-fait">✔</span> terminé · cadre orange = jour de semaine à vérifier · Somnum non affichés</span></div>
+      <span class="hint"><span class="iah-fort">IAH &gt; 15</span> · <span class="iah-grave">IAH &gt; 30</span> · <span class="cal-fait">✔</span> terminé ${pmb?' · cadre orange = jour de semaine à vérifier · patients PMB':' · patients Somnum'}</span></div>
     <div class="cal-layout"><aside class="cal-side">${miniCal()}
       <div class="cal-cherche"><input id="cal-q" type="search" placeholder="🔍 Rechercher un patient…" value="${esc(q)}" autocomplete="off" spellcheck="false"><div class="cal-res">${resultats()}</div></div></aside>
       <div class="cal-main">${corps}</div></div>`;
@@ -1241,6 +1339,7 @@ function renderCalendrier(){
   app.querySelector('#cal-prec').onclick=()=>aller(-1); app.querySelector('#cal-suiv').onclick=()=>aller(1);
   app.querySelectorAll('[data-nb]').forEach(b=>b.onclick=()=>{ state.reglages={...(state.reglages||{}), calNb:+b.dataset.nb}; save(); view.calVueMois=true; renderCalendrier(); });
   app.querySelectorAll('#cal-auj,[data-auj]').forEach(b=>b.onclick=()=>{ view.calMois=auj.slice(0,7); view.calMini=view.calMois; view.calVueMois=true; view.calCible=auj; renderCalendrier(); });
+  bindBasculeSite(app, renderCalendrier);
   app.querySelector('#cal-sens').onclick=()=>{ state.reglages={...(state.reglages||{}), calInverse:!inverse}; save(); renderCalendrier(); };
   app.querySelectorAll('[data-mini]').forEach(b=>b.onclick=()=>{ const [a,m]=view.calMini.split('-').map(Number), x=new Date(a,m-1+ +b.dataset.mini,1,12); view.calMini=isoLocal(x).slice(0,7); renderCalendrier(); });
   app.querySelectorAll('[data-mini-d]').forEach(b=>b.onclick=()=>allerA(b.dataset.miniD, true));
@@ -1414,6 +1513,16 @@ const alerte = c => (c.statut||'rien')!=='termine' && num(c.iah)>30;
 // Patients Somnum : cachés du tableau des consultations, sauf si on demande à les voir (case « Afficher » ou filtre rapide Somnum)
 // (filtre « médecin adresseur » : on montre tous ses patients, Somnum compris)
 const somnumVisibles = () => !!view.voirSomnum || view.fAnalyse==='PSG' || !!view.fAdr;
+// Lieu affiché dans Consultations et Calendrier : PMB (polygraphies, et consultations sans lieu) ou Somnum (polysomnographies).
+// Bouton de bascule en haut de ces deux pages ; les pages Patients PPC / OAM / compliqués montrent tout le monde.
+const SITE_KEY='suiviSommeil_site';
+const siteActif = () => { try{ return localStorage.getItem(SITE_KEY)==='PSG'?'PSG':'PG'; }catch(e){ return 'PG'; } };
+const choisirSite = a => { try{ localStorage.setItem(SITE_KEY, a==='PSG'?'PSG':'PG'); }catch(e){} };
+const deSite = (c,a) => a==='PSG' ? c.analyse==='PSG' : c.analyse!=='PSG';
+const duSite = c => deSite(c, siteActif());
+function basculeSiteHTML(){ const s=siteActif();
+  return `<span class="site-bascule" role="group" aria-label="Lieu affiché">${['PG','PSG'].map(a=>`<button class="site-b${a===s?' on':''}" data-site="${a}" style="--fc:${COULEUR_ANALYSE[a]}" title="Afficher les patients ${LIB_ANALYSE[a]}">${logoAnalyse(a)}<span>${LIB_ANALYSE[a]}</span><b>${state.consults.filter(c=>c.nom&&deSite(c,a)).length}</b></button>`).join('')}</span>`; }
+function bindBasculeSite(app, apres){ app.querySelectorAll('[data-site]').forEach(b=>b.onclick=()=>{ choisirSite(b.dataset.site); (apres||render)(); }); }
 // Médecins adresseurs : nombre de patients suivis (patients distincts, Somnum compris), du plus fréquent au moins fréquent
 // Lieu choisi dans le bloc « Médecins adresseurs » : '' = tous, 'PG' = PMB (polygraphies, et consultations sans analyse précisée), 'PSG' = Somnum
 const lieuAdrOk = c => !view.fAdrLieu || compteEn(c)===view.fAdrLieu;
@@ -1551,13 +1660,14 @@ function renderConsultations(){
   const filtreRapide=view.fAlerte||view.fIah30||view.fStatut==='cr'||view.fAnalyse||view.fInformer||view.fTrait==='OAM'||view.fTrait==='PPC';
   app.innerHTML = `
     <div class="barre-options">
+      ${basculeSiteHTML()}
       <button class="btn-panneau${masque?'':' on'}" id="tog-options" title="${masque?'Afficher':'Masquer'} les compteurs, l'ajout de consultations et les filtres">⚙️ Options et filtres <span class="fl">${masque?'▾':'▴'}</span></button>
       <button class="btn-panneau${cMasque?'':' on'}" id="tog-compta" title="${cMasque?'Afficher':'Masquer'} la comptabilité">💶 Comptabilité <span class="fl">${cMasque?'▾':'▴'}</span></button>
       ${masque?`<input type="search" id="q-mini" placeholder="Rechercher un patient…" value="${esc(view.q)}" style="min-width:200px">
         <button class="primary small" id="add-mini">+ Nouvelle consultation</button>`:''}
       ${attenteDossier.cr||attenteDossier.psg?`<button class="small primary" id="dos-verifier2" title="La vérification hebdomadaire des dossiers de comptes rendus est due : le navigateur demande de confirmer l'accès">📁 Vérifier les nouveaux comptes rendus</button>`:''}
       ${actifs.length?`<span class="filtres-actifs">Filtres actifs : <b>${actifs.join(' · ')}</b> <button class="small" id="raz-filtres">✕ Effacer</button></span>`:''}
-      ${nSomnum?`<label class="somnum-masques" title="Les patients Somnum sont masqués par défaut ; cochez pour les afficher"><input type="checkbox" class="cb-somnum" ${view.voirSomnum?'checked':''}> ${logoAnalyse('PSG')}${view.voirSomnum?`${nSomnum} patient${nSomnum>1?'s':''} Somnum affiché${nSomnum>1?'s':''}`:`${nSomnum} patient${nSomnum>1?'s':''} Somnum masqué${nSomnum>1?'s':''}`}</label>`:''}
+
     </div>
     ${importLogHTML()}
     ${cMasque?'':comptaHTML()}
@@ -1598,7 +1708,7 @@ function renderConsultations(){
           <select id="fStatut"><option value="">Tous les statuts</option>${STATUTS.map(s=>`<option value="${s.v}" ${view.fStatut===s.v?'selected':''}>${s.label}</option>`).join('')}</select>
           <select id="fTrait"><option value="">Tous les traitements</option>${TRAITEMENTS.filter(Boolean).map(t=>`<option ${view.fTrait===t?'selected':''}>${t}</option>`).join('')}<option value="__none" ${view.fTrait==='__none'?'selected':''}>Sans traitement</option></select>
           <label class="hint" title="Disponible quand le tableau est trié par date"><input type="checkbox" id="g-mois" ${view.groupMois!==false?'checked':''}> Regrouper par mois</label>
-          <label class="hint voir-somnum" title="Les patients Somnum sont masqués du tableau par défaut (ils restent dans la page Patients PPC et la comptabilité)"><input type="checkbox" class="cb-somnum" ${view.voirSomnum?'checked':''}> Afficher les patients ${logoAnalyse('PSG')}Somnum <b>${nSomnum}</b></label>
+
           <a class="btn" href="#doublons" title="Rechercher les patients en double (et les noms proches : même nom ou même prénom, faute de frappe) pour les fusionner ou corriger">🔍 Doublons${nDbl?` <b style="color:var(--bad)">${nDbl}</b>`:''}</a>
           <div class="spacer"></div>
           <button class="small" id="hauteurs-reset" title="Rendre aux blocs d'options leur hauteur d'origine">↕ Blocs par défaut</button><button class="small" id="rz-reset" title="Remettre l'ordre et les largeurs des colonnes par défaut">↔ Colonnes par défaut</button>
@@ -1666,7 +1776,7 @@ function renderConsultations(){
   app.querySelector('#cols-tout').onclick=()=>{ colsMasquees().clear(); try{ localStorage.removeItem(MASQ_KEY); }catch(e){} renderConsultations(); };
   app.querySelectorAll('[data-masquer]').forEach(x=>{ x.onmousedown=e=>e.stopPropagation(); x.onclick=e=>{ e.stopPropagation(); basculerColonne(x.dataset.masquer, false); renderConsultations(); toast('Colonne masquée : « ☰ Colonnes » pour la réafficher'); }; });
   app.querySelectorAll('[data-import]').forEach(b=>b.onclick=()=>{ imp.analyse=b.dataset.import; location.hash='import'; });
-  app.querySelectorAll('.cb-somnum').forEach(cb=>cb.onchange=()=>{ view.voirSomnum=cb.checked; renderConsultations(); });
+  bindBasculeSite(app, renderConsultations);
   app.querySelector('#f-informer').onclick=()=>{ view.fInformer=!view.fInformer; renderConsultations(); };
   app.querySelector('#b-informer-doc').onclick=fenetreInformerDoctolib;
   app.querySelectorAll('[data-adr]').forEach(b=>b.onclick=()=>{ view.fAdr=norm(view.fAdr||'')===norm(b.dataset.adr)?'':b.dataset.adr; renderConsultations(); });
@@ -1844,7 +1954,7 @@ function fillConsultRows(){
     if(view.fInformer && !aInformer(c)) return false;
     if(view.fAdr && (norm(c.adresseur||'')!==norm(view.fAdr) || !lieuAdrOk(c))) return false;
     // patients Somnum masqués par défaut (ils restent dans les données et dans la page Patients PPC)
-    if(c.analyse==='PSG' && !somnumVisibles()) return false;
+    if(!duSite(c)) return false; // PMB ou Somnum selon le bouton de bascule
     return true;
   });
   const k=view.sortKey, d=view.sortDir;
@@ -2054,6 +2164,7 @@ function fichePatient(c){
     ${c.traitement!=='PPC'&&(o.suivi4||o.suiviAn||(o.ponctuels||[]).length)?`<div class="fp-bloc"><b>Visites de suivi</b> <span class="hint">${[o.suivi4?'4 mois : '+(estDate(o.suivi4)?fmtDate(o.suivi4):'fait'):'', o.suiviAn?'annuelle : '+(estDate(o.suiviAn)?fmtDate(o.suiviAn):'faite'):'', (o.ponctuels||[]).length?'ponctuelles : '+o.ponctuels.map(fmtDate).join(', '):''].filter(Boolean).join(' · ')}</span></div>`:''}
     ${c.adresseurDetail?`<div class="fp-bloc"><b>Adressage</b> <span class="hint">${esc(c.adresseurDetail)}</span></div>`:''}
     <div class="fp-bloc"><b>Documents</b> <span class="docs-cell">${iconesDocs(c)||'<span class="hint">aucun</span>'}</span></div>
+    ${c.traitement==='PPC'||c.traitement==='OAM'?blocAlertesPatient(k):''}
     ${c.traitement==='PPC'?blocDossierPPC(c,k,o):''}
     ${autres.length?`<div class="fp-bloc"><b>Autres consultations</b>${autres.map(x=>`<button class="small fp-autre" data-autre="${x.id}">${fmtDate(x.date)||'sans date'} · IAH ${esc(x.iah||'—')} · ${esc((STATUTS.find(y=>y.v===(x.statut||'rien'))||{}).label||'')}</button>`).join('')}</div>`:''}
     <div class="toolbar" style="margin:14px 0 0;gap:8px;flex-wrap:wrap">
@@ -2076,6 +2187,7 @@ function fichePatient(c){
   });
   fond.querySelectorAll('[data-fr]').forEach(el=>el.onchange=()=>{ rdvInfo(k)[el.dataset.fr]=el.value.trim(); save(); });
   bindIconesDocs(fond); bindTelesuivi(fond);
+  const cbA=fond.querySelector('[data-alertes-pat]'); if(cbA) cbA.onchange=()=>{ rdvInfo(k).alertes=cbA.checked; save(); majBadgeAlertes(); toast(cbA.checked?'🔔 Alertes de suivi activées pour ce patient':'Alertes désactivées pour ce patient'); };
   fond.querySelectorAll('[data-autre]').forEach(b=>b.onclick=()=>{ const x=state.consults.find(y=>y.id===b.dataset.autre); if(x){ fermer(); fichePatient(x); } });
   const go=(sel,f)=>{ const b=q(sel); if(b) b.onclick=()=>{ fermer(); f(); }; };
   go('#fp-ppc',()=>{ location.hash='fiche/'+encodeURIComponent(k); });
@@ -5822,11 +5934,26 @@ document.getElementById('btn-import').onclick=async()=>{
   if(!dossierPossible() || dossierAChanger()) return fichier();
   let h=null; try{ h=await DocsCR.get('dossierSauvegarde'); }catch(e){}
   if(!h) return fichier();
-  try{ if(await h.queryPermission({mode:'readwrite'})!=='granted' && await h.requestPermission({mode:'readwrite'})!=='granted') return fichier(); }catch(e){ return fichier(); }
+  // Après une demande d'autorisation ou une lecture du Drive, Chrome n'ouvre plus la fenêtre de choix de fichier
+  // sans nouveau clic : on passe donc par une petite fenêtre avec un bouton (sinon le bouton « ne fait rien »)
+  let ok=false; try{ ok=await h.queryPermission({mode:'readwrite'})==='granted' || await h.requestPermission({mode:'readwrite'})==='granted'; }catch(e){}
+  if(!ok) return fenetreChoixFichier(`L'accès au dossier « ${h.name} » n'a pas été autorisé.`, fichier);
+  toast(`⏳ Recherche de la dernière sauvegarde dans « ${h.name} »…`);
   const der=await derniereSauvegarde(h).catch(()=>null);
-  if(!der){ toast(`Aucune sauvegarde dans « ${h.name} » : choisissez un fichier`); return fichier(); }
+  if(!der) return fenetreChoixFichier(`Aucune sauvegarde lisible dans « ${h.name} ».`, fichier);
   fenetreRestaurer(h, der, fichier);
 };
+function fenetreChoixFichier(message, fichier){
+  const fond=document.createElement('div'); fond.className='cr-modal';
+  fond.innerHTML=`<div class="cr-boite" style="width:min(520px,100%)">
+    <div class="toolbar" style="margin:0 0 8px"><b>📂 Restaurer</b><div class="spacer"></div><button class="small" id="rs-fermer">✕ Fermer</button></div>
+    <p style="margin-top:0">${esc(message)}</p>
+    <p class="hint">Choisissez la sauvegarde la plus récente (suivi_sommeil_sauvegarde_AAAA-MM-JJ.json) dans « Suivi sommeil » (Logiciels Pro (CLAUDE)).</p>
+    <div class="toolbar" style="margin:12px 0 0;gap:8px"><button class="primary" id="rs-autre">Choisir le fichier de sauvegarde…</button></div></div>`;
+  document.body.appendChild(fond);
+  const fermer=()=>fond.remove(); fond.onclick=e=>{ if(e.target===fond) fermer(); }; fond.querySelector('#rs-fermer').onclick=fermer;
+  fond.querySelector('#rs-autre').onclick=()=>{ fermer(); fichier(); };
+}
 // Fenêtre « Restaurer » : la dernière sauvegarde du dossier (souvent faite sur l'autre ordinateur), ou un autre fichier
 function fenetreRestaurer(h, der, fichier){
   const d=der.data, quand=d.modifie?new Date(d.modifie):null, ici=state.consults.length, ma=state.modifie?new Date(state.modifie):null;
@@ -6907,6 +7034,7 @@ function sauvContinu(){
 }
 // À l'ouverture : une version plus récente (autre ordinateur) est-elle dans le dossier ?
 async function verifierSync(){
+  if(dossierPossible() && !sauvAuto().nom && !state.consults.length) return proposerPremiereOuverture();
   if(!dossierPossible() || !sauvAuto().nom) return;
   if(dossierAChanger()){ majBoutonAuto(); toast(`☁️ Les sauvegardes vont désormais dans « ${DOSSIER_SAUVEGARDE} » : cliquez sur « ☁️ Dossier de sauvegarde à changer »`); return; }
   let h; try{ h=await DocsCR.get('dossierSauvegarde'); }catch(e){} if(!h) return;
@@ -6915,6 +7043,17 @@ async function verifierSync(){
   if(der && (((der.data.modifie||0)>base+1000 && der.data.modifie!==state.modifie) || (!state.consults.length && (der.data.consults||[]).length))) proposerReprise(h, der);
   else { if(verifDemandee) toast('☁️ Vos données sont à jour : pas de version plus récente dans le dossier'); sauvegardeAuto(); }
   verifDemandee=false;
+}
+// Nouvel ordinateur (aucune donnée, aucun dossier choisi) : proposer de récupérer les données du Drive
+function proposerPremiereOuverture(){
+  if(document.querySelector('.sync-banniere')) return;
+  const b=document.createElement('div'); b.className='sync-banniere';
+  b.innerHTML=`<div><b>☁️ Première ouverture sur cet ordinateur ?</b><span class="hint">Choisissez le dossier « ${DOSSIER_SAUVEGARDE} » (Mon Drive › Professionnel › Logiciels Pro (CLAUDE)) : la dernière sauvegarde sera reprise, et les sauvegardes suivantes iront automatiquement dans ce dossier.</span></div>
+    <div class="toolbar" style="margin:0"><button class="primary" id="sync-dossier">📁 Choisir le dossier « ${DOSSIER_SAUVEGARDE} »</button><button id="sync-fichier">Choisir un fichier…</button><button id="sync-plus-tard">Plus tard</button></div>`;
+  document.body.appendChild(b);
+  b.querySelector('#sync-plus-tard').onclick=()=>b.remove();
+  b.querySelector('#sync-fichier').onclick=()=>{ b.remove(); document.getElementById('file-import').click(); };
+  b.querySelector('#sync-dossier').onclick=()=>{ b.remove(); choisirDossierSauvegarde(); };
 }
 // Le navigateur demande de confirmer l'accès au dossier à chaque ouverture : un bandeau propose de vérifier d'un clic
 let verifDemandee=false;
@@ -7046,6 +7185,8 @@ function majBoutonAuto(){
 
 render();
 setTimeout(verifierDossierAuto, 1500);
+document.getElementById('btn-alertes').onclick=()=>fenetreAlertes();
+setTimeout(alertesHebdo, 3500); // alertes de la semaine (une fois par semaine)
 setTimeout(verifierMailsAuto, 2500); // mails des prestataires : à chaque ouverture
 setTimeout(verifierSync, 2500);
 setTimeout(secoursAuto, 4000); setInterval(secoursAuto, 6*3600*1000); // copie de secours hebdomadaire
@@ -7175,6 +7316,7 @@ img.logo-p{height:22px!important;max-width:90px!important}
 .m-modif summary{cursor:pointer;color:var(--muted);font-size:14px}
 .m-modif[open] summary{margin-bottom:8px}
 #fp-suppr,#fp-mail{display:none!important}
+.m-site{display:flex;justify-content:center;margin:2px 0 8px}.m-site .site-bascule{margin:0}.m-site .site-b{padding:8px 18px;font-size:15px}
 /* télésuivi : plus dans les encadrés (accessible depuis la fiche du prestataire) */
 .pc-tete .btn-telesuivi{display:none!important}
 .pc-tete img.logo-p,.pc-tete h3{text-decoration:underline dotted color-mix(in srgb,var(--muted) 60%,transparent);text-underline-offset:4px}
@@ -7203,11 +7345,11 @@ img.logo-p{height:22px!important;max-width:90px!important}
   // ---- Consultations : une ligne par consultation (date, nom, IAH, traitement + prestataire, statut), regroupées par mois
   renderConsultations=function(){
     const app=document.getElementById('app'), q=norm(vm.q);
-    const L=state.consults.filter(c=>c.nom && (!q || norm(c.nom+' '+(c.prenom||'')).includes(q) || norm((c.prenom||'')+' '+c.nom).includes(q)))
+    const L=state.consults.filter(c=>c.nom && duSite(c) && (!q || norm(c.nom+' '+(c.prenom||'')).includes(q) || norm((c.prenom||'')+' '+c.nom).includes(q)))
       .sort((a,b)=>(b.date||'').localeCompare(a.date||''));
     const vis=L.slice(0,vm.nb), groupes=[];
     for(const c of vis){ const m=(c.date||'').slice(0,7)||'sans'; let g=groupes[groupes.length-1]; if(!g||g.m!==m){ g={m,l:[]}; groupes.push(g); } g.l.push(c); }
-    app.innerHTML=`${importLogHTML()}<div class="m-barre"><input type="search" id="m-q" placeholder="🔍 Rechercher un patient…" value="${esc(vm.q)}" autocomplete="off"></div>
+    app.innerHTML=`${importLogHTML()}<div class="m-site">${basculeSiteHTML()}</div><div class="m-barre"><input type="search" id="m-q" placeholder="🔍 Rechercher un patient…" value="${esc(vm.q)}" autocomplete="off"></div>
       ${groupes.length?groupes.map(g=>`<div class="m-mois"><span>${g.m==='sans'?'Sans date':esc(nomMois(g.m))}</span><span>${g.l.length}</span></div>
         <div class="m-liste">${g.l.map(c=>`<button class="m-row" data-id="${c.id}">
           <span class="m-date">${c.date?esc(fmtDate(c.date).slice(0,5)):'—'}</span>
@@ -7216,7 +7358,7 @@ img.logo-p{height:22px!important;max-width:90px!important}
           <span class="m-sous"><span class="m-st ${st(c)}"></span>${esc((STATUTS.find(x=>x.v===st(c))||{}).label||'')}${c.analyse==='PSG'?' · Somnum':''} ${tt(c)}</span></button>`).join('')}</div>`).join('')
         :'<div class="m-vide">Aucune consultation. Chargez la dernière sauvegarde (bouton jaune en haut).</div>'}
       ${L.length>vm.nb?`<button class="m-plus" id="m-plus">Afficher plus (${L.length-vm.nb} autres)</button>`:''}`;
-    ouvrir(app); bindImportLog();
+    ouvrir(app); bindImportLog(); bindBasculeSite(app, renderConsultations);
     const qi=app.querySelector('#m-q'); qi.oninput=()=>{ vm.q=qi.value; vm.nb=150; renderConsultations(); const n=document.getElementById('m-q'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); };
     const p=app.querySelector('#m-plus'); if(p) p.onclick=()=>{ vm.nb+=150; renderConsultations(); };
   };
@@ -7230,7 +7372,7 @@ img.logo-p{height:22px!important;max-width:90px!important}
     const nb=[1,2,3,6].includes(+lsGet('mob_calNb','1'))?+lsGet('mob_calNb','1'):1;
     const [an0,mo0]=view.calMois.split('-').map(Number);
     const prestaDe=new Map(); for(const c of state.consults) if(c.traitement==='PPC' && c.prestataire) prestaDe.set(patientKey(c), c.prestataire);
-    const parJour={}, parMois={}; for(const c of state.consults){ const d=dateExamen(c); if(!c.nom || !d || c.analyse==='PSG') continue; (parJour[d]=parJour[d]||[]).push(c); parMois[d.slice(0,7)]=(parMois[d.slice(0,7)]||0)+1; }
+    const parJour={}, parMois={}; for(const c of state.consults){ const d=dateExamen(c); if(!c.nom || !d || !duSite(c)) continue; (parJour[d]=parJour[d]||[]).push(c); parMois[d.slice(0,7)]=(parMois[d.slice(0,7)]||0)+1; }
     const abs=(state.reglages||{}).absences||{};
     const blocMois=(an,mo)=>{
       const cle=`${an}-${String(mo).padStart(2,'0')}`, nbJ=new Date(an,mo,0).getDate(); let h='', total=0;
@@ -7252,12 +7394,13 @@ img.logo-p{height:22px!important;max-width:90px!important}
       <div class="m-mini-grille">${MOIS_C.map((m,i)=>{ const cle=`${miniAn}-${String(i+1).padStart(2,'0')}`, n=parMois[cle]||0;
         return `<button class="${cle===view.calMois?'on':''}${cle===auj.slice(0,7)?' auj':''}" data-mois="${cle}">${m}<small>${n||''}</small></button>`; }).join('')}</div></div>`:'';
     const titre=nb>1?`${MOIS_C[mois[nb-1][1]-1]} ${mois[nb-1][0]} → ${MOIS_C[mo0-1]} ${an0}`:new Date(an0,mo0-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
-    app.innerHTML=`<div class="m-cal-nav"><button id="m-prec" aria-label="Mois précédents">‹</button><button class="m-titre" id="m-mini">📅 ${titre} ▾</button><button id="m-suiv" aria-label="Mois suivants">›</button></div>
+    app.innerHTML=`<div class="m-site">${basculeSiteHTML()}</div><div class="m-cal-nav"><button id="m-prec" aria-label="Mois précédents">‹</button><button class="m-titre" id="m-mini">📅 ${titre} ▾</button><button id="m-suiv" aria-label="Mois suivants">›</button></div>
       ${mini}
       <div class="m-cal-opt"><button class="small" id="m-auj">📍 Aujourd’hui</button><span class="m-nb">${[1,2,3,6].map(n=>`<button class="small${n===nb?' on':''}" data-nb="${n}">${n} mois</button>`).join('')}</span></div>
-      ${mois.map(([a,m])=>blocMois(a,m)).join('')}<p class="hint" style="text-align:center">Somnum non affichés</p>`;
+      ${mois.map(([a,m])=>blocMois(a,m)).join('')}<p class="hint" style="text-align:center">Patients ${LIB_ANALYSE[siteActif()]}</p>`;
     ouvrir(app);
     const aller=n=>{ const x=new Date(an0,mo0-1+n*nb,1); view.calMois=isoLocal(x).slice(0,7); miniAn=null; renderCalendrier(); scrollTo(0,0); };
+    bindBasculeSite(app, renderCalendrier);
     app.querySelector('#m-prec').onclick=()=>aller(-1); app.querySelector('#m-suiv').onclick=()=>aller(1);
     app.querySelector('#m-mini').onclick=()=>{ miniOuvert=!miniOuvert; miniAn=an0; renderCalendrier(); };
     app.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{ miniAn+= +b.dataset.an; renderCalendrier(); });
