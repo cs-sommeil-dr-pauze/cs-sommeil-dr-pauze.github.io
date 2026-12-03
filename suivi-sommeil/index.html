@@ -771,6 +771,22 @@ body.pc-redim{cursor:col-resize;user-select:none}
 .fp-alertes label{cursor:pointer;margin-right:8px}
 .m-badge{font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;color:#fff;background:#1971c2}.m-badge.oam{background:#7048e8}
 @media (max-width:700px){.al-row{grid-template-columns:80px auto minmax(0,1fr);}.al-row .al-lib{grid-column:1/-1;font-size:12.5px}.al-row .al-act{grid-column:1/-1}}
+.sv-t,.cp-t{width:100%;border-collapse:collapse;font-size:13.5px}
+.sv-t th,.sv-t td,.cp-t th,.cp-t td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
+.sv-t th,.cp-t th{position:sticky;top:0;background:var(--card);z-index:1;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.sv-nom{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px}.sv-nom:hover b{text-decoration:underline}
+.sv-nom img.logo-an{height:16px;margin:0}
+.sv-t img.logo-p,.cp-t img.logo-p{height:18px;max-width:60px;margin:0;vertical-align:middle}
+.sv-t select,.sv-t input[type=date]{font-size:12.5px;padding:3px 5px}
+.sv-t input[data-com],.cp-t input[data-cf=com]{min-width:160px}
+.sv-rdv{display:flex;gap:4px;align-items:center}
+.sv-x{padding:0 6px}
+tr.sv-retard td{background:color-mix(in srgb,#e03131 7%,transparent)}
+.cp-totaux{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.cp-totaux>div{border:1px solid var(--line);border-radius:12px;padding:6px 14px;background:var(--card);min-width:120px}
+.cp-totaux b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.cp-totaux span{font-size:12px;color:var(--muted)}
+.cp-eur{width:84px;text-align:right}
+.cp-t select{font-size:12.5px;padding:3px 5px}
 .cf-table{width:100%;border-collapse:collapse;font-size:13px}
 .cf-table th,.cf-table td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
 .cf-table td img.logo-p{height:16px;vertical-align:middle}
@@ -860,6 +876,8 @@ body.pc-redim{cursor:col-resize;user-select:none}
     <a href="#ppc" id="nav-ppc">Patients PPC</a>
     <a href="#oam" id="nav-oam">Patients OAM</a>
     <a href="#complexes" id="nav-cx">Patients compliqués</a>
+    <a href="#suivi" id="nav-suivi" title="Appels, rendez-vous à 4 mois et annuels (PMB ou Somnum)">📞 Suivi des patients</a>
+    <a href="#compta" id="nav-compta" title="Actes, facturation et règlements (PMB ou Somnum)">💶 Comptabilité</a>
   </nav>
   <div class="spacer"></div>
   <div class="actions-entete">
@@ -886,7 +904,7 @@ const STATUTS = [
   {v:'cr',      label:'CR fait'},
   {v:'termine', label:'Terminé'}
 ];
-const TRAITEMENTS = ['', 'PPC', 'OAM', 'Dispositif positionnel'];
+const TRAITEMENTS = ['', 'PPC', 'OAM', 'Dispositif positionnel', 'Indication chirurgicale', 'Traitement de l’insomnie'];
 const PRESTATAIRES = ['Bastide', 'Helli Santé', 'Odalys', 'Ax Air', 'Elivie', 'ASD', 'Isis'];
 // Code couleur des prestataires
 const PRESTA_COULEURS = {'Bastide':'#d32f2f', 'Helli Santé':'#2e8b3e', 'Ax Air':'#1e63c6', 'ASD':'#8e24aa', 'Odalys':'#e07b00', 'Elivie':'#f06292', 'Isis':'#6d4c41'};
@@ -969,12 +987,16 @@ function render(){
   document.getElementById('nav-ppc').classList.toggle('active', h.startsWith('ppc') || h.startsWith('fiche'));
   document.getElementById('nav-afaire').classList.toggle('active', h==='afaire');
   document.getElementById('nav-cal').classList.toggle('active', h==='calendrier');
+  document.getElementById('nav-suivi').classList.toggle('active', h==='suivi');
+  document.getElementById('nav-compta').classList.toggle('active', h==='compta');
   const nAF=aFaire().total; const nb=document.getElementById('nav-afaire-n'); nb.textContent=nAF||''; nb.hidden=!nAF;
   if(typeof majBadgeAlertes==='function') majBadgeAlertes();
   if(typeof majBoutonAuto==='function') majBoutonAuto();
   if(h!=='consultations' && view.ajoutOuvert){ view.ajoutOuvert=false; document.getElementById('btn-ajout').classList.remove('ouvert'); }
   if(h==='afaire') renderAFaire();
   else if(h==='calendrier') renderCalendrier();
+  else if(h==='suivi') renderSuivi();
+  else if(h==='compta') renderComptaOnglet();
   else if(h.startsWith('fiche/')) renderFiche(decodeURIComponent(h.slice(6)));
   else if(h==='ppc') renderPPCList();
   else if(h==='import') renderImport();
@@ -1620,6 +1642,8 @@ function icTraitement(c){
   if(!(n>30)) return '';
   if(c.traitement==='OAM') return `<span class="ic-trait" title="Orthèse d'avancée mandibulaire (OAM)">${SVG_MACHOIRE}</span>`;
   if(c.traitement==='Dispositif positionnel') return '<span class="ic-trait" title="Dispositif positionnel">🎾</span>';
+  if(c.traitement==='Indication chirurgicale') return '<span class="ic-trait" title="Indication chirurgicale">✂️</span>';
+  if(c.traitement==='Traitement de l’insomnie') return '<span class="ic-trait" title="Traitement spécifique de l’insomnie">💤</span>';
   return `<button class="ic-presta-choix" data-presta-menu title="IAH &gt; 30 : choisir le prestataire PPC qui appareille ce patient (le traitement passe en PPC)">?</button>`;
 }
 function menuStatut(btn, c){
@@ -2158,6 +2182,8 @@ function fichePatient(c){
       ${champ('Téléphone',`<input data-fr="tel" value="${esc(o.tel||'')}">`)}
       ${champ('Date de naissance',`<input type="date" data-fr="ddn" value="${esc(o.ddn||'')}">`)}
       ${champ('Annonce des résultats',`<input type="date" data-fr="annonce" value="${esc(estDate(o.annonce)?o.annonce:'')}">`)}
+      ${champ('N° de sécurité sociale',`<input data-fr="nir" value="${esc(o.nir?fmtNir(o.nir):'')}" inputmode="numeric">`)}
+      ${champ('Adresse',`<input data-fr="adresse" value="${esc(o.adresse||'')}" placeholder="N°, rue, code postal, ville">`,true)}
       ${champ('Commentaire',`<textarea data-ff="commentaire" rows="2">${esc(c.commentaire||'')}</textarea>`,true)}
     </div>
     ${c.poly&&c.traitement!=='PPC'?`<div class="fp-bloc"><b>${c.analyse==='PSG'?'Polysomnographie':'Polygraphie'}</b><div class="hint" style="white-space:pre-line">${esc(polyResume(c))}</div></div>`:''}
@@ -2185,7 +2211,7 @@ function fichePatient(c){
     c[f]=v; save(); modifie=true;
     if(['statut','traitement','iah','info','nom','prenom'].includes(f)){ render(); modifie=false; fichePatient(c); }
   });
-  fond.querySelectorAll('[data-fr]').forEach(el=>el.onchange=()=>{ rdvInfo(k)[el.dataset.fr]=el.value.trim(); save(); });
+  fond.querySelectorAll('[data-fr]').forEach(el=>el.onchange=()=>{ const f=el.dataset.fr; rdvInfo(k)[f]=f==='nir'?el.value.replace(/\D/g,''):el.value.trim(); save(); if(f==='nir') el.value=fmtNir(rdvInfo(k).nir); });
   bindIconesDocs(fond); bindTelesuivi(fond);
   const cbA=fond.querySelector('[data-alertes-pat]'); if(cbA) cbA.onchange=()=>{ rdvInfo(k).alertes=cbA.checked; save(); majBadgeAlertes(); toast(cbA.checked?'🔔 Alertes de suivi activées pour ce patient':'Alertes désactivées pour ce patient'); };
   fond.querySelectorAll('[data-autre]').forEach(b=>b.onclick=()=>{ const x=state.consults.find(y=>y.id===b.dataset.autre); if(x){ fermer(); fichePatient(x); } });
@@ -3059,6 +3085,146 @@ document.addEventListener('paste',e=>{
   if(location.hash!=='#import') location.hash='import';
   impCharger(img?img.getAsFile():txt);
 });
+
+/* ============ Onglet « Suivi des patients » : appels, rendez-vous à 4 mois et annuels ============ */
+// Une ligne par patient (dernier examen), PMB ou Somnum selon la bascule. Données dans state.rdv[clé] :
+//   appel {etat, date} · rdv4 (date prévue) · rdvAn (date prévue) · suivi4 / suiviAn (visite faite) · comSuivi
+const ETATS_APPEL=[['','— à appeler'],['appele','📞 Appelé'],['message','💬 Message laissé'],['sms','✉️ SMS envoyé'],['injoignable','❌ Injoignable']];
+let viewSuivi={q:'', filtre:'', nb:200};
+function patientsSuivi(){
+  const m=new Map();
+  for(const c of state.consults){ if(!c.nom || estNonPatient(c.nom,c.prenom)) continue; const k=patientKey(c), d=dateExamen(c)||c.date||'';
+    const x=m.get(k); if(!x || d>(x.d||'') || (c.traitement && !x.c.traitement)) m.set(k,{k, c, d:x&&x.d>d?x.d:d}); }
+  return [...m.values()];
+}
+function renderSuivi(){
+  const app=document.getElementById('app'), q=norm(viewSuivi.q), auj=today();
+  let L=patientsSuivi().filter(p=>duSite(p.c) && (!q || norm(p.c.nom+' '+(p.c.prenom||'')).includes(q) || norm((p.c.prenom||'')+' '+p.c.nom).includes(q)));
+  const o=k=>(state.rdv||{})[k]||{};
+  const F={rappeler:p=>{ const e=(o(p.k).appel||{}).etat||''; return !e||e==='message'||e==='injoignable'; },
+           rdv4:p=>!o(p.k).suivi4 && !o(p.k).rdv4, prevus:p=>{ const r=o(p.k); return (estDate(r.rdv4)&&!r.suivi4) || (estDate(r.rdvAn)&&r.rdvAn>=auj); }};
+  const nF=Object.fromEntries(Object.entries(F).map(([k,f])=>[k,L.filter(f).length]));
+  if(viewSuivi.filtre && F[viewSuivi.filtre]) L=L.filter(F[viewSuivi.filtre]);
+  L.sort((a,b)=>(b.d||'').localeCompare(a.d||''));
+  const vis=L.slice(0,viewSuivi.nb);
+  const chip=(v,t,n)=>`<button class="chip${viewSuivi.filtre===v?' on':''}" data-sf="${v}">${t}${n!=null?`<span class="n">${n}</span>`:''}</button>`;
+  app.innerHTML=`<div class="toolbar"><h2 style="margin:0">📞 Suivi des patients</h2>${basculeSiteHTML()}
+      <input type="search" id="q-suivi" placeholder="Rechercher un patient…" value="${esc(viewSuivi.q)}" style="min-width:200px">
+      <span class="hint">${L.length} patient${L.length>1?'s':''}</span></div>
+    <div class="chips">${chip('','Tous')}${chip('rappeler','📞 À appeler / rappeler',nF.rappeler)}${chip('rdv4','🗓️ RDV 4 mois à prendre',nF.rdv4)}${chip('prevus','📅 RDV prévus',nF.prevus)}</div>
+    <div class="tablewrap"><table class="sv-t"><thead><tr><th>Patient</th><th>Examen</th><th>IAH</th><th>Traitement</th><th>Téléphone</th><th>Appel</th><th>RDV 4 mois</th><th>RDV annuel</th><th>Commentaire</th></tr></thead><tbody>
+    ${vis.map(p=>{ const c=p.c, r=o(p.k), ap=r.appel||{};
+      const rdvCell=(f,fait,lib)=>`<td class="sv-rdv">${r[fait]?`<span class="val-ok" title="${lib} faite">✔ ${estDate(r[fait])?fmtDate(r[fait]):'faite'}</span> <button class="small sv-x" data-annule="${fait}" title="Annuler">×</button>`
+        :`<input type="date" data-rdv="${f}" value="${esc(estDate(r[f])?r[f]:'')}" title="Date prévue du rendez-vous">${estDate(r[f])?`<button class="small" data-fait="${fait}" data-de="${f}" title="Noter le rendez-vous comme fait">✓</button>`:''}`}</td>`;
+      return `<tr data-k="${esc(p.k)}"${estDate(r.rdv4)&&!r.suivi4&&r.rdv4<auj?' class="sv-retard"':''}>
+        <td><button class="sv-nom" data-fiche title="Ouvrir la fiche">${c.analyse?logoAnalyse(c.analyse):''}<b>${esc(c.nom)}</b> ${esc(c.prenom||'')}</button></td>
+        <td class="hint">${p.d?fmtDate(p.d):'—'}</td>
+        <td><span class="${classeIAH(c.iah)}">${esc(c.iah)||'—'}</span></td>
+        <td>${c.traitement?esc(c.traitement):'<span class="muted">—</span>'}${c.traitement==='PPC'&&c.prestataire?' '+logoPresta(c.prestataire):''}</td>
+        <td>${r.tel?`<a href="tel:${esc(r.tel.replace(/\s/g,''))}">${esc(r.tel)}</a>`:'<span class="muted">—</span>'}</td>
+        <td><select data-appel>${ETATS_APPEL.map(([v,l])=>`<option value="${v}"${v===(ap.etat||'')?' selected':''}>${l}</option>`).join('')}</select>${ap.date?`<div class="hint">le ${fmtDate(ap.date)}</div>`:''}</td>
+        ${rdvCell('rdv4','suivi4','Visite des 4 mois')}
+        ${rdvCell('rdvAn','suiviAn','Visite annuelle')}
+        <td><input type="text" data-com value="${esc(r.comSuivi||'')}" placeholder="—"></td></tr>`; }).join('')}
+    </tbody></table></div>
+    ${L.length>viewSuivi.nb?`<button id="sv-plus" style="margin-top:8px">Afficher plus (${L.length-viewSuivi.nb})</button>`:''}
+    <p class="hint">Appel : la date est notée automatiquement. RDV : choisissez la date prévue dans le calendrier, puis ✓ quand la visite a eu lieu (elle apparaît alors dans « Suivi à 4 mois » / « Suivi annuel » et l’alerte disparaît).</p>`;
+  bindBasculeSite(app, renderSuivi);
+  const qi=app.querySelector('#q-suivi'); qi.oninput=()=>{ viewSuivi.q=qi.value; renderSuivi(); const n=document.getElementById('q-suivi'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); };
+  app.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{ viewSuivi.filtre=b.dataset.sf; renderSuivi(); });
+  const pl=app.querySelector('#sv-plus'); if(pl) pl.onclick=()=>{ viewSuivi.nb+=200; renderSuivi(); };
+  app.querySelectorAll('tr[data-k]').forEach(tr=>{ const k=tr.dataset.k, x=tr.querySelector.bind(tr);
+    x('[data-fiche]').onclick=()=>{ const p=patientsSuivi().find(y=>y.k===k); if(p) fichePatient(p.c); };
+    x('[data-appel]').onchange=e=>{ rdvInfo(k).appel=e.target.value?{etat:e.target.value, date:today()}:{}; save(); renderSuivi(); };
+    x('[data-com]').onchange=e=>{ rdvInfo(k).comSuivi=e.target.value.trim(); save(); };
+    tr.querySelectorAll('[data-rdv]').forEach(i=>i.onchange=()=>{ rdvInfo(k)[i.dataset.rdv]=i.value; save(); renderSuivi(); });
+    tr.querySelectorAll('[data-fait]').forEach(b=>b.onclick=()=>{ const r=rdvInfo(k), d=r[b.dataset.de]; r[b.dataset.fait]=estDate(d)&&d<=today()?d:today(); save(); toast('Visite notée faite ✔'); renderSuivi(); });
+    tr.querySelectorAll('[data-annule]').forEach(b=>b.onclick=()=>{ rdvInfo(k)[b.dataset.annule]=''; save(); renderSuivi(); });
+  });
+}
+
+/* ============ Onglet « Comptabilité » : un acte par ligne (PMB ou Somnum) ============ */
+// Lignes : examens (polygraphie / polysomnographie), annonces de résultats, consultations de suivi (4 mois, annuelle, ponctuelle)
+// tirées du dossier de chaque patient, + actes ajoutés à la main. Facturation, règlement, mode, nature et commentaire
+// sont gardés dans state.rdv[clé].compta[identifiant de l'acte] ; les actes ajoutés dans state.rdv[clé].actes.
+const COMPTA_TYPES={PG:'Polygraphie', PSG:'Polysomnographie', annonce:'Annonce de résultats', suivi:'Consultation de suivi', autre:'Autre acte'};
+const FACT_PRESETS=['254,79','30','60','69,12'], REGL_PRESETS=['32,18','9','20,74'];
+const MODES_REGL=['','CB','CMU','ALD','Espèces','Chèque','Exo'], NATURES=[['','—'],['premiere','Première consultation'],['renouvellement','Renouvellement'],['annuelle','Consultation annuelle']];
+let viewCompta={mois:'', q:''};
+function actesCompta(){
+  const parK=new Map(); for(const c of state.consults){ if(!c.nom || estNonPatient(c.nom,c.prenom)) continue; const k=patientKey(c); (parK.get(k)||parK.set(k,[]).get(k)).push(c); }
+  const L=[];
+  for(const [k,cs] of parK){
+    const o=(state.rdv||{})[k]||{}, ref=cs.slice().sort((a,b)=>((b.traitement==='PPC')-(a.traitement==='PPC'))||(b.date||'').localeCompare(a.date||''))[0];
+    const site=cs.some(c=>c.analyse==='PSG')?'PSG':'PG', ajout=(id,date,type,extra={})=>{ if(estDate(date)) L.push({k, id, date, type, c:ref, site, d:(o.compta||{})[id]||{}, ...extra}); };
+    for(const c of cs){ const d=dateExamen(c)||c.date; ajout('ex:'+c.id, d, c.analyse==='PSG'?'PSG':'PG', {iah:c.iah}); }
+    ajout('annonce', o.annonce, 'annonce');
+    ajout('suivi4', o.suivi4, 'suivi', {sous:'4 mois'}); ajout('suiviAn', o.suiviAn, 'suivi', {sous:'annuelle'});
+    (o.ponctuels||[]).forEach(d=>ajout('ponct:'+d, d, 'suivi', {sous:'ponctuelle'}));
+    (o.actes||[]).forEach(a=>ajout('acte:'+a.id, a.date, a.type||'autre', {manuel:a.id, sous:a.lib||''}));
+  }
+  return L;
+}
+const nbEuro = v => { const n=num(v); return n==null?0:n; };
+const fmtEuro = n => n.toLocaleString('fr-FR',{minimumFractionDigits:2, maximumFractionDigits:2})+' €';
+function renderComptaOnglet(){
+  const app=document.getElementById('app'), site=siteActif(), q=norm(viewCompta.q);
+  const tous=actesCompta().filter(a=>a.site===site);
+  const moisDispo=[...new Set(tous.map(a=>a.date.slice(0,7)))].sort().reverse();
+  if(viewCompta.mois===undefined || (viewCompta.mois && !moisDispo.includes(viewCompta.mois) && viewCompta.mois!=='tout')) viewCompta.mois='';
+  const mois=viewCompta.mois || moisDispo[0] || today().slice(0,7);
+  let L=tous.filter(a=>(mois==='tout' || a.date.startsWith(mois)) && (!q || norm(a.c.nom+' '+(a.c.prenom||'')).includes(q)));
+  L.sort((a,b)=>b.date.localeCompare(a.date) || norm(a.c.nom).localeCompare(norm(b.c.nom)));
+  const totF=L.reduce((s,a)=>s+nbEuro(a.d.fact),0), totR=L.reduce((s,a)=>s+nbEuro(a.d.regl),0), nonF=L.filter(a=>!a.d.fact).length;
+  const parMode={}; L.forEach(a=>{ if(a.d.mode) parMode[a.d.mode]=(parMode[a.d.mode]||0)+1; });
+  app.innerHTML=`<div class="toolbar"><h2 style="margin:0">💶 Comptabilité</h2>${basculeSiteHTML()}
+      <label class="hint">Période <select id="cp-mois">${moisDispo.map(m=>`<option value="${m}"${m===mois?' selected':''}>${esc(nomMois(m))}</option>`).join('')}<option value="tout"${mois==='tout'?' selected':''}>Toutes les périodes</option></select></label>
+      <input type="search" id="q-compta" placeholder="Rechercher un patient…" value="${esc(viewCompta.q)}" style="min-width:180px">
+      <div class="spacer"></div><button class="small" id="cp-ajout" title="Ajouter un acte qui n’apparaît pas automatiquement">+ Acte</button><button class="small" id="cp-csv" title="Télécharger ce tableau (Excel / CSV)">⬇️ Export</button></div>
+    <div class="cp-totaux"><div><b>${L.length}</b><span>acte${L.length>1?'s':''}</span></div><div><b>${fmtEuro(totF)}</b><span>facturé</span></div><div><b>${fmtEuro(totR)}</b><span>réglé par les patients</span></div>
+      <div><b class="${nonF?'val-warn':'val-ok'}">${nonF}</b><span>sans facturation notée</span></div>${Object.keys(parMode).length?`<div><b style="font-size:13px">${Object.entries(parMode).map(([m,n])=>`${esc(m)} ${n}`).join(' · ')}</b><span>modes de règlement</span></div>`:''}</div>
+    <datalist id="dl-fact">${FACT_PRESETS.map(v=>`<option value="${v}">`).join('')}</datalist><datalist id="dl-regl">${REGL_PRESETS.map(v=>`<option value="${v}">`).join('')}</datalist>
+    <div class="tablewrap"><table class="cp-t"><thead><tr><th>Date</th><th>Nom</th><th>Prénom</th><th>Examen / acte</th><th>Nature</th><th>Facturation (€)</th><th>Règlement patient (€)</th><th>Mode</th><th>Prestataire</th><th>IAH</th><th>Commentaire</th></tr></thead><tbody>
+    ${L.map(a=>`<tr data-k="${esc(a.k)}" data-id="${esc(a.id)}">
+      <td class="hint">${fmtDate(a.date)}</td><td><button class="sv-nom" data-fiche><b>${esc(a.c.nom)}</b></button></td><td>${esc(a.c.prenom||'')}</td>
+      <td>${esc(COMPTA_TYPES[a.type]||a.type)}${a.sous?` <span class="muted">${esc(a.sous)}</span>`:''}${a.manuel?' <button class="small sv-x" data-suppr title="Supprimer cet acte ajouté">×</button>':''}</td>
+      <td><select data-cf="nature">${NATURES.map(([v,l])=>`<option value="${v}"${v===(a.d.nature||'')?' selected':''}>${l}</option>`).join('')}</select></td>
+      <td><input class="cp-eur" data-cf="fact" list="dl-fact" value="${esc(a.d.fact||'')}" placeholder="—" inputmode="decimal"></td>
+      <td><input class="cp-eur" data-cf="regl" list="dl-regl" value="${esc(a.d.regl||'')}" placeholder="—" inputmode="decimal"></td>
+      <td><select data-cf="mode">${MODES_REGL.map(v=>`<option value="${v}"${v===(a.d.mode||'')?' selected':''}>${v||'—'}</option>`).join('')}</select></td>
+      <td>${a.c.traitement==='PPC'&&a.c.prestataire?logoPresta(a.c.prestataire)+' <span class="hint">'+esc(a.c.prestataire)+'</span>':'<span class="muted">—</span>'}</td>
+      <td><span class="${classeIAH(a.iah||a.c.iah)}">${esc(a.iah||a.c.iah)||'—'}</span></td>
+      <td><input type="text" data-cf="com" value="${esc(a.d.com||'')}" placeholder="—"></td></tr>`).join('')||`<tr><td colspan="11" class="empty">Aucun acte sur cette période.</td></tr>`}
+    </tbody></table></div>
+    <p class="hint">Facturation et règlement : choisissez un montant proposé ou tapez un montant libre. Les examens, annonces et consultations de suivi apparaissent d’après le dossier de chaque patient ; « + Acte » pour en ajouter un autre.</p>`;
+  bindBasculeSite(app, renderComptaOnglet);
+  app.querySelector('#cp-mois').onchange=e=>{ viewCompta.mois=e.target.value; renderComptaOnglet(); };
+  const qi=app.querySelector('#q-compta'); qi.oninput=()=>{ viewCompta.q=qi.value; renderComptaOnglet(); const n=document.getElementById('q-compta'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); };
+  app.querySelectorAll('tr[data-id]').forEach(tr=>{ const k=tr.dataset.k, id=tr.dataset.id;
+    tr.querySelector('[data-fiche]').onclick=()=>{ const a=L.find(x=>x.k===k); if(a) fichePatient(a.c); };
+    tr.querySelectorAll('[data-cf]').forEach(el=>el.onchange=()=>{ const o=rdvInfo(k); o.compta=o.compta||{}; o.compta[id]={...(o.compta[id]||{}), [el.dataset.cf]:el.value.trim()}; save(); if(el.dataset.cf==='fact'||el.dataset.cf==='regl'||el.dataset.cf==='mode') renderComptaOnglet(); });
+    const sp=tr.querySelector('[data-suppr]'); if(sp) sp.onclick=()=>{ if(!confirm('Supprimer cet acte ?')) return; const o=rdvInfo(k), mid=id.slice(6); o.actes=(o.actes||[]).filter(a=>a.id!==mid); if(o.compta) delete o.compta[id]; save(); renderComptaOnglet(); };
+  });
+  app.querySelector('#cp-ajout').onclick=()=>ajouterActe(site);
+  app.querySelector('#cp-csv').onclick=()=>{ const lig=[['Date','Nom','Prénom','Examen / acte','Nature','Facturation','Règlement patient','Mode','Prestataire','IAH','Commentaire'],
+      ...L.map(a=>[fmtDate(a.date), a.c.nom, a.c.prenom||'', (COMPTA_TYPES[a.type]||a.type)+(a.sous?' '+a.sous:''), (NATURES.find(n=>n[0]===(a.d.nature||''))||['',''])[1].replace('—',''), a.d.fact||'', a.d.regl||'', a.d.mode||'', a.c.traitement==='PPC'?a.c.prestataire||'':'', a.iah||a.c.iah||'', a.d.com||''])];
+    download(`comptabilite_${LIB_ANALYSE[site]}_${mois}.csv`, '﻿'+lig.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n'), 'text/csv'); };
+}
+function ajouterActe(site){
+  const tous=[...new Map(state.consults.filter(c=>c.nom&&!estNonPatient(c.nom,c.prenom)&&deSite(c,site)).map(c=>[patientKey(c),c])).values()].sort((a,b)=>norm(a.nom+a.prenom).localeCompare(norm(b.nom+b.prenom)));
+  const lib=c=>`${c.nom} ${c.prenom||''}`.trim();
+  const fond=document.createElement('div'); fond.className='cr-modal';
+  fond.innerHTML=`<div class="cr-boite" style="width:min(460px,100%)"><div class="toolbar" style="margin:0 0 8px"><b>+ Ajouter un acte (${LIB_ANALYSE[site]})</b><div class="spacer"></div><button class="small" data-x>✕</button></div>
+    <form class="cm-form"><input name="pat" list="dl-acte-pat" placeholder="Patient (NOM Prénom)" required autocomplete="off"><datalist id="dl-acte-pat">${tous.map(c=>`<option value="${esc(lib(c))}">`).join('')}</datalist>
+      <input type="date" name="date" value="${today()}" required>
+      <select name="type">${Object.entries(COMPTA_TYPES).map(([v,l])=>`<option value="${v}"${v==='suivi'?' selected':''}>${l}</option>`).join('')}</select>
+      <input name="lib" placeholder="Précision (facultatif)">
+      <div class="toolbar" style="margin:4px 0 0"><button class="primary" type="submit">Ajouter</button></div></form></div>`;
+  document.body.appendChild(fond);
+  const f=fond.querySelector('form'); fond.querySelector('[data-x]').onclick=()=>fond.remove(); f.pat.focus();
+  f.onsubmit=e=>{ e.preventDefault(); const c=tous.find(x=>norm(lib(x))===norm(f.pat.value)); if(!c){ toast('Choisissez un patient de la liste'); return; }
+    const o=rdvInfo(patientKey(c)); o.actes=[...(o.actes||[]), {id:uid(), date:f.date.value, type:f.type.value, lib:f.lib.value.trim()}]; save(); fond.remove(); viewCompta.mois=f.date.value.slice(0,7); renderComptaOnglet(); };
+}
 
 /* ============ Vue 5 : patients sous OAM ============ */
 const OAM_REALISEE=['', 'Oui', 'Non', 'En cours'];
@@ -7316,6 +7482,7 @@ img.logo-p{height:22px!important;max-width:90px!important}
 .m-modif summary{cursor:pointer;color:var(--muted);font-size:14px}
 .m-modif[open] summary{margin-bottom:8px}
 #fp-suppr,#fp-mail{display:none!important}
+#nav-compta,#nav-suivi{display:none!important}
 .m-site{display:flex;justify-content:center;margin:2px 0 8px}.m-site .site-bascule{margin:0}.m-site .site-b{padding:8px 18px;font-size:15px}
 /* télésuivi : plus dans les encadrés (accessible depuis la fiche du prestataire) */
 .pc-tete .btn-telesuivi{display:none!important}
