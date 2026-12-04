@@ -847,6 +847,10 @@ tr.cp-glisse{opacity:.4}tr.cp-cible td{box-shadow:inset 0 2px 0 #1971c2}
 .st-choix{display:flex;flex-wrap:wrap;gap:4px 14px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13px;background:var(--card)}
 .st-choix[hidden]{display:none}
 .st-v{text-align:right;font-variant-numeric:tabular-nums}.st-total td{border-top:2px solid var(--line)}
+.lieu-choix{display:flex;gap:12px;justify-content:center;margin:14px 0}
+.lieu-b{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 22px;border-radius:14px;border:2px solid var(--line);background:var(--card);cursor:pointer;min-width:140px;font-weight:700;font-size:16px}
+.lieu-b img.logo-an{height:34px;margin:0}.lieu-b small{font-weight:400;color:var(--muted);font-size:12px}
+.lieu-b:hover,.lieu-b.on{border-color:var(--fc);background:color-mix(in srgb,var(--fc) 10%,var(--card))}
 .cf-table{width:100%;border-collapse:collapse;font-size:13px}
 .cf-table th,.cf-table td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
 .cf-table td img.logo-p{height:16px;vertical-align:middle}
@@ -2087,7 +2091,7 @@ function fillConsultRows(){
       // à gauche de l'IAH : 📣 si le patient est à informer, puis le traitement (icTraitement)
       iah:`<td><div class="iahcell"><span class="iah-ics">${aInformer(c)?`<span class="ic-informer" data-informer-mois="${esc((c.date||'').slice(0,7)||'sans')}" title="À informer : compte rendu fait mais patient pas encore prévenu — cliquer pour choisir les patients à prévenir via Doctolib">📣</span>`:''}${icTraitement(c)}</span><input class="num iah-in ${classeIAH(c.iah)}" type="text" inputmode="decimal" data-f="iah" value="${esc(c.iah)}" placeholder="—"></div></td>`,
       analyse:`<td>${selAnalyse(c.analyse)}</td>`,
-      annonce:(()=>{ const a=((state.rdv||{})[patientKey(c)]||{}).annonce; return `<td class="hint" title="Date de la consultation d'annonce des résultats (lue dans Doctolib, modifiable dans la fiche du patient)">${estDate(a)?esc(dateCourte(a)):a==='fait'?'✔':'—'}</td>`; })(),
+      annonce:(()=>{ const a=((state.rdv||{})[patientKey(c)]||{}).annonce; return `<td><button class="date-btn" data-annonce-menu title="Date de la consultation d'annonce des résultats — cliquer pour la noter ou la modifier">${estDate(a)?esc(dateCourte(a)):a==='fait'?'✔':'<span class="muted">jj/mm</span>'}</button></td>`; })(),
       info:`<td><div class="contact">${c.info&&ICONES_CONTACT[c.info]?`<button class="ct on" data-ct-menu title="${c.info==='Doctolib'?'Prévenu par Doctolib':'Prévenu par téléphone'} — cliquer pour changer">${ICONES_CONTACT[c.info]}</button>`:`<button class="ct-vide" data-ct-menu title="Pas encore prévenu — cliquer pour choisir Doctolib ou téléphone">○</button>`}</div></td>`,
       // statut : simple pastille (gris rien de fait, orange CR fait, vert terminé) ; un clic propose les trois
       statut:`<td><div class="st-cell"><button class="st-pastille st-p-${st}" data-st-menu title="${esc(ST_LABEL(st))} — cliquer pour changer"></button></div></td>`,
@@ -2170,6 +2174,9 @@ function fillConsultRows(){
   tb.querySelectorAll('tr[data-id] [data-informer-mois]').forEach(x=>x.onclick=e=>{ e.stopPropagation(); fenetreInformerDoctolib({mois:x.dataset.informerMois}); });
   tb.querySelectorAll('[data-date-menu]').forEach(b=>b.onclick=e=>{ e.stopPropagation();
     const c=state.consults.find(x=>x.id===b.closest('tr').dataset.id); if(c) menuDate(b, c); });
+  tb.querySelectorAll('[data-annonce-menu]').forEach(b=>b.onclick=e=>{ e.stopPropagation();
+    const c=state.consults.find(x=>x.id===b.closest('tr').dataset.id); if(!c) return; const k=patientKey(c);
+    menuDateGen(b, ((state.rdv||{})[k]||{}).annonce, v=>{ rdvInfo(k).annonce=v; save(); renderConsultations(); toast(v?`Annonce notée le ${fmtDate(v)}`:'Date d’annonce effacée'); }); });
   tb.querySelectorAll('[data-st-menu]').forEach(b=>b.onclick=e=>{ e.stopPropagation();
     const c=state.consults.find(x=>x.id===b.closest('tr').dataset.id); if(c) menuStatut(b, c); });
   tb.querySelectorAll('[data-presta-menu]').forEach(b=>b.onclick=e=>{ e.stopPropagation();
@@ -2306,6 +2313,12 @@ function fichePatient(c){
     state.consults=state.consults.filter(x=>x!==c); save(); modifie=true; fermer(); };
 }
 // Petit menu « Contact » : Doctolib, téléphone, ou retirer
+// Tous les champs date de l'application : le petit calendrier ci-dessus (la saisie au clavier reste possible avec Tab)
+document.addEventListener('mousedown', e=>{
+  const i=e.target.closest && e.target.closest('input[type="date"]'); if(!i || i.disabled || i.readOnly || e.button!==0) return;
+  e.preventDefault(); e.stopPropagation();
+  menuDateGen(i, i.value, v=>{ i.value=v; i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true})); });
+}, true);
 function menuContact(btn, c){
   document.querySelector('.ct-menu')?.remove();
   const m=document.createElement('div'); m.className='ct-menu';
@@ -2319,12 +2332,16 @@ function menuContact(btn, c){
   m.querySelectorAll('[data-v]').forEach(x=>x.onclick=()=>{ c.info=x.dataset.v; save(); fermer(); fillConsultRows(); });
 }
 // Clic sur une date : petite fenêtre avec saisie au clavier (jj/mm ou jj/mm/aaaa) et calendrier en dessous
-function menuDate(btn, c){
+function menuDate(btn, c){ menuDateGen(btn, c.date, v=>{ c.date=v; save(); renderConsultations(); }); }
+// Petit calendrier (saisie jj/mm/aaaa + mois cliquable) ; valeur ISO ('' = effacer). Utilisé pour la colonne Date,
+// la colonne Annonce et, partout dans l'application, à la place du calendrier du navigateur pour les champs date.
+function menuDateGen(btn, valeur, poserFn){
+  const c={date:estDate(valeur)?valeur:''};
   document.querySelector('.dt-menu')?.remove();
   const m=document.createElement('div'); m.className='ct-menu dt-menu';
   const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const base=c.date?new Date(c.date+'T12:00'):new Date(); let an=base.getFullYear(), mo=base.getMonth();
-  const poser=v=>{ c.date=v; save(); fermer(); renderConsultations(); };
+  const poser=v=>{ fermer(); poserFn(v); };
   const cal=()=>{ const j1=new Date(an,mo,1), dec=(j1.getDay()+6)%7, nj=new Date(an,mo+1,0).getDate(), auj=today();
     let h='<div class="dt-grille">'+['L','M','M','J','V','S','D'].map(x=>`<span class="dt-js">${x}</span>`).join('')+'<span></span>'.repeat(dec);
     for(let d=1;d<=nj;d++){ const v=iso(new Date(an,mo,d)); h+=`<button data-j="${v}" class="${v===c.date?'on':''}${v===auj?' auj':''}">${d}</button>`; }
@@ -5951,7 +5968,8 @@ function renderImport(){
   const ex=document.getElementById('dbl-exclure'), inc=document.getElementById('dbl-inclure');
   if(ex) ex.onclick=()=>{ doublons.forEach(r=>r.sel=false); renderImport(); };
   if(inc) inc.onclick=()=>{ doublons.forEach(r=>r.sel=true); renderImport(); };
-  document.getElementById('imp-go').onclick=()=>{
+  document.getElementById('imp-go').onclick=async()=>{
+    if(!imp.analyse){ const a=await demanderLieu('Ces consultations ont eu lieu à :'); if(!a) return; imp.analyse=a; }
     let nN=0,nM=0;
     let nU=0, nC=0, nS=0, nP=0, nA=0;
     const an=imp.analyse||''; // import « PMB » ou « Somnum » : analyse notée sur les consultations ajoutées ou complétées
@@ -6006,7 +6024,7 @@ function renderImport(){
     }
     save();
     importLog={done:true, lines:[`✅ ${nN} consultation(s) ajoutée(s), ${nM} complétée(s)${nU?`, ${nU} mise(s) à jour`:''}${nS?`, ${nS} date(s) de suivi notée(s) (page Patients PPC)`:''}${nP?`, ${nP} patient(s) PPC du prestataire ajouté(s) ou mis à jour`:''}${nA?`, ${nA} médecin(s) adresseur(s) noté(s)`:''}${nC?`, ${nC} doublon(s) non importé(s) mais complété(s) (date, IAH… manquants)`:''} depuis « ${esc(imp.source)} ».`]};
-    imp={rows:null, source:'', annee:imp.annee, msg:'', analyse:imp.analyse};
+    imp={rows:null, source:'', annee:imp.annee, msg:'', analyse:''};
     location.hash='consultations';
   };
 }
@@ -6022,8 +6040,27 @@ function importLogHTML(){
 function bindImportLog(){ const b=document.getElementById('log-close'); if(b) b.onclick=()=>{ importLog=null; render(); }; }
 function refreshLog(){ const el=document.querySelector('.importlog'); if(el) el.outerHTML=importLogHTML(); }
 
+// Lieu des documents importés (PMB ou Somnum), demandé quand il n'a pas été précisé avant l'import
+let lieuImport=null;
+function demanderLieu(titre){
+  return new Promise(ok=>{
+    const fond=document.createElement('div'); fond.className='cr-modal';
+    fond.innerHTML=`<div class="cr-boite" style="width:min(440px,100%);text-align:center"><b style="font-size:16px">${esc(titre||'Ces documents concernent :')}</b>
+      <div class="lieu-choix">${['PG','PSG'].map(a=>`<button class="lieu-b${a===siteActif()?' on':''}" data-a="${a}" style="--fc:${COULEUR_ANALYSE[a]}">${logoAnalyse(a)}<span>${LIB_ANALYSE[a]}</span><small>${a==='PSG'?'polysomnographie':'polygraphie ventilatoire'}</small></button>`).join('')}</div>
+      <button class="small" data-x>Annuler l'import</button></div>`;
+    document.body.appendChild(fond);
+    const fin=v=>{ fond.remove(); ok(v); };
+    fond.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>fin(b.dataset.a)); fond.querySelector('[data-x]').onclick=()=>fin(null);
+    fond.querySelector('.lieu-b.on')?.focus();
+  });
+}
 async function importFiles(files, opts={}){
   files=[...files];
+  const docs=files.filter(f=>isPdf(f)||isImage(f));
+  if(docs.length && !opts.analyse && !opts.dap && !(importLog&&!importLog.done)){
+    const a=await demanderLieu(`${docs.length>1?docs.length+' documents à importer':'Document à importer'} : PMB ou Somnum ?`); if(!a) return; opts={...opts, analyse:a};
+  }
+  if(opts.analyse) imp.analyse=opts.analyse;
   const mail=files.find(f=>/\.(eml|msg)$/i.test(f.name||'')||f.type==='message/rfc822');
   if(mail){ traiterEmail(mail); return; }
   const textes=files.filter(isTexte);
@@ -6031,6 +6068,7 @@ async function importFiles(files, opts={}){
   files=files.filter(f=>isPdf(f)||isImage(f));
   if(!files.length || (importLog&&!importLog.done)) return;
   importLog={done:false,p:0,lines:[]}; render();
+  lieuImport=opts.analyse||null; // pris en compte par importerPoly (analyse PMB / Somnum des comptes rendus)
   let listeConsult=null; const listesPresta=[];
   for(const [i,f] of files.entries()){
     try{
@@ -6052,7 +6090,7 @@ async function importFiles(files, opts={}){
     }catch(e){ console.error(e); importLog.lines.push(`❌ ${esc(f.name||'capture')} : erreur de lecture (${esc(e.message||e)}). Une connexion internet est nécessaire au premier usage.`); }
     save(); importLog.p=(i+1)/files.length; refreshLog();
   }
-  importLog.done=true;
+  importLog.done=true; lieuImport=null;
   if(listesPresta.length){ location.hash='import'; impCharger(listesPresta); return; }
   if(listeConsult){ const y=listeConsult.name.match(/\b(20\d{2})\b/); if(y) imp.annee=+y[1]; impSetRows(lignesVersConsultations(listeConsult.text,imp.annee), listeConsult.name); }
   else render();
@@ -6269,7 +6307,7 @@ async function importerPoly(text, f, lien){
     r.cid=c.id; msg=`✅ Compte rendu de <b>${esc(r.nom)} ${esc(r.prenom)}</b>${r.date?' du '+fmtDate(r.date):''} : IAH global non trouvé dans le texte, à saisir.`;
   } else msg=applyPoly(r, f.name||'capture');
   // Type d'analyse d'après le contenu du compte rendu : polysomnographie -> PSG, polygraphie ventilatoire -> PG
-  const an=typeAnalyse(text);
+  const an=lieuImport||typeAnalyse(text); // lieu choisi à l'import, sinon déduit du compte rendu
   if(r.cid && an){ const c=state.consults.find(x=>x.id===r.cid); if(c){ c.analyse=an; msg+=` · analyse : ${LIB_ANALYSE[an]}`; } }
   if(an==='PSG') msg=msg.replace(/Polygraphie de/,'Polysomnographie de');
   if(r.cid && (r.nir||r.ddn)){ const c=state.consults.find(x=>x.id===r.cid), o=rdvInfo(patientKey(c)); if(r.nir && !o.nir) o.nir=r.nir; if(r.ddn && !o.ddn) o.ddn=r.ddn; }
