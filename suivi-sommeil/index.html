@@ -3373,7 +3373,7 @@ const NATURES_TYPE={PSG:['Première consultation','Contrôle','Ajustement'], PG:
   annonce:['Première consultation','Renouvellement'], suivi:['4 mois','Annuel','Ponctuel'], consult:['Suivi','Ponctuel','Conseil','Renouvellement','Dépression'], autre:[]};
 const NATURES_ANCIENNES={premiere:'Première consultation', renouvellement:'Renouvellement', annuelle:'Annuel'};
 const FACT_PRESETS=['254,79','60','30','69,12'], REGL_PRESETS=['32','18','9','20,74'];
-const MODES_REGL=['CB','CMU','ALD','Espèces','Chèque','Exo'], MODE_DEFAUT='CB';
+const MODES_REGL=['CB','CMU','ALD','Espèces','Chèque','Exo','Virement','Impayé'], MODE_DEFAUT='CB';
 // Codification : montant → cote (PSG 254,79 € = AMQP014, polysomnographie de 12 à 24 h sans vidéo ; AMQP015 avec vidéo)
 const CODES_ACTES=[['254,79','AMQP014'],['60','APC'],['30','G'],['69,12','ALQP003']];
 const codeDe = fact => { const n=num(fact); const c=CODES_ACTES.find(([m])=>num(m)===n); return c?c[1]:''; };
@@ -3531,15 +3531,19 @@ function renderComptaOnglet(){
    Les colonnes sont reconnues d'après leur titre (modifiable avant l'import) ; chaque ligne remplit la comptabilité du lieu choisi :
    examen relié à la consultation du patient (créée au besoin), annonce / suivis reliés au dossier, autres actes ajoutés.
    Un nouvel import du même fichier complète et met à jour les lignes déjà présentes, sans doublon.
-   Le modèle (ordre et titres des colonnes) est mémorisé pour l'export « au même modèle ». */
-const CHAMPS_COMPTA=[['','— ne pas reprendre —'],['nom','Nom'],['prenom','Prénom'],['patient','Patient (nom + prénom)'],['date','Date'],['type','Examen / acte'],['nature','Nature'],
-  ['code','Code / cotation'],['fact','Facturation'],['regl','Règlement patient'],['mode','Mode de règlement'],['presta','Prestataire'],['iah','IAH'],['com','Commentaire'],['ddn','Date de naissance'],['nir','N° de sécurité sociale'],['poly','Polysomnographe (couleur)']];
-const DEVINE_COMPTA=[['patient',h=>/\bnom\b/.test(h)&&/prenom/.test(h)],['prenom',h=>/prenom/.test(h)],['nom',h=>/^nom\b|nom de famille|nom du patient|^patient$|nom patient/.test(h)],
+   Planning Somnum (« 1 PLANNING EXCEL CONSULTATION ») : une feuille par mois (« SEPTEMBRE 26 »…), titres sur 2 lignes,
+   cases PSG / consult à 1, couleur de la case du patient = polysomnographe prêté. Toutes les feuilles mensuelles sont lues d'un coup.
+   Le modèle (feuilles, lignes d'en-tête, titres) est mémorisé pour l'export « au même modèle ». */
+const CHAMPS_COMPTA=[['','— ne pas reprendre —'],['nom','Nom'],['prenom','Prénom'],['patient','Patient (nom + prénom)'],['date','Date'],['type','Examen / acte (motif)'],['nature','Nature'],
+  ['code','Code / cotation'],['fact','Facturation'],['regl','Règlement patient'],['mode','Mode de règlement'],['presta','Prestataire'],['iah','IAH'],['com','Commentaire'],['ddn','Date de naissance'],['nir','N° de sécurité sociale'],
+  ['poly','Polysomnographe (couleur)'],['estPSG','Case PSG (1 = PSG)'],['estConsult','Case consultation (1)'],['nouveau','Nouveau patient (1)'],['renou','Renouvellement (1)'],['decharge','Décharge (1)']];
+const DEVINE_COMPTA=[['estPSG',h=>/^psg$/.test(h)],['estConsult',h=>/^consult(ation)?s?$/.test(h)],['nouveau',h=>/^nv\b|^nouveau/.test(h)],['renou',h=>/^renou/.test(h)],['decharge',h=>/decharge/.test(h)],
+  ['patient',h=>/\bnom\b/.test(h)&&/prenom/.test(h)],['prenom',h=>/prenom/.test(h)],['nom',h=>/^nom\b|nom de famille|nom du patient|^patient$|nom patient/.test(h)],
   ['ddn',h=>/naissance|\bddn\b/.test(h)],['nir',h=>/secu|\bnir\b|n° ?ss|immatric/.test(h)],
   ['mode',h=>/^mode|moyen de (paie|regl)|type de (paie|regl)|paiement par/.test(h)],['regl',h=>/regl|paye|encaiss|part patient|ticket|reste a charge|du patient/.test(h)],
   ['patient',h=>/patient|beneficiaire|assure|identite/.test(h)],['date',h=>/date|\bjour\b/.test(h)],['code',h=>/code|cotation|ccam|ngap|cote/.test(h)],
   ['type',h=>/examen|\bacte\b|type|prestation|motif/.test(h)],['nature',h=>/nature|categorie/.test(h)],
-  ['regl',h=>/regl|paye|encaiss|part patient|ticket|reste a charge|du patient/.test(h)],['fact',h=>/factur|honorair|montant|tarif|total|prix|\bdu\b/.test(h)],
+  ['fact',h=>/factur|honorair|montant|tarif|total|prix|\bdu\b/.test(h)],
   ['poly',h=>/polysomnographe|boitier|couleur|\bpoly\b/.test(h)],['presta',h=>/prestataire/.test(h)],['iah',h=>/\biah\b/.test(h)],['com',h=>/comment|remarque|observ|\bnote/.test(h)]];
 const deviner = titre => { const h=normText(String(titre||'')).replace(/\s+/g,' ').trim(); if(!h) return ''; const x=DEVINE_COMPTA.find(([,f])=>f(h)); return x?x[0]:''; };
 const valeurCellule = v => { if(v==null) return ''; if(v instanceof Date) return isoLocal(new Date(v.getTime()+v.getTimezoneOffset()*60000));
@@ -3550,16 +3554,39 @@ function lireCSV(t){ const sep=(t.split('\n')[0].match(/;/g)||[]).length>=(t.spl
     if(q){ if(ch==='"'&&t[i+1]==='"'){ c+='"'; i++; } else if(ch==='"') q=false; else c+=ch; }
     else if(ch==='"') q=true; else if(ch===sep){ l.push(c.trim()); c=''; } else if(ch==='\n'){ l.push(c.trim()); L.push(l); l=[]; c=''; } else if(ch!=='\r') c+=ch; }
   if(c||l.length){ l.push(c.trim()); L.push(l); } return L; }
+// Toutes les feuilles : valeurs + couleur de fond de chaque case (ARGB)
 async function lireTableur(f){
-  if(/\.csv$|\.txt$/i.test(f.name)) return {feuille:'', lignes:lireCSV(octetsVersTexte(new Uint8Array(await f.arrayBuffer())))};
+  if(/\.csv$|\.txt$/i.test(f.name)){ const L=lireCSV(octetsVersTexte(new Uint8Array(await f.arrayBuffer()))); return {feuilles:[{nom:'', lignes:L, couleurs:L.map(()=>[])}]}; }
   if(!window.ExcelJS) await loadScript(EXCELJS_URL);
   const wb=new ExcelJS.Workbook(); await wb.xlsx.load(await f.arrayBuffer());
-  const ws=wb.worksheets.slice().sort((a,b)=>b.actualRowCount-a.actualRowCount)[0]; if(!ws) return {feuille:'', lignes:[]};
-  const L=[]; ws.eachRow({includeEmpty:false}, row=>{ const v=[]; row.eachCell({includeEmpty:true},(cell,i)=>{ v[i-1]=valeurCellule(cell.value); }); L.push([...v].map(x=>x||'')); });
-  return {feuille:ws.name, lignes:L};
+  return {feuilles:wb.worksheets.map(ws=>{ const L=[], C=[];
+    ws.eachRow({includeEmpty:false}, row=>{ const v=[], c=[];
+      row.eachCell({includeEmpty:true},(cell,i)=>{ v[i-1]=valeurCellule(cell.value); const fl=cell.fill; c[i-1]=fl&&fl.type==='pattern'&&fl.pattern!=='none'&&fl.fgColor&&fl.fgColor.argb||''; });
+      L.push(Array.from(v,x=>x||'')); C.push(Array.from(c,x=>x||'')); });
+    return {nom:ws.name, lignes:L, couleurs:C}; })};
 }
-// date écrite dans une case : 2026-11-03, 03/11/2026, 03/11/26 (naissance : 01/01/60 → 1960)
-const dateCase = (v, passe) => { v=String(v||'').trim(); if(estDate(v.slice(0,10))) return v.slice(0,10); const d=toISO(v); if(!d) return '';
+// Ligne des titres d'une feuille : celle (sur les 15 premières) où le plus de colonnes sont reconnues ;
+// une colonne sans titre sur cette ligne prend celui écrit au-dessus (planning Somnum : DATE · PSG · consult en ligne 1)
+function titresFeuille(L){
+  let iT=-1, best=1; L.slice(0,15).forEach((l,i)=>{ const n=l.filter(h=>deviner(h)).length; if(n>best){ best=n; iT=i; } });
+  if(iT<0) return null;
+  const nb=Math.max(...L.slice(0,iT+1).map(l=>l.length)), titres=[];
+  for(let j=0;j<nb;j++){ let t=String((L[iT]||[])[j]||'').trim(); for(let i=iT-1;!t&&i>=0;i--){ const x=String((L[i]||[])[j]||'').trim(); if(deviner(x)) t=x; } titres.push(t); }
+  return {iT, titres};
+}
+// Couleur de fond → polysomnographe (bleu, rose, jaune, orange), d'après la teinte
+const POLY_ARGB={bleu:'FFD1F3FF', rose:'FFFF99FF', jaune:'FFF7ED71', orange:'FFFF9900'}; // couleurs du planning Excel
+function polyCouleur(argb){
+  const m=String(argb||'').match(/([0-9a-f]{6})$/i); if(!m) return '';
+  const [r,g,b]=[0,2,4].map(i=>parseInt(m[1].slice(i,i+2),16)/255), mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn;
+  if(d<0.15) return ''; // blanc, gris, noir
+  let h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4; h=(h*60+360)%360;
+  return h>=170&&h<260?'bleu':h>=270&&h<345?'rose':h>=47&&h<70?'jaune':h>=15&&h<47?'orange':'';
+}
+// date écrite dans une case : 2026-11-03, 03/11/2026, 03/11/26, n° de série Excel 46268 (naissance : 01/01/60 → 1960)
+const dateCase = (v, passe) => { v=String(v||'').trim(); if(estDate(v.slice(0,10))) return v.slice(0,10);
+  if(/^\d{5}(,\d+)?$/.test(v)){ const x=new Date(Date.UTC(1899,11,30)+Math.floor(num(v))*864e5); return x.toISOString().slice(0,10); }
+  const d=toISO(v); if(!d) return '';
   return passe && d>today() ? (+d.slice(0,4)-100)+d.slice(4) : d; };
 // type d'acte d'après le texte de la ligne (et le code)
 function typeActeTexte(txt, code, site){
@@ -3571,90 +3598,126 @@ function typeActeTexte(txt, code, site){
   if(/consult|depress/.test(t)||c==='g'||c==='alqp003') return 'consult';
   return t?'autre':(site==='PSG'?'PSG':'PG');
 }
-function importerLignesCompta(lignes, roles, site){
-  let nCree=0, nMaj=0, nPat=0, nIgn=0;
-  const col=(l,r)=>{ const i=roles.indexOf(r); return i>=0?String(l[i]||'').trim():''; };
-  for(const l of lignes){
+const caseCochee = v => /^(1|x|oui|o|✓|✔|vrai|true)$/i.test(String(v||'').trim());
+const joursEntre = (a,b) => Math.abs((new Date(a+'T12:00')-new Date(b+'T12:00'))/864e5);
+function importerLignesCompta(lignes, roles, site, couleurs){
+  let nCree=0, nMaj=0, nPat=0, nIgn=0, nSansNom=0;
+  const col=(l,r)=>{ const i=roles.indexOf(r); return i>=0?String(l[i]||'').trim():''; }, a_=r=>roles.includes(r);
+  const iNom=roles.indexOf('patient')>=0?roles.indexOf('patient'):roles.indexOf('nom');
+  lignes.forEach((l,li)=>{
     let nom=col(l,'nom'), prenom=col(l,'prenom'); if(!nom && col(l,'patient')){ const sp=splitNomComplet(col(l,'patient')); nom=sp.nom; prenom=sp.prenom||''; }
     const date=dateCase(col(l,'date'));
-    if(!nom || !date || estNonPatient(nom,prenom)){ nIgn++; continue; }
+    if(!/[A-Za-zÀ-ÿ]{2}/.test(nom)){ if(date && (col(l,'fact')||caseCochee(col(l,'estPSG'))||caseCochee(col(l,'estConsult')))) nSansNom++; else nIgn++; return; }
+    if(!date || estNonPatient(nom,prenom)){ nIgn++; return; }
     nom=nom.toUpperCase(); prenom=capName(prenom);
-    const type=typeActeTexte([col(l,'type'), col(l,'nature')].join(' '), col(l,'code'), site), examen=type==='PSG'||type==='PG';
-    const ddn=dateCase(col(l,'ddn'), true);
+    const fact=nombreCase(col(l,'fact')), code=col(l,'code')||codeDe(fact);
+    // type : case PSG cochée → PSG ; sinon motif / code (case consult cochée : jamais un examen)
+    let type=a_('estPSG')&&caseCochee(col(l,'estPSG'))?'PSG':typeActeTexte([col(l,'type'), col(l,'nature')].join(' '), code, site);
+    if(type==='autre' && code) type=typeActeTexte('', code, site);
+    if((type==='PSG'||type==='PG') && a_('estPSG') && !caseCochee(col(l,'estPSG')) && (caseCochee(col(l,'estConsult'))||!/psg|polysom|\bpv\b|polygraph/.test(normText(col(l,'type'))))) type=code==='APC'||/resultat/.test(normText(col(l,'type')))?'annonce':'consult';
+    const examen=type==='PSG'||type==='PG', ddn=dateCase(col(l,'ddn'), true);
+    const iahN=num(col(l,'iah')), iah=iahN!=null?String(Math.round(iahN*10)/10).replace('.',','):'';
     let c=state.consults.filter(x=>samePatient({nom,prenom},x)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
-    if(!c){ c=regleStatut({id:uid(), date:examen?date:'', nom, prenom, iah:col(l,'iah'), analyse:type==='PSG'?'PSG':type==='PG'?'PG':site, info:'', statut:'rien', traitement:'', prestataire:'', commentaire:''}); state.consults.push(c); nPat++; }
+    if(!c){ c=regleStatut({id:uid(), date:examen?date:'', nom, prenom, iah:examen?iah:'', analyse:type==='PSG'?'PSG':type==='PG'?'PG':site, info:'', statut:'rien', traitement:'', prestataire:'', commentaire:''}); state.consults.push(c); nPat++; }
     const k=patientKey(c), o=rdvInfo(k);
     if(ddn && !o.ddn) o.ddn=ddn; const nir=col(l,'nir').replace(/\D/g,''); if(nir.length>=13 && !o.nir) o.nir=nir;
     let id='';
-    if(examen){ let e=state.consults.find(x=>samePatient(c,x) && (dateExamen(x)===date || x.date===date));
+    if(examen){ // même examen à 3 jours près (date de pose ≠ date du compte rendu)
+      let e=state.consults.filter(x=>samePatient(c,x) && (x.analyse===(type==='PSG'?'PSG':'PG')||!x.analyse) && [dateExamen(x),x.date].some(d=>estDate(d)&&joursEntre(d,date)<=3))[0];
       if(!e && !c.date){ c.date=date; e=c; }
-      if(!e){ e=regleStatut({...c, id:uid(), date, iah:col(l,'iah')||'', analyse:type==='PSG'?'PSG':'PG'}); state.consults.push(e); }
-      if(!e.analyse) e.analyse=type==='PSG'?'PSG':'PG'; if(!e.iah && col(l,'iah')) e.iah=col(l,'iah'); id='ex:'+e.id; }
+      if(!e){ e=regleStatut({...c, id:uid(), date, iah, analyse:type==='PSG'?'PSG':'PG', statut:'rien', cr:undefined, docs:undefined, poly:undefined}); state.consults.push(e); }
+      if(!e.analyse) e.analyse=type==='PSG'?'PSG':'PG'; if(!e.iah && iah) e.iah=iah; id='ex:'+e.id; }
     else if(type==='annonce' && (!o.annonce || o.annonce===date)){ o.annonce=date; id='annonce'; }
     else if(type==='suivi' && o.suivi4===date) id='suivi4';
     else if(type==='suivi' && o.suiviAn===date) id='suiviAn';
     else if(type==='suivi' && (o.ponctuels||[]).includes(date)) id='ponct:'+date;
-    else { let a=(o.actes||[]).find(x=>x.date===date && (x.type||'autre')===type); if(!a){ a={id:uid(), date, type, lib:''}; o.actes=[...(o.actes||[]), a]; } id='acte:'+a.id; }
-    const vals={}; if(!col(l,'nature')){ const t=normText([col(l,'type'), col(l,'com')].join(' ')), c=normText(col(l,'code')).replace(/\s/g,'');
-      const nat=type==='suivi'?(/4 ?mois/.test(t)?'4 mois':/annuel|1 ?an/.test(t)?'Annuel':/ponctu/.test(t)?'Ponctuel':''):type==='consult'&&(/depress/.test(t)||c==='alqp003')?'Dépression':type==='annonce'&&/renouvel/.test(t)?'Renouvellement':'';
+    else { let ac=(o.actes||[]).find(x=>x.date===date && (x.type||'autre')===type); if(!ac){ ac={id:uid(), date, type, lib:''}; o.actes=[...(o.actes||[]), ac]; } id='acte:'+ac.id; }
+    const vals={}; if(!col(l,'nature')){ const t=normText([col(l,'type'), col(l,'com')].join(' ')), cc=normText(code).replace(/\s/g,'');
+      const nat=type==='suivi'?(/4 ?mois/.test(t)?'4 mois':/annuel|1 ?an/.test(t)?'Annuel':/ponctu/.test(t)?'Ponctuel':''):type==='consult'&&(/depress/.test(t)||cc==='alqp003')?'Dépression'
+        :(type==='annonce'||type==='consult')&&(/renouvel/.test(t)||caseCochee(col(l,'renou')))?'Renouvellement':type==='annonce'&&caseCochee(col(l,'nouveau'))?'Première consultation':'';
       if(nat) vals.nature=nat; }
     [['nature','nature'],['code','code'],['fact','fact'],['regl','regl'],['mode','mode'],['com','com'],['presta','presta']].forEach(([r,ch])=>{ let v=col(l,r);
       if(r==='fact'||r==='regl') v=nombreCase(v);
-      if(r==='mode'){ const n=normText(v); v=/\bcb\b|carte/.test(n)?'CB':/cmu|css|c2s/.test(n)?'CMU':/\bald\b/.test(n)?'ALD':/espece/.test(n)?'Espèces':/cheque/.test(n)?'Chèque':/\bexo/.test(n)?'Exo':v; }
-      if(r==='presta'){ const pr=PRESTATAIRES.find(x=>normText(x)===normText(v)); v=pr||''; }
+      if(r==='mode'){ const n=normText(v).trim(); v=/\bcb\b|carte/.test(n)?'CB':/cmu|css|c2s/.test(n)?'CMU':/\bald\b/.test(n)?'ALD':/^esp|espece/.test(n)?'Espèces':/cheque/.test(n)?'Chèque':/\bexo/.test(n)?'Exo':/virement/.test(n)?'Virement':/impaye/.test(n)?'Impayé':v; }
+      if(r==='presta'){ const pr=PRESTATAIRES.find(x=>normText(x).trim()===normText(v).trim()); v=pr||''; }
+      if(r==='com' && /^[\/\-–.\s]*$/.test(v)) v='';
       if(v) vals[ch]=v; });
-    const pc=polyDe(col(l,'poly')); if(pc) vals.poly=pc;
+    if(!vals.code && code) vals.code=code;
+    if(iah) vals.iah=iah;
+    if(caseCochee(col(l,'decharge'))) vals.decharge=true;
+    if(caseCochee(col(l,'renou'))) vals.renou=true;
+    const pc=polyDe(col(l,'poly'))||(couleurs&&iNom>=0?polyCouleur((couleurs[li]||[])[iNom]):''); if(pc && type==='PSG') vals.poly=pc;
     if(vals.code){ const vc=valeursCode(vals.code, {mode:vals.mode}); vals.code=vc.code; ['fact','regl','mode'].forEach(ch=>{ if(!vals[ch] && vc[ch]) vals[ch]=vc[ch]; }); }
     if(type==='PSG' && site==='PSG' && !vals.code && !vals.fact) Object.assign(vals, valeursCode('AMQP014', {mode:vals.mode}));
     o.compta=o.compta||{}; const avant=JSON.stringify(o.compta[id]||{}); o.compta[id]={...(o.compta[id]||{}), ...vals};
     if(JSON.stringify(o.compta[id])!==avant) avant==='{}'?nCree++:nMaj++;
-  }
-  save(); return {nCree, nMaj, nPat, nIgn};
+  });
+  save(); return {nCree, nMaj, nPat, nIgn, nSansNom};
 }
 function fenetreImportCompta(site){
   const inp=document.createElement('input'); inp.type='file'; inp.accept='.xlsx,.csv,.txt';
   inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return; let t;
     try{ t=await lireTableur(f); }catch(e){ console.error(e); toast('Fichier illisible (Excel .xlsx ou CSV attendu ; une connexion est nécessaire la première fois)'); return; }
-    // ligne des titres : la première (sur les 15 premières) où au moins 2 colonnes sont reconnues
-    let iT=t.lignes.slice(0,15).findIndex(l=>l.filter(h=>deviner(h)).length>=2); if(iT<0) iT=0;
-    const titres=t.lignes[iT]||[], data=t.lignes.slice(iT+1).filter(l=>l.some(x=>String(x).trim())), roles=titres.map(deviner);
+    // feuilles utiles : celles dont les titres donnent au moins une date et un nom (planning : une feuille par mois)
+    const utiles=t.feuilles.map(fe=>({...fe, tt:titresFeuille(fe.lignes)})).filter(fe=>fe.tt && fe.tt.titres.map(deviner).includes('date') && fe.tt.titres.map(deviner).some(r=>r==='nom'||r==='patient'));
+    const base=utiles[0]||(()=>{ const fe=t.feuilles.slice().sort((a,b)=>b.lignes.length-a.lignes.length)[0]||{nom:'',lignes:[],couleurs:[]}; return {...fe, tt:titresFeuille(fe.lignes)||{iT:0, titres:fe.lignes[0]||[]}}; })();
+    const memes=(utiles.length?utiles:[base]).filter(fe=>fe.tt.titres.join('|')===base.tt.titres.join('|'));
+    const titres=base.tt.titres, roles=titres.map(deviner), data=[], couleurs=[], parFeuille=[];
+    memes.forEach(fe=>{ let n=0; fe.lignes.slice(fe.tt.iT+1).forEach((l,i)=>{ if(l.some(x=>String(x).trim())){ data.push(l); couleurs.push(fe.couleurs[fe.tt.iT+1+i]||[]); n++; } }); parFeuille.push(`${fe.nom.trim()} (${n})`); });
     const fond=document.createElement('div'); fond.className='cr-modal';
     fond.innerHTML=`<div class="cr-boite" style="width:min(1100px,100%)"><div class="toolbar" style="margin:0 0 8px"><b>📥 Importer la comptabilité ${LIB_ANALYSE[site]} — ${esc(f.name)}</b><div class="spacer"></div><button class="small" data-x>✕</button></div>
-      <p class="hint" style="margin-top:0">${data.length} ligne${data.length>1?'s':''}${t.feuille?` (feuille « ${esc(t.feuille)} »)`:''}. Vérifiez à quoi correspond chaque colonne (reconnue d’après son titre), puis importez. Un nouvel import du même fichier met à jour sans créer de doublon.</p>
+      <p class="hint" style="margin-top:0">${memes.length>1?`<b>${memes.length} feuilles</b> lues : ${esc(parFeuille.join(' · '))}. `:`${data.length} ligne${data.length>1?'s':''}${base.nom?` (feuille « ${esc(base.nom)} »)`:''}. `}
+        Vérifiez à quoi correspond chaque colonne (reconnue d’après son titre), puis importez. Les lignes sans nom de patient (totaux, cases vides) sont ignorées ; la couleur de la case du patient donne le polysomnographe. Un nouvel import du même fichier met à jour sans créer de doublon.</p>
       <div class="tablewrap" style="max-height:55vh;overflow:auto"><table class="ts-t"><thead><tr>${titres.map((h,i)=>`<th><div>${esc(h||'(sans titre)')}</div><select data-col="${i}">${CHAMPS_COMPTA.map(([v,l])=>`<option value="${v}"${v===roles[i]?' selected':''}>${l}</option>`).join('')}</select></th>`).join('')}</tr></thead>
-        <tbody>${data.slice(0,8).map(l=>`<tr>${titres.map((_,i)=>`<td>${esc(l[i]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+        <tbody>${data.slice(0,8).map((l,j)=>`<tr>${titres.map((_,i)=>{ const pc=polyCouleur((couleurs[j]||[])[i]); return `<td${pc?` style="background:${POLY_COULEURS[pc]}33"`:''}>${esc(l[i]||'')}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
       ${data.length>8?`<p class="hint">… et ${data.length-8} autres lignes.</p>`:''}
-      <div class="toolbar" style="margin:10px 0 0"><div class="spacer"></div><button class="primary" data-ok>📥 Importer ${data.length} ligne${data.length>1?'s':''}</button></div></div>`;
+      <div class="toolbar" style="margin:10px 0 0"><div class="spacer"></div><button class="primary" data-ok>📥 Importer</button></div></div>`;
     document.body.appendChild(fond);
     fond.querySelector('[data-x]').onclick=()=>fond.remove();
     fond.querySelectorAll('[data-col]').forEach(s=>s.onchange=()=>{ roles[+s.dataset.col]=s.value; });
     fond.querySelector('[data-ok]').onclick=()=>{
       if(!roles.includes('date') || !(roles.includes('nom')||roles.includes('patient'))){ toast('Indiquez au moins la colonne Date et la colonne Nom (ou Patient)'); return; }
-      const r=importerLignesCompta(data, roles, site);
-      // modèle mémorisé pour l'export au même format
-      const mod={...((state.reglages||{}).modelesCompta||{})}; mod[site]={fichier:f.name, feuille:t.feuille, colonnes:titres.map((h,i)=>({titre:h, champ:roles[i]})), le:today()};
+      const r=importerLignesCompta(data, roles, site, couleurs);
+      // modèle mémorisé pour l'export au même format (lignes d'en-tête, titres, une feuille par mois si planning)
+      const mod={...((state.reglages||{}).modelesCompta||{})};
+      mod[site]={fichier:f.name, feuille:base.nom, mensuel:memes.length>1||!!moisFeuille(base.nom), entete:base.lignes.slice(0,base.tt.iT).map(l=>l.map(x=>/^#/.test(x)?'':x)),
+        titresBruts:base.lignes[base.tt.iT]||[], colonnes:titres.map((h,i)=>({titre:h, champ:roles[i]})), le:today()};
       state.reglages={...(state.reglages||{}), modelesCompta:mod}; save();
       fond.remove(); viewCompta.mois='tout'; renderComptaOnglet();
-      toast(!r.nCree&&!r.nMaj&&!r.nPat?'📥 Déjà à jour : rien de nouveau dans ce fichier':`📥 ${r.nCree} ligne(s) remplie(s), ${r.nMaj} mise(s) à jour, ${r.nPat} patient(s) créé(s)${r.nIgn?`, ${r.nIgn} ligne(s) sans nom ou sans date ignorée(s)`:''}`);
+      toast(!r.nCree&&!r.nMaj&&!r.nPat?'📥 Déjà à jour : rien de nouveau dans ce fichier'+(r.nSansNom?` (${r.nSansNom} ligne(s) sans nom de patient ignorée(s))`:''):`📥 ${r.nCree} ligne(s) remplie(s), ${r.nMaj} mise(s) à jour, ${r.nPat} patient(s) créé(s)${r.nSansNom?` · ⚠️ ${r.nSansNom} ligne(s) sans nom de patient ignorée(s)`:''}`);
     };
   };
   inp.click();
 }
+// « SEPTEMBRE 26 » → '2026-09'
+const MOIS_MAJ=['JANVIER','FEVRIER','MARS','AVRIL','MAI','JUIN','JUILLET','AOUT','SEPTEMBRE','OCTOBRE','NOVEMBRE','DECEMBRE'];
+const moisFeuille = n => { const m=normText(n||'').toUpperCase().match(/\b([A-Z]+)\s*(\d{2,4})\b/); if(!m) return ''; const i=MOIS_MAJ.indexOf(m[1]); if(i<0) return ''; const y=m[2].length===2?'20'+m[2]:m[2]; return `${y}-${String(i+1).padStart(2,'0')}`; };
 async function exporterModeleCompta(site, liste){
   const mod=((state.reglages||{}).modelesCompta||{})[site]; if(!mod){ toast('Importez d’abord un fichier : son modèle sera repris pour l’export'); return; }
   try{ if(!window.ExcelJS) await loadScript(EXCELJS_URL); }catch(e){ toast('Excel indisponible (connexion ?)'); return; }
-  const wb=new ExcelJS.Workbook(), ws=wb.addWorksheet(mod.feuille||'Comptabilité');
-  const r=a=>(state.rdv||{})[a.k]||{}, val=(a,ch)=>({nom:a.e.nom, prenom:a.e.prenom, patient:`${a.e.nom} ${a.e.prenom}`.trim(), date:new Date(a.date+'T12:00'), type:[COMPTA_TYPES[a.type]||a.type, a.e.nature].filter(Boolean).join(' – '),
-    nature:a.e.nature, code:a.e.code, fact:num(a.e.fact), regl:num(a.e.regl), mode:(a.e.fact||a.e.regl)?a.e.mode:'', presta:a.e.presta, iah:num(a.e.iah)??a.e.iah,
-    com:a.d.com||'', poly:a.d.poly||'', ddn:estDate(r(a).ddn)?new Date(r(a).ddn+'T12:00'):'', nir:r(a).nir||''})[ch];
-  ws.addRow(mod.colonnes.map(c=>c.titre)); ws.getRow(1).font={bold:true};
-  liste.forEach(a=>ws.addRow(mod.colonnes.map(c=>c.champ?(val(a,c.champ)??''):'')));
-  mod.colonnes.forEach((c,i)=>{ const colX=ws.getColumn(i+1); colX.width=Math.max(10, String(c.titre||'').length+4);
-    if(c.champ==='date'||c.champ==='ddn') colX.numFmt='dd/mm/yyyy'; if(c.champ==='fact'||c.champ==='regl') colX.numFmt='#,##0.00 €'; });
-  download(`Comptabilité ${LIB_ANALYSE[site]} ${today()}.xlsx`, await wb.xlsx.writeBuffer(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  const planning=mod.colonnes.some(c=>c.champ==='estPSG'), majS=v=>normText(String(v||'')).toUpperCase().trim();
+  const MOTIF={PSG:'PSG', annonce:'resultat', suivi:'suivi', consult:'consultation', PG:'PV', autre:'autre'}, MODE_X={'Espèces':'ESP','Chèque':'CHEQUE','Exo':'EXO','Virement':'VIREMENT','Impayé':'IMPAYE'};
+  const r=a=>(state.rdv||{})[a.k]||{}, val=(a,ch)=>({nom:a.e.nom, prenom:a.e.prenom, patient:`${a.e.nom} ${a.e.prenom}`.trim(), date:new Date(a.date+'T12:00'),
+    type:planning?MOTIF[a.type]||a.type:[COMPTA_TYPES[a.type]||a.type, a.e.nature].filter(Boolean).join(' – '),
+    nature:a.e.nature, code:a.e.code, fact:num(a.e.fact), regl:num(a.e.regl), mode:(a.e.fact||a.e.regl)?(planning?MODE_X[a.e.mode]||a.e.mode:a.e.mode):'', presta:planning?majS(a.e.presta):a.e.presta, iah:planning&&a.type!=='PSG'&&a.type!=='PG'?'':(num(a.e.iah)??a.e.iah),
+    com:a.d.com||'', poly:a.d.poly||'', ddn:estDate(r(a).ddn)?new Date(r(a).ddn+'T12:00'):'', nir:r(a).nir||'',
+    estPSG:a.type==='PSG'?1:0, estConsult:a.type==='PSG'?0:1, nouveau:(a.visite||1)===1?1:0, renou:a.d.renou||/renouvel/i.test(a.e.nature||'')?1:0, decharge:a.d.decharge?1:0})[ch];
+  const wb=new ExcelJS.Workbook(), iNom=mod.colonnes.findIndex(c=>c.champ==='patient'||c.champ==='nom');
+  const groupes=mod.mensuel?[...new Set(liste.map(a=>a.date.slice(0,7)))].sort().map(m=>[m, liste.filter(a=>a.date.startsWith(m))]):[['', liste]];
+  for(const [m,L] of groupes){
+    const nomF=m?`${MOIS_MAJ[+m.slice(5)-1]} ${m.slice(2,4)}`:(mod.feuille||'Comptabilité'), ws=wb.addWorksheet(nomF);
+    // lignes d'en-tête du modèle (le nom du mois est remplacé par celui de la feuille)
+    (mod.entete||[]).forEach(l=>{ const row=ws.addRow(l.map(x=>m&&MOIS_MAJ.includes(majS(x))?MOIS_MAJ[+m.slice(5)-1]:x)); row.font={bold:true}; });
+    const hr=ws.addRow(mod.colonnes.map((c,i)=>(mod.titresBruts||[])[i]??c.titre)); hr.font={bold:true};
+    L.forEach(a=>{ const row=ws.addRow(mod.colonnes.map(c=>c.champ?(val(a,c.champ)??''):''));
+      if(iNom>=0 && a.d.poly && POLY_ARGB[a.d.poly]) row.getCell(iNom+1).fill={type:'pattern', pattern:'solid', fgColor:{argb:POLY_ARGB[a.d.poly]}}; });
+    mod.colonnes.forEach((c,i)=>{ const colX=ws.getColumn(i+1); colX.width=Math.max(c.champ==='patient'?26:10, String(c.titre||'').length+4);
+      if(c.champ==='date'||c.champ==='ddn') colX.numFmt='dd/mm/yyyy'; if(c.champ==='fact'||c.champ==='regl') colX.numFmt='#,##0.00'; });
+  }
+  if(!groupes.length) wb.addWorksheet(mod.feuille||'Comptabilité');
+  download(`${(mod.fichier||'Comptabilité').replace(/\.xlsx$/i,'')} — export ${today()}.xlsx`, await wb.xlsx.writeBuffer(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   toast('📊 Export au modèle enregistré dans vos téléchargements');
 }
-
 // Ajouter une ligne : patient existant (acte ajouté à son dossier) ou nouveau patient (créé aussi dans l'onglet Patients)
 function ajouterActe(site){
   const tous=[...new Map(state.consults.filter(c=>c.nom&&!estNonPatient(c.nom,c.prenom)).map(c=>[patientKey(c),c])).values()].sort((a,b)=>(deSite(b,site)-deSite(a,site))||norm(a.nom+a.prenom).localeCompare(norm(b.nom+b.prenom)));
