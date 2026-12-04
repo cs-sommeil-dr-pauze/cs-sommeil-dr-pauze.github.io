@@ -830,6 +830,23 @@ table.tc-large input,table.tc-large select{font-size:14px!important;padding:5px 
 .donnees-pop button{justify-content:flex-start;text-align:left;width:100%}
 .dp-titre{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:6px 4px 2px}
 .dp-titre:first-child{margin-top:0}
+.cp-vues{display:inline-flex}.cp-vues button{border-radius:0}.cp-vues button:first-child{border-radius:8px 0 0 8px}.cp-vues button:last-child{border-radius:0 8px 8px 0}.cp-vues button+button{margin-left:-1px}
+.cp-vues button.on{background:#1971c2;color:#fff;border-color:#1971c2}
+.cp-t td.cp-type{background:color-mix(in srgb,var(--tc) 13%,transparent);box-shadow:inset 3px 0 0 color-mix(in srgb,var(--tc) 55%,transparent)}
+.cp-t td.cp-type select{font-weight:700;color:color-mix(in srgb,var(--tc) 75%,var(--ink));background:transparent;border-color:color-mix(in srgb,var(--tc) 35%,transparent)}
+.cp-t .cp-c,.cp-t select.cp-c{text-align:center;text-align-last:center}
+.cp-t .cp-eur{text-align:right}
+.cp-poignee{cursor:grab;color:var(--muted);text-align:center;user-select:none;font-size:13px;letter-spacing:-2px}
+.cp-nomc{white-space:nowrap}.cp-nomc input{font-weight:700}
+.cp-fiche{all:unset;cursor:pointer;font-size:12px;opacity:.6;margin-right:3px}.cp-fiche:hover{opacity:1}
+.cp-nomc{display:flex;align-items:center;gap:2px}
+.cp-vis{display:inline-grid;place-items:center;min-width:15px;height:15px;border-radius:50%;background:#1971c2;color:#fff;font-size:10px;font-weight:800;margin-left:3px}
+.cp-x{color:#e03131;border-color:transparent;background:transparent}.cp-x:hover{background:color-mix(in srgb,#e03131 12%,transparent)}
+tr.cp-masque td{opacity:.45;text-decoration:line-through}
+tr.cp-glisse{opacity:.4}tr.cp-cible td{box-shadow:inset 0 2px 0 #1971c2}
+.st-choix{display:flex;flex-wrap:wrap;gap:4px 14px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13px;background:var(--card)}
+.st-choix[hidden]{display:none}
+.st-v{text-align:right;font-variant-numeric:tabular-nums}.st-total td{border-top:2px solid var(--line)}
 .cf-table{width:100%;border-collapse:collapse;font-size:13px}
 .cf-table th,.cf-table td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
 .cf-table td img.logo-p{height:16px;vertical-align:middle}
@@ -1752,7 +1769,7 @@ function renderConsultations(){
     <div class="barre-options">
       ${basculeSiteHTML()}
       <button class="btn-panneau${masque?'':' on'}" id="tog-options" title="${masque?'Afficher':'Masquer'} les compteurs, l'ajout de consultations et les filtres">⚙️ Options et filtres <span class="fl">${masque?'▾':'▴'}</span></button>
-      <button class="btn-panneau${cMasque?'':' on'}" id="tog-compta" title="${cMasque?'Afficher':'Masquer'} la comptabilité">💶 Comptabilité <span class="fl">${cMasque?'▾':'▴'}</span></button>
+
       ${masque?`<input type="search" id="q-mini" placeholder="Rechercher un patient…" value="${esc(view.q)}" style="min-width:200px">
         <button class="primary small" id="add-mini">+ Nouvelle consultation</button>`:''}
       ${attenteDossier.cr||attenteDossier.psg?`<button class="small primary" id="dos-verifier2" title="La vérification hebdomadaire des dossiers de comptes rendus est due : le navigateur demande de confirmer l'accès">📁 Vérifier les nouveaux comptes rendus</button>`:''}
@@ -1760,7 +1777,7 @@ function renderConsultations(){
 
     </div>
     ${importLogHTML()}
-    ${cMasque?'':comptaHTML()}
+    
       <section class="opt-box opt-ajout ajout-pop" id="ajout-pop"${view.ajoutOuvert?'':' hidden'}><h4>➕ Ajouter des consultations <button class="small" id="ajout-fermer" title="Refermer" style="margin-left:auto">✕</button></h4>
         <button class="primary" id="add">+ Nouvelle consultation</button>
         <div class="imp-groupe"><div class="imp-titre">📥 Importer des consultations<span class="sous">CSV, Sheets, captures, agenda Doctolib</span></div>
@@ -1831,7 +1848,7 @@ function renderConsultations(){
   fillConsultRows();
 
   const am=app.querySelector('#add-mini'); if(am) am.onclick=()=>app.querySelector('#add').click();
-  app.querySelector('#tog-compta').onclick=()=>{ basculerCompta(); renderConsultations(); };
+
   const fc=app.querySelector('#ferme-compta'); if(fc) fc.onclick=()=>{ basculerCompta(); renderConsultations(); };
   app.querySelector('#add').onclick=()=>{
     state.consults.push({id:uid(), date:today(), nom:'', prenom:'', iah:'', info:'', statut:'rien', traitement:'', prestataire:''});
@@ -2101,7 +2118,7 @@ function fillConsultRows(){
       return `<tr class="mois" data-m="${g.m}"><td colspan="${NC}"><div class="mois-ligne"><input type="checkbox" class="sel-mois" title="Cocher tout le mois" ${g.rows.every(c=>view.sel.has(c.id))?'checked':''}> <span class="fl">${ferme?'▸':'▾'}</span> ${g.m==='sans'?'Sans date':nomMois(g.m)}
         <span class="mois-n">${g.rows.length} consultation${g.rows.length>1?'s':''}${nP?` · ${nP} sous PPC`:''}${nA?` · <span class="mois-alerte">${nA} IAH &gt; 30 non terminé${nA>1?'s':''}</span>`:''}${(n=>n?` · <button class="mois-informer" data-informer-mois="${g.m}" title="Choisir les patients à prévenir et copier la liste pour « Informer via Doctolib »">📣 ${n} à informer</button>`:'')(g.rows.filter(aInformer).length)}</span>
         ${prestas.map(([p,n])=>`<span class="presta mois-presta" style="--pc:${couleurPresta(p)}" title="${n} patient${n>1?'s':''} ${esc(p)}">${LOGOS_PRESTA[p]?logoPresta(p)+n:`${n} ${esc(p)}`}</span>`).join('')}
-        ${(()=>{ const nPG=g.rows.filter(c=>compteEn(c)==='PG').length; return `<span class="mois-euros" title="PMB uniquement : ${nPG} polygraphie(s) (et consultations sans analyse précisée) × ${euros(tarif('PG'))}">PMB ≈ ${euros(nPG*tarif('PG'))}</span>`; })()}</div></td></tr>`
+        </div></td></tr>`
         + (ferme?'':lignes(g.rows));
     }).join('');
     tb.querySelectorAll('tr.mois').forEach(tr=>tr.onclick=e=>{ if(e.target.matches('.sel-mois')) return;
@@ -3168,7 +3185,7 @@ function tableReglable(table, id, opts={}){
   const mesure=document.createElement('canvas').getContext('2d');
   const serrerChamp=el=>{ if(el.type==='checkbox'||el.type==='date') return; const cs=getComputedStyle(el); mesure.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
     const t=el.tagName==='SELECT'?((el.options[el.selectedIndex]||{}).text||''):(el.value||el.placeholder||'');
-    el.style.width=Math.max(34, Math.ceil(mesure.measureText(t).width)+(el.tagName==='SELECT'?30:16))+'px'; el.style.minWidth='0'; };
+    el.style.minWidth=Math.max(34, Math.ceil(mesure.measureText(t).width)+(el.tagName==='SELECT'?30:16))+'px'; el.style.width='100%'; };
   const appliquer=()=>{ const r=lire(), serre=r.serre!==false;
     table.classList.toggle('tc-compact', r.mode==='compact'); table.classList.toggle('tc-large', r.mode==='large'); table.classList.toggle('tc-serre', serre);
     table.querySelectorAll('tr.tc-l input, tr.tc-l select').forEach(el=>{ if(serre) serrerChamp(el); else { el.style.width=''; el.style.minWidth=''; } });
@@ -3283,7 +3300,7 @@ function renderSuivi(){
 // Lignes : examens (polygraphie / polysomnographie), annonces de résultats, consultations de suivi (4 mois, annuelle, ponctuelle)
 // tirées du dossier de chaque patient, + actes ajoutés à la main. Facturation, règlement, mode, nature et commentaire
 // sont gardés dans state.rdv[clé].compta[identifiant de l'acte] ; les actes ajoutés dans state.rdv[clé].actes.
-const COMPTA_TYPES={PG:'PG', PSG:'PSG', annonce:'Annonce', suivi:'Suivi', consult:'Consultation', autre:'Autre'};
+const COMPTA_TYPES={PG:'PV', PSG:'PSG', annonce:'Annonce', suivi:'Suivi', consult:'Consultation', autre:'Autre'}; // PV = polygraphie ventilatoire (PMB)
 // Natures proposées selon l'acte (on peut aussi taper une nature libre ; celles déjà utilisées sont reproposées)
 const NATURES_TYPE={PSG:['Première consultation','Contrôle','Ajustement'], PG:['Première consultation','Contrôle','Ajustement'],
   annonce:['Première consultation','Renouvellement'], suivi:['4 mois','Annuel','Ponctuel'], consult:['Suivi','Ponctuel','Conseil','Renouvellement','Dépression'], autre:[]};
@@ -3296,96 +3313,191 @@ const codeDe = fact => { const n=num(fact); const c=CODES_ACTES.find(([m])=>num(
 // Propositions d'emblée : PSG → 254,79 € / 32 € · annonce → 60 € / 18 € · consultation de renouvellement → 30 € / 9 € · dépression → 69,12 €
 function propositionActe(type, nature){
   const n=normText(nature||'');
+  if(type==='PG') return {fact:String(tarif('PG')).replace('.',','), regl:''}; // PV à PMB : tarif de base (réglable dans la comptabilité PMB)
   if(type==='PSG') return {fact:'254,79', regl:'32'};
   if(type==='annonce') return {fact:'60', regl:'18'};
   if(type==='consult' && /renouvel/.test(n)) return {fact:'30', regl:'9'};
   if((type==='consult'||type==='suivi') && /depress/.test(n)) return {fact:'69,12', regl:''};
   return {fact:'', regl:''};
 }
-let viewCompta={mois:'', q:''};
+let viewCompta={mois:'', q:'', vue:'tableau', voirMasques:false};
+// Couleur discrète de la case « Examen / acte »
+const TYPE_COULEUR={PSG:'#7048e8', PG:'#1c7ed6', annonce:'#2f9e44', suivi:'#f08c00', consult:'#0c8599', autre:'#868e96'};
+// Lignes de la comptabilité. Chaque valeur peut être changée à la main (state.rdv[clé].compta[id] : date, type, nom, prénom,
+// nature, code, fact, regl, mode, presta, iah, com, rang = place dans le tableau, masque = ligne supprimée du tableau).
+// L'examen est une PV à PMB (polygraphie ventilatoire) et une PSG à Somnum.
 function actesCompta(){
   const parK=new Map(); for(const c of state.consults){ if(!c.nom || estNonPatient(c.nom,c.prenom)) continue; const k=patientKey(c); (parK.get(k)||parK.set(k,[]).get(k)).push(c); }
   const L=[];
   for(const [k,cs] of parK){
     const o=(state.rdv||{})[k]||{}, ref=cs.slice().sort((a,b)=>((b.traitement==='PPC')-(a.traitement==='PPC'))||(b.date||'').localeCompare(a.date||''))[0];
-    const site=cs.some(c=>c.analyse==='PSG')?'PSG':'PG', ajout=(id,date,type,extra={})=>{ if(estDate(date)) L.push({k, id, date, type, c:ref, site, d:(o.compta||{})[id]||{}, ...extra}); };
-    for(const c of cs){ const d=dateExamen(c)||c.date; ajout('ex:'+c.id, d, c.analyse==='PSG'?'PSG':'PG', {iah:c.iah}); }
+    const site=cs.some(c=>c.analyse==='PSG')?'PSG':'PG';
+    const ajout=(id,date,type,extra={})=>{ const d=(o.compta||{})[id]||{}, dt=d.date||date; if(estDate(dt)) L.push({k, id, date:dt, type:d.type||type, c:ref, site, d, ...extra}); };
+    for(const c of cs){ const d=dateExamen(c)||c.date; ajout('ex:'+c.id, d, site, {iah:c.iah}); }
     ajout('annonce', o.annonce, 'annonce');
     ajout('suivi4', o.suivi4, 'suivi', {natDef:'4 mois'}); ajout('suiviAn', o.suiviAn, 'suivi', {natDef:'Annuel'});
     (o.ponctuels||[]).forEach(d=>ajout('ponct:'+d, d, 'suivi', {natDef:'Ponctuel'}));
     (o.actes||[]).forEach(a=>ajout('acte:'+a.id, a.date, a.type||'autre', {manuel:a.id, sous:a.lib||''}));
   }
+  // n° de passage du patient (2 = deuxième fois qu'on le voit…), d'après la date
+  const parP={}; L.filter(a=>!a.d.masque).sort((a,b)=>a.date.localeCompare(b.date)).forEach(a=>{ parP[a.k]=(parP[a.k]||0)+1; a.visite=parP[a.k]; });
+  // valeurs effectives : celles saisies, sinon les propositions (affichées en gris)
+  // PMB (activité personnelle, sans assistante) : automatique, les propositions comptent d'office.
+  // Somnum (l'assistante saisit) : seules les valeurs réellement notées comptent, pour des chiffres exacts.
+  L.forEach(a=>{ const nat=NATURES_ANCIENNES[a.d.nature]||a.d.nature||a.natDef||'', auto=a.site!=='PSG', pr=auto?propositionActe(a.type, nat):{fact:'',regl:''};
+    a.auto=auto;
+    a.e={nature:nat, fact:a.d.fact||pr.fact, regl:a.d.regl||pr.regl, mode:a.d.mode||(auto?MODE_DEFAUT:''), pFact:pr.fact, pRegl:pr.regl,
+      nom:a.d.nom||a.c.nom, prenom:a.d.prenom??(a.c.prenom||''), presta:a.d.presta??(a.c.traitement==='PPC'?a.c.prestataire||'':''), iah:a.d.iah??(a.iah||a.c.iah||'')};
+    a.e.code=a.d.code||codeDe(a.e.fact); });
   return L;
 }
+const cleOrdre = a => a.d.rang!=null ? a.d.rang : -Date.parse(a.date+'T12:00')/864e5; // par défaut : la plus récente en haut
+const majActe = (k, id, champs) => { const o=rdvInfo(k); o.compta=o.compta||{}; o.compta[id]={...(o.compta[id]||{}), ...champs}; save(); };
 const nbEuro = v => { const n=num(v); return n==null?0:n; };
 const fmtEuro = n => n.toLocaleString('fr-FR',{minimumFractionDigits:2, maximumFractionDigits:2})+' €';
 function renderComptaOnglet(){
+  if(viewCompta.vue==='stats') return renderStatsCompta();
   const app=document.getElementById('app'), site=siteActif(), q=norm(viewCompta.q);
   const tous=actesCompta().filter(a=>a.site===site);
   const moisDispo=[...new Set(tous.map(a=>a.date.slice(0,7)))].sort().reverse();
-  if(viewCompta.mois===undefined || (viewCompta.mois && !moisDispo.includes(viewCompta.mois) && viewCompta.mois!=='tout')) viewCompta.mois='';
+  if(viewCompta.mois && !moisDispo.includes(viewCompta.mois) && viewCompta.mois!=='tout') viewCompta.mois='';
   const mois=viewCompta.mois || moisDispo[0] || today().slice(0,7);
-  let L=tous.filter(a=>(mois==='tout' || a.date.startsWith(mois)) && (!q || norm(a.c.nom+' '+(a.c.prenom||'')).includes(q)));
-  L.sort((a,b)=>b.date.localeCompare(a.date) || norm(a.c.nom).localeCompare(norm(b.c.nom)));
-  // valeurs effectives : celles saisies, sinon les propositions (affichées en gris)
-  L.forEach(a=>{ const nat=NATURES_ANCIENNES[a.d.nature]||a.d.nature||a.natDef||''; const pr=propositionActe(a.type, nat);
-    a.e={nature:nat, fact:a.d.fact||pr.fact, regl:a.d.regl||pr.regl, mode:a.d.mode||MODE_DEFAUT, pFact:pr.fact, pRegl:pr.regl};
-    a.e.code=a.d.code||codeDe(a.e.fact); });
-  const totF=L.reduce((s,a)=>s+nbEuro(a.e.fact),0), totR=L.reduce((s,a)=>s+nbEuro(a.e.regl),0), nonF=L.filter(a=>!a.e.fact).length;
-  const parMode={}; L.forEach(a=>{ if(a.e.fact||a.e.regl) parMode[a.e.mode]=(parMode[a.e.mode]||0)+1; });
+  const periode=tous.filter(a=>(mois==='tout' || a.date.startsWith(mois)) && (!q || norm(a.e.nom+' '+a.e.prenom).includes(q)));
+  const nMasques=periode.filter(a=>a.d.masque).length;
+  const L=periode.filter(a=>viewCompta.voirMasques || !a.d.masque).sort((a,b)=>cleOrdre(a)-cleOrdre(b) || norm(a.e.nom).localeCompare(norm(b.e.nom)));
+  const actifs=L.filter(a=>!a.d.masque);
+  const totF=actifs.reduce((s,a)=>s+nbEuro(a.e.fact),0), totR=actifs.reduce((s,a)=>s+nbEuro(a.e.regl),0), nonF=actifs.filter(a=>!a.e.fact).length;
+  const parMode={}; actifs.forEach(a=>{ if(a.e.mode && (a.e.fact||a.e.regl)) parMode[a.e.mode]=(parMode[a.e.mode]||0)+1; });
   const natUtil={}; actesCompta().forEach(a=>{ const n=a.d.nature; if(n && !NATURES_ANCIENNES[n]) (natUtil[a.type]=natUtil[a.type]||new Set()).add(n); });
+  const typesSite=Object.keys(COMPTA_TYPES).filter(t=>t!==(site==='PSG'?'PG':'PSG'));
   app.innerHTML=`<div class="toolbar"><h2 style="margin:0">💶 Comptabilité</h2>${basculeSiteHTML()}
+      <span class="cp-vues" role="group"><button class="small on" data-cvue="tableau">📋 Tableau</button><button class="small" data-cvue="stats">📊 Statistiques</button></span>
       <label class="hint">Période <select id="cp-mois">${moisDispo.map(m=>`<option value="${m}"${m===mois?' selected':''}>${esc(nomMois(m))}</option>`).join('')}<option value="tout"${mois==='tout'?' selected':''}>Toutes les périodes</option></select></label>
-      <input type="search" id="q-compta" placeholder="Rechercher un patient…" value="${esc(viewCompta.q)}" style="min-width:180px">
-      <div class="spacer"></div><button class="small" id="cp-ajout" title="Ajouter un acte qui n’apparaît pas automatiquement">+ Acte</button><button class="small" id="cp-csv" title="Télécharger ce tableau (Excel / CSV)">⬇️ Export</button></div>
-    <div class="cp-totaux"><div><b>${L.length}</b><span>acte${L.length>1?'s':''}</span></div><div><b>${fmtEuro(totF)}</b><span>facturé</span></div><div><b>${fmtEuro(totR)}</b><span>réglé par les patients</span></div>
-      <div><b class="${nonF?'val-warn':'val-ok'}">${nonF}</b><span>sans facturation notée</span></div>${Object.keys(parMode).length?`<div><b style="font-size:13px">${Object.entries(parMode).map(([m,n])=>`${esc(m)} ${n}`).join(' · ')}</b><span>modes de règlement</span></div>`:''}</div>
+      <input type="search" id="q-compta" placeholder="Rechercher un patient…" value="${esc(viewCompta.q)}" style="min-width:170px">
+      ${site==='PG'?`<label class="hint" title="Tarif de base d’une PV, proposé et compté automatiquement pour chaque patient PMB">Tarif PV <input data-tarif-pv class="num" value="${esc(String(tarif('PG')).replace('.',','))}" style="width:58px"> €</label>`:'<span class="hint" title="À Somnum, seules les valeurs notées sont comptées">✍️ saisie manuelle</span>'}
+      <div class="spacer"></div>${nMasques?`<label class="hint"><input type="checkbox" id="cp-masques" ${viewCompta.voirMasques?'checked':''}> lignes supprimées (${nMasques})</label>`:''}
+      <button class="small primary" id="cp-ajout" title="Ajouter une ligne : patient existant ou nouveau patient">➕ Ajouter une ligne</button><button class="small" id="cp-csv" title="Télécharger ce tableau (Excel / CSV)">⬇️ Export</button></div>
+    <div class="cp-totaux"><div><b>${actifs.length}</b><span>acte${actifs.length>1?'s':''}</span></div><div><b>${fmtEuro(totF)}</b><span>facturé</span></div><div><b>${fmtEuro(totR)}</b><span>réglé par les patients</span></div>
+      <div><b class="${nonF?'val-warn':'val-ok'}">${nonF}</b><span>${site==='PSG'?'à compléter (facturation non notée)':'sans facturation'}</span></div>${Object.keys(parMode).length?`<div><b style="font-size:13px">${Object.entries(parMode).map(([m,n])=>`${esc(m)} ${n}`).join(' · ')}</b><span>modes de règlement</span></div>`:''}</div>
     <datalist id="dl-fact">${FACT_PRESETS.map(v=>`<option value="${v}">${codeDe(v)}</option>`).join('')}</datalist><datalist id="dl-regl">${REGL_PRESETS.map(v=>`<option value="${v}">`).join('')}</datalist>
     <datalist id="dl-code">${[...new Set(CODES_ACTES.map(c=>c[1]).concat(['AMQP015']))].map(v=>`<option value="${v}">`).join('')}</datalist>
     ${Object.keys(COMPTA_TYPES).map(t=>`<datalist id="dl-nat-${t}">${[...new Set([...(NATURES_TYPE[t]||[]), ...(natUtil[t]||[])])].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('')}
-    <div class="tablewrap"><table class="cp-t"><thead><tr><th>Date</th><th>Nom</th><th>Prénom</th><th>Examen / acte</th><th>Nature</th><th>Code</th><th>Facturation (€)</th><th>Règlement patient (€)</th><th>Mode</th><th>Prestataire</th><th>IAH</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Médecin adresseur</th></tr></thead><tbody>
-    ${L.map(a=>`<tr data-k="${esc(a.k)}" data-id="${esc(a.id)}">
-      <td class="hint">${fmtDate(a.date)}</td><td><button class="sv-nom" data-fiche><b>${esc(a.c.nom)}</b></button></td><td>${esc(a.c.prenom||'')}</td>
-      <td><b>${esc(COMPTA_TYPES[a.type]||a.type)}</b>${a.sous?` <span class="muted">${esc(a.sous)}</span>`:''}${a.manuel?' <button class="small sv-x" data-suppr title="Supprimer cet acte ajouté">×</button>':''}</td>
-      <td><input class="cp-nat${a.d.nature?'':' cp-sug'}" data-cf="nature" list="dl-nat-${a.type}" value="${esc(a.d.nature?a.e.nature:'')}" placeholder="${esc(a.e.nature||'—')}" title="Choisir ou taper une nature"></td>
-      <td><input class="cp-code${a.d.code?'':' cp-sug'}" data-cf="code" list="dl-code" value="${esc(a.d.code||'')}" placeholder="${esc(a.e.code||'—')}" title="Cotation (proposée d’après le montant facturé)"></td>
-      <td><input class="cp-eur${a.d.fact?'':' cp-sug'}" data-cf="fact" list="dl-fact" value="${esc(a.d.fact||'')}" placeholder="${esc(a.e.pFact||'—')}" inputmode="decimal" title="${a.d.fact?'':a.e.pFact?'Proposé : '+a.e.pFact+' € (tapez un autre montant pour le changer)':''}"></td>
-      <td><input class="cp-eur${a.d.regl?'':' cp-sug'}" data-cf="regl" list="dl-regl" value="${esc(a.d.regl||'')}" placeholder="${esc(a.e.pRegl||'—')}" inputmode="decimal"></td>
-      <td><select class="${a.d.mode?'':'cp-sug'}" data-cf="mode" title="${a.d.mode?'':'CB proposé par défaut'}">${MODES_REGL.map(v=>`<option value="${v}"${v===a.e.mode?' selected':''}>${v}</option>`).join('')}</select></td>
-      <td>${a.c.traitement==='PPC'&&a.c.prestataire?logoPresta(a.c.prestataire)+' <span class="hint">'+esc(a.c.prestataire)+'</span>':'<span class="muted">—</span>'}</td>
-      <td><span class="${classeIAH(a.iah||a.c.iah)}">${esc(a.iah||a.c.iah)||'—'}</span></td>
-      <td><input type="text" data-cf="com" value="${esc(a.d.com||'')}" placeholder="—"></td>
-      ${(()=>{ const r=(state.rdv||{})[a.k]||{}; return `<td class="hint">${estDate(r.ddn)?fmtDate(r.ddn):'—'}</td><td class="hint">${r.nir?esc(fmtNir(r.nir)):'—'}</td><td class="hint">${esc(a.c.adresseur||'')||'—'}</td>`; })()}</tr>`).join('')||`<tr><td colspan="15" class="empty">Aucun acte sur cette période.</td></tr>`}
+    <div class="tablewrap"><table class="cp-t"><thead><tr><th data-col="" title="Glisser pour changer l’ordre des lignes"></th><th>Date</th><th>Nom</th><th>Prénom</th><th>Examen / acte</th><th>Nature</th><th>Code</th><th>Facturation (€)</th><th>Règlement patient (€)</th><th>Mode</th><th>Prestataire</th><th>IAH</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Médecin adresseur</th><th data-col=""></th></tr></thead><tbody>
+    ${L.map(a=>{ const r=(state.rdv||{})[a.k]||{}, sug=(v)=>v?'':' cp-sug'; return `<tr data-k="${esc(a.k)}" data-id="${esc(a.id)}"${a.d.masque?' class="cp-masque"':''}>
+      <td class="cp-poignee" title="Glisser pour déplacer la ligne">⋮⋮</td>
+      <td><input type="date" data-cf="date" value="${esc(a.date)}"></td>
+      <td class="cp-nomc"><button class="cp-fiche" data-fiche title="Ouvrir la fiche du patient">👤</button><input data-cf="nom" value="${esc(a.e.nom)}">${a.visite>1?`<sup class="cp-vis" title="${a.visite}e passage de ce patient">${a.visite}</sup>`:''}</td>
+      <td><input data-cf="prenom" value="${esc(a.e.prenom)}"></td>
+      <td class="cp-type" style="--tc:${TYPE_COULEUR[a.type]||'#868e96'}"><select class="cp-c" data-cf="type">${typesSite.concat(typesSite.includes(a.type)?[]:[a.type]).map(t=>`<option value="${t}"${t===a.type?' selected':''}>${esc(COMPTA_TYPES[t]||t)}</option>`).join('')}</select>${a.sous?`<div class="hint">${esc(a.sous)}</div>`:''}</td>
+      <td><input class="cp-c${sug(a.d.nature)}" data-cf="nature" list="dl-nat-${a.type}" value="${esc(a.d.nature?a.e.nature:'')}" placeholder="${esc(a.e.nature||'—')}"></td>
+      <td><input class="cp-c${sug(a.d.code)}" data-cf="code" list="dl-code" value="${esc(a.d.code||'')}" placeholder="${esc(a.e.code||'—')}" title="Cotation (proposée d’après le montant facturé)"></td>
+      <td><input class="cp-eur${sug(a.d.fact)}" data-cf="fact" list="dl-fact" value="${esc(a.d.fact||'')}" placeholder="${esc(a.e.pFact||'—')}" inputmode="decimal"></td>
+      <td><input class="cp-eur${sug(a.d.regl)}" data-cf="regl" list="dl-regl" value="${esc(a.d.regl||'')}" placeholder="${esc(a.e.pRegl||'—')}" inputmode="decimal"></td>
+      <td><select class="cp-c${sug(a.d.mode)}" data-cf="mode">${(a.e.mode?MODES_REGL:['',...MODES_REGL]).map(v=>`<option value="${v}"${v===a.e.mode?' selected':''}>${v||'—'}</option>`).join('')}</select></td>
+      <td><select data-cf="presta"><option value="">—</option>${PRESTATAIRES.map(p=>`<option${p===a.e.presta?' selected':''}>${esc(p)}</option>`).join('')}</select></td>
+      <td><input class="cp-c ${classeIAH(a.e.iah)}" data-cf="iah" value="${esc(a.e.iah)}" inputmode="decimal"></td>
+      <td><input data-cf="com" value="${esc(a.d.com||'')}" placeholder="—"></td>
+      <td class="hint">${estDate(r.ddn)?fmtDate(r.ddn):'—'}</td><td class="hint">${r.nir?esc(fmtNir(r.nir)):'—'}</td><td class="hint">${esc(a.c.adresseur||'')||'—'}</td>
+      <td>${a.d.masque?'<button class="small" data-restaurer title="Remettre cette ligne">↺</button>':'<button class="small cp-x" data-suppr title="Supprimer cette ligne">✕</button>'}</td></tr>`; }).join('')||`<tr><td colspan="17" class="empty">Aucun acte sur cette période.</td></tr>`}
     </tbody></table></div>
-    <p class="hint">En gris : propositions (PSG 254,79 € / 32 € · annonce 60 € / 18 € · consultation de renouvellement 30 € / 9 € · consultation dépression 69,12 € ; mode CB). Elles comptent dans les totaux ; tapez une autre valeur pour la remplacer. Codes : 254,79 € = AMQP014 (AMQP015 avec vidéo), 60 € = APC, 30 € = G, 69,12 € = ALQP003. « + Acte » pour ajouter un acte qui n’apparaît pas automatiquement.</p>`;
+    <p class="hint">Toutes les cases sont modifiables ; ⋮⋮ pour déplacer une ligne ; ✕ pour la supprimer (« lignes supprimées » pour la retrouver). Le petit chiffre après le nom = n° de passage du patient. ${site==='PG'?`PMB est automatique : en gris, les montants proposés (PV ${esc(String(tarif('PG')).replace('.',','))} € · annonce 60 € / 18 € · consultation de renouvellement 30 € / 9 € · dépression 69,12 € ; mode CB), comptés dans les totaux tant que vous ne les changez pas.`:'Somnum : seules les valeurs notées sont comptées (pas de montant automatique) ; la liste de chaque case propose les montants habituels (PSG 254,79 € / 32 €, annonce 60 € / 18 €, renouvellement 30 € / 9 €).'} Codes : 254,79 € = AMQP014 (AMQP015 avec vidéo), 60 € = APC, 30 € = G, 69,12 € = ALQP003.</p>`;
   bindBasculeSite(app, renderComptaOnglet);
   tableReglable(app.querySelector('.cp-t'), 'compta', {fixes:['Nom'], cachees:['Date de naissance','N° de sécurité sociale','Médecin adresseur']});
+  app.querySelectorAll('[data-cvue]').forEach(b=>b.onclick=()=>{ viewCompta.vue=b.dataset.cvue; renderComptaOnglet(); });
   app.querySelector('#cp-mois').onchange=e=>{ viewCompta.mois=e.target.value; renderComptaOnglet(); };
+  const tpv=app.querySelector('[data-tarif-pv]'); if(tpv) tpv.onchange=()=>{ const v=num(tpv.value); if(v==null||v<0){ toast('Tarif non valide'); return; } state.reglages={...(state.reglages||{}), tarif:v}; save(); renderComptaOnglet(); };
+  const cm=app.querySelector('#cp-masques'); if(cm) cm.onchange=()=>{ viewCompta.voirMasques=cm.checked; renderComptaOnglet(); };
   const qi=app.querySelector('#q-compta'); qi.oninput=()=>{ viewCompta.q=qi.value; renderComptaOnglet(); const n=document.getElementById('q-compta'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); };
-  app.querySelectorAll('tr[data-id]').forEach(tr=>{ const k=tr.dataset.k, id=tr.dataset.id;
-    tr.querySelector('[data-fiche]').onclick=()=>{ const a=L.find(x=>x.k===k); if(a) fichePatient(a.c); };
-    tr.querySelectorAll('[data-cf]').forEach(el=>el.onchange=()=>{ const o=rdvInfo(k); o.compta=o.compta||{}; o.compta[id]={...(o.compta[id]||{}), [el.dataset.cf]:el.value.trim()}; save(); if(el.dataset.cf!=='com') renderComptaOnglet(); });
-    const sp=tr.querySelector('[data-suppr]'); if(sp) sp.onclick=()=>{ if(!confirm('Supprimer cet acte ?')) return; const o=rdvInfo(k), mid=id.slice(6); o.actes=(o.actes||[]).filter(a=>a.id!==mid); if(o.compta) delete o.compta[id]; save(); renderComptaOnglet(); };
+  const tb=app.querySelector('.cp-t tbody');
+  app.querySelectorAll('tr[data-id]').forEach(tr=>{ const k=tr.dataset.k, id=tr.dataset.id, a=L.find(x=>x.k===k&&x.id===id);
+    tr.querySelector('[data-fiche]').onclick=()=>{ if(a) fichePatient(a.c); };
+    tr.querySelectorAll('[data-cf]').forEach(el=>el.onchange=()=>{ majActe(k, id, {[el.dataset.cf]:el.value.trim()}); if(el.dataset.cf!=='com') renderComptaOnglet(); });
+    const sp=tr.querySelector('[data-suppr]'); if(sp) sp.onclick=()=>{
+      if(a&&a.manuel){ const o=rdvInfo(k); o.actes=(o.actes||[]).filter(x=>x.id!==a.manuel); if(o.compta) delete o.compta[id]; save(); toast('Ligne supprimée'); }
+      else { majActe(k, id, {masque:true}); toast('Ligne retirée du tableau (case « lignes supprimées » pour la retrouver)'); }
+      renderComptaOnglet(); };
+    const rs=tr.querySelector('[data-restaurer]'); if(rs) rs.onclick=()=>{ majActe(k, id, {masque:false}); renderComptaOnglet(); };
+    // déplacer la ligne : glisser la poignée ⋮⋮
+    const pg=tr.querySelector('.cp-poignee');
+    pg.onmousedown=()=>{ tr.draggable=true; }; tr.onmouseup=()=>{ tr.draggable=false; };
+    tr.ondragstart=e=>{ e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed='move'; tr.classList.add('cp-glisse'); };
+    tr.ondragend=()=>{ tr.draggable=false; tr.classList.remove('cp-glisse'); tb.querySelectorAll('.cp-cible').forEach(x=>x.classList.remove('cp-cible')); };
+    tr.ondragover=e=>{ e.preventDefault(); tb.querySelectorAll('.cp-cible').forEach(x=>x.classList.remove('cp-cible')); tr.classList.add('cp-cible'); };
+    tr.ondrop=e=>{ e.preventDefault(); const idS=e.dataTransfer.getData('text/plain'), src=L.find(x=>x.id===idS && tb.querySelector(`tr[data-id="${CSS.escape(idS)}"]`)?.dataset.k===x.k); if(!src||src===a) return;
+      const i=L.indexOf(a), avant=L[i-1]&&L[i-1]!==src?L[i-1]:L[i-2]; // la ligne déposée vient se placer au-dessus de la cible
+      const r2=cleOrdre(a), r1=avant&&avant!==src?cleOrdre(avant):r2-1;
+      majActe(src.k, src.id, {rang:(r1+r2)/2}); renderComptaOnglet(); };
   });
   app.querySelector('#cp-ajout').onclick=()=>ajouterActe(site);
-  app.querySelector('#cp-csv').onclick=()=>{ const lig=[['Date','Nom','Prénom','Examen / acte','Nature','Code','Facturation','Règlement patient','Mode','Prestataire','IAH','Commentaire'],
-      ...L.map(a=>[fmtDate(a.date), a.c.nom, a.c.prenom||'', (COMPTA_TYPES[a.type]||a.type)+(a.sous?' '+a.sous:''), a.e.nature, a.e.code, a.e.fact, a.e.regl, (a.e.fact||a.e.regl)?a.e.mode:'', a.c.traitement==='PPC'?a.c.prestataire||'':'', a.iah||a.c.iah||'', a.d.com||''])];
+  app.querySelector('#cp-csv').onclick=()=>{ const lig=[['Date','Nom','Prénom','Passage','Examen / acte','Nature','Code','Facturation','Règlement patient','Mode','Prestataire','IAH','Commentaire'],
+      ...actifs.map(a=>[fmtDate(a.date), a.e.nom, a.e.prenom, a.visite||1, (COMPTA_TYPES[a.type]||a.type)+(a.sous?' '+a.sous:''), a.e.nature, a.e.code, a.e.fact, a.e.regl, (a.e.fact||a.e.regl)?a.e.mode:'', a.e.presta, a.e.iah, a.d.com||''])];
     download(`comptabilite_${LIB_ANALYSE[site]}_${mois}.csv`, '﻿'+lig.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n'), 'text/csv'); };
 }
+// Ajouter une ligne : patient existant (acte ajouté à son dossier) ou nouveau patient (créé aussi dans l'onglet Patients)
 function ajouterActe(site){
-  const tous=[...new Map(state.consults.filter(c=>c.nom&&!estNonPatient(c.nom,c.prenom)&&deSite(c,site)).map(c=>[patientKey(c),c])).values()].sort((a,b)=>norm(a.nom+a.prenom).localeCompare(norm(b.nom+b.prenom)));
-  const lib=c=>`${c.nom} ${c.prenom||''}`.trim();
+  const tous=[...new Map(state.consults.filter(c=>c.nom&&!estNonPatient(c.nom,c.prenom)).map(c=>[patientKey(c),c])).values()].sort((a,b)=>(deSite(b,site)-deSite(a,site))||norm(a.nom+a.prenom).localeCompare(norm(b.nom+b.prenom)));
+  const lib=c=>`${c.nom} ${c.prenom||''}`.trim(), typesSite=Object.keys(COMPTA_TYPES).filter(t=>t!==(site==='PSG'?'PG':'PSG'));
   const fond=document.createElement('div'); fond.className='cr-modal';
-  fond.innerHTML=`<div class="cr-boite" style="width:min(460px,100%)"><div class="toolbar" style="margin:0 0 8px"><b>+ Ajouter un acte (${LIB_ANALYSE[site]})</b><div class="spacer"></div><button class="small" data-x>✕</button></div>
-    <form class="cm-form"><input name="pat" list="dl-acte-pat" placeholder="Patient (NOM Prénom)" required autocomplete="off"><datalist id="dl-acte-pat">${tous.map(c=>`<option value="${esc(lib(c))}">`).join('')}</datalist>
+  fond.innerHTML=`<div class="cr-boite" style="width:min(480px,100%)"><div class="toolbar" style="margin:0 0 8px"><b>➕ Ajouter une ligne (${LIB_ANALYSE[site]})</b><div class="spacer"></div><button class="small" data-x>✕</button></div>
+    <form class="cm-form"><input name="pat" list="dl-acte-pat" placeholder="Patient : NOM Prénom (choisir, ou taper un nouveau patient)" required autocomplete="off"><datalist id="dl-acte-pat">${tous.map(c=>`<option value="${esc(lib(c))}">`).join('')}</datalist>
+      <div class="hint" id="aj-info"></div>
       <input type="date" name="date" value="${today()}" required>
-      <select name="type">${Object.entries(COMPTA_TYPES).map(([v,l])=>`<option value="${v}"${v==='consult'?' selected':''}>${l}</option>`).join('')}</select>
+      <select name="type">${typesSite.map(v=>`<option value="${v}"${v===(site==='PSG'?'PSG':'PG')?' selected':''}>${COMPTA_TYPES[v]}</option>`).join('')}</select>
       <input name="lib" placeholder="Précision (facultatif)">
       <div class="toolbar" style="margin:4px 0 0"><button class="primary" type="submit">Ajouter</button></div></form></div>`;
   document.body.appendChild(fond);
-  const f=fond.querySelector('form'); fond.querySelector('[data-x]').onclick=()=>fond.remove(); f.pat.focus();
-  f.onsubmit=e=>{ e.preventDefault(); const c=tous.find(x=>norm(lib(x))===norm(f.pat.value)); if(!c){ toast('Choisissez un patient de la liste'); return; }
-    const o=rdvInfo(patientKey(c)); o.actes=[...(o.actes||[]), {id:uid(), date:f.date.value, type:f.type.value, lib:f.lib.value.trim()}]; save(); fond.remove(); viewCompta.mois=f.date.value.slice(0,7); renderComptaOnglet(); };
+  const f=fond.querySelector('form'), info=fond.querySelector('#aj-info'); fond.querySelector('[data-x]').onclick=()=>fond.remove(); f.pat.focus();
+  f.pat.oninput=()=>{ const c=tous.find(x=>norm(lib(x))===norm(f.pat.value)); info.textContent=!f.pat.value.trim()?'':c?'Patient existant : la ligne est ajoutée à son dossier.':'Nouveau patient : il sera aussi créé dans l’onglet Patients.'; };
+  f.onsubmit=e=>{ e.preventDefault(); const c=tous.find(x=>norm(lib(x))===norm(f.pat.value)), type=f.type.value, date=f.date.value;
+    if(c){ const o=rdvInfo(patientKey(c)); o.actes=[...(o.actes||[]), {id:uid(), date, type, lib:f.lib.value.trim()}]; }
+    else { const {nom,prenom}=splitNomComplet(f.pat.value.trim()); if(!nom){ toast('Indiquez le nom du patient'); return; }
+      const examen=type==='PSG'||type==='PG';
+      const cn={id:uid(), date:examen?date:'', nom:nom.toUpperCase(), prenom:capName(prenom||''), iah:'', analyse:site, info:'', statut:'rien', traitement:'', prestataire:'', commentaire:''};
+      state.consults.push(regleStatut(cn));
+      if(!examen){ const o=rdvInfo(patientKey(cn)); o.actes=[...(o.actes||[]), {id:uid(), date, type, lib:f.lib.value.trim()}]; } }
+    save(); fond.remove(); viewCompta.mois=date.slice(0,7); renderComptaOnglet(); toast('Ligne ajoutée ✔'); };
+}
+// ---- Statistiques de la comptabilité : par jour, semaine, mois, trimestre, semestre ou année ; mesures au choix (mémorisées)
+const STAT_GRAINS=[['jour','Jour'],['semaine','Semaine'],['mois','Mois'],['trimestre','3 mois'],['semestre','6 mois'],['annee','Année']];
+function statMesures(){ const M=[['n','Nombre d’actes'],['patients','Patients distincts'],['fact','Total facturé'],['regl','Total réglé par les patients']];
+  MODES_REGL.forEach(m=>M.push(['mode:'+m,'Réglé en '+m])); ['APC','G','AMQP014','AMQP015','ALQP003'].forEach(c=>M.push(['code:'+c,'Nombre de '+c])); M.push(['code:autre','Autres cotations']);
+  ['PSG','PG','annonce','suivi','consult','autre'].forEach(t=>M.push(['type:'+t,'Nombre '+(t==='PG'?'de PV':t==='PSG'?'de PSG':'— '+COMPTA_TYPES[t])])); M.push(['nonF','Actes sans facturation']); return M; }
+const STAT_DEFAUT=['n','fact','regl','mode:CB','code:APC','code:G','code:AMQP014'];
+function clePeriode(d, g){ const x=new Date(d+'T12:00'), a=x.getFullYear(), m=x.getMonth();
+  if(g==='jour') return d; if(g==='semaine'){ const l=new Date(x); l.setDate(l.getDate()-(l.getDay()+6)%7); return isoLocal(l); }
+  if(g==='mois') return d.slice(0,7); if(g==='trimestre') return `${a}-T${Math.floor(m/3)+1}`; if(g==='semestre') return `${a}-S${m<6?1:2}`; return String(a); }
+function libPeriode(k, g){ if(g==='jour') return new Date(k+'T12:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  if(g==='semaine'){ const x=new Date(k+'T12:00'), f=new Date(x); f.setDate(f.getDate()+6); return `Sem. ${semISO(x)} · ${x.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} → ${f.toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})}`; }
+  if(g==='mois') return nomMois(k); if(g==='trimestre') return k.replace(/(\d{4})-T(\d)/,'$2e trimestre $1').replace(/^1e/,'1er'); if(g==='semestre') return k.replace(/(\d{4})-S(\d)/,'$2e semestre $1').replace(/^1e/,'1er'); return k; }
+function renderStatsCompta(){
+  const app=document.getElementById('app'), site=siteActif(), R=(state.reglages||{}).statsCompta||{}, g=R.grain||'mois', choix=R.mesures||STAT_DEFAUT, M=statMesures();
+  const L=actesCompta().filter(a=>a.site===site && !a.d.masque);
+  const groupes=new Map(); L.forEach(a=>{ const k=clePeriode(a.date,g); (groupes.get(k)||groupes.set(k,[]).get(k)).push(a); });
+  const calc=(l,m)=>{ if(m==='n') return l.length; if(m==='patients') return new Set(l.map(a=>a.k)).size; if(m==='fact') return l.reduce((s,a)=>s+nbEuro(a.e.fact),0);
+    if(m==='regl') return l.reduce((s,a)=>s+nbEuro(a.e.regl),0); if(m==='nonF') return l.filter(a=>!a.e.fact).length;
+    if(m.startsWith('mode:')) return l.filter(a=>a.e.mode===m.slice(5)).reduce((s,a)=>s+nbEuro(a.e.regl),0);
+    if(m==='code:autre') return l.filter(a=>a.e.code && !['APC','G','AMQP014','AMQP015','ALQP003'].includes(a.e.code)).length;
+    if(m.startsWith('code:')) return l.filter(a=>a.e.code===m.slice(5)).length; if(m.startsWith('type:')) return l.filter(a=>a.type===m.slice(5)).length; return 0; };
+  const euro=m=>m==='fact'||m==='regl'||m.startsWith('mode:'), fmt=(m,v)=>euro(m)?fmtEuro(v):String(v);
+  const cles=[...groupes.keys()].sort().reverse(), cols=M.filter(([k])=>choix.includes(k));
+  const majR=v=>{ state.reglages={...(state.reglages||{}), statsCompta:{grain:g, mesures:choix, ...v}}; save(); renderStatsCompta(); };
+  app.innerHTML=`<div class="toolbar"><h2 style="margin:0">💶 Comptabilité</h2>${basculeSiteHTML()}
+      <span class="cp-vues" role="group"><button class="small" data-cvue="tableau">📋 Tableau</button><button class="small on" data-cvue="stats">📊 Statistiques</button></span>
+      <span class="cp-vues" role="group" aria-label="Tranche de temps">${STAT_GRAINS.map(([v,l])=>`<button class="small${v===g?' on':''}" data-grain="${v}">${l}</button>`).join('')}</span>
+      <button class="small" id="st-mesures">☑ Statistiques affichées (${cols.length})</button></div>
+    <div class="st-choix" id="st-choix" hidden>${M.map(([k,l])=>`<label><input type="checkbox" value="${k}" ${choix.includes(k)?'checked':''}> ${esc(l)}</label>`).join('')}<button class="small" id="st-defaut">Par défaut</button></div>
+    <div class="tablewrap"><table class="cp-t st-t"><thead><tr><th>Période</th>${cols.map(([k,l])=>`<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>
+      ${cles.map(k=>`<tr><td><b>${esc(libPeriode(k,g))}</b></td>${cols.map(([m])=>{ const v=calc(groupes.get(k),m); return `<td class="st-v${v?'':' muted'}">${fmt(m,v)}</td>`; }).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length+1}" class="empty">Aucun acte.</td></tr>`}
+      ${cles.length>1?`<tr class="st-total"><td><b>Total</b></td>${cols.map(([m])=>`<td class="st-v"><b>${fmt(m,calc(L,m))}</b></td>`).join('')}</tr>`:''}
+    </tbody></table></div>
+    <p class="hint">${LIB_ANALYSE[site]} · lignes supprimées exclues · montants effectifs (saisis, sinon proposés). « Réglé en CB » = somme des règlements patients payés par CB, etc.</p>`;
+  bindBasculeSite(app, renderStatsCompta);
+  app.querySelectorAll('[data-cvue]').forEach(b=>b.onclick=()=>{ viewCompta.vue=b.dataset.cvue; renderComptaOnglet(); });
+  app.querySelectorAll('[data-grain]').forEach(b=>b.onclick=()=>majR({grain:b.dataset.grain}));
+  app.querySelector('#st-mesures').onclick=()=>{ const c=app.querySelector('#st-choix'); c.hidden=!c.hidden; };
+  app.querySelectorAll('#st-choix input').forEach(cb=>cb.onchange=()=>{ const s=new Set(choix); cb.checked?s.add(cb.value):s.delete(cb.value); majR({mesures:M.map(x=>x[0]).filter(k=>s.has(k))}); document.getElementById('st-choix').hidden=false; });
+  app.querySelector('#st-defaut').onclick=()=>majR({mesures:STAT_DEFAUT});
+  tableReglable(app.querySelector('.st-t'), 'compta-stats', {fixes:['Période']});
 }
 
 /* ============ Vue 5 : patients sous OAM ============ */
