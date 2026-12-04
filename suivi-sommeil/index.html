@@ -851,6 +851,12 @@ tr.cp-glisse{opacity:.4}tr.cp-cible td{box-shadow:inset 0 2px 0 #1971c2}
 .lieu-b{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 22px;border-radius:14px;border:2px solid var(--line);background:var(--card);cursor:pointer;min-width:140px;font-weight:700;font-size:16px}
 .lieu-b img.logo-an{height:34px;margin:0}.lieu-b small{font-weight:400;color:var(--muted);font-size:12px}
 .lieu-b:hover,.lieu-b.on{border-color:var(--fc);background:color-mix(in srgb,var(--fc) 10%,var(--card))}
+.ml-vals-l{display:block;margin-top:4px;color:#2f9e44}
+.cal-ev{flex:none;font-size:10px;font-weight:800;border-radius:5px;padding:0 5px;line-height:15px;color:#fff;background:#868e96}
+.cal-ev.ev-PSG{background:#7048e8}.cal-ev.ev-annonce{background:#2f9e44}.cal-ev.ev-suivi4{background:#f08c00}.cal-ev.ev-suiviAn{background:#e8590c}.cal-ev.ev-ponctuel{background:#0c8599}.cal-ev.ev-consult{background:#1971c2}
+.cal-filtre{display:inline-flex}.cal-filtre button{border-radius:0}.cal-filtre button:first-child{border-radius:8px 0 0 8px}.cal-filtre button:last-child{border-radius:0 8px 8px 0}.cal-filtre button+button{margin-left:-1px}
+.cal-filtre button.on{background:#7048e8;color:#fff;border-color:#7048e8}
+.ts-t th select{font-size:11.5px;margin-top:3px;max-width:150px}
 .cf-table{width:100%;border-collapse:collapse;font-size:13px}
 .cf-table th,.cf-table td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
 .cf-table td img.logo-p{height:16px;vertical-align:middle}
@@ -1320,6 +1326,29 @@ function alertesHebdo(){
   fenetreAlertes(true);
 }
 
+/* ---- Calendrier : événements affichés ----
+   PMB : les examens (polygraphies). Somnum : les PSG (pose du matériel, 4 par jour du lundi au jeudi) et, au choix,
+   les autres consultations (annonce, renouvellement 4 mois / annuel, ponctuelle…) ; filtre PSG seulement (par défaut) / consultations / tout. */
+const SOMNUM_CAP=4, SOMNUM_JOURS=[1,2,3,4]; // lundi → jeudi
+const LIB_EV={PSG:'PSG', annonce:'Annonce', suivi4:'Renouv. 4 mois', suiviAn:'Renouv. annuel', ponctuel:'Ponctuel', consult:'Consultation', autre:'Autre'};
+const FILTRES_SOMNUM=[['psg','PSG seulement'],['consult','Consultations'],['tout','Tout']];
+const vueCalSomnum = () => { try{ return localStorage.getItem('suiviSommeil_calSomnum')||'psg'; }catch(e){ return 'psg'; } };
+function evenementsCalendrier(){
+  const parJour={}, add=(d,e)=>{ if(estDate(d)) (parJour[d]=parJour[d]||[]).push(e); };
+  if(siteActif()==='PG'){ for(const c of state.consults){ const d=dateExamen(c); if(c.nom && d && duSite(c)) add(d, c); } return parJour; }
+  const f=vueCalSomnum(), parK=new Map();
+  for(const c of state.consults){ if(!c.nom || c.analyse!=='PSG') continue; const k=patientKey(c); (parK.get(k)||parK.set(k,[]).get(k)).push(c);
+    if(f!=='consult') add(dateExamen(c), {...c, _ev:'PSG'}); }
+  if(f!=='psg') for(const [k,cs] of parK){ const o=(state.rdv||{})[k]||{}, ref=cs.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+    add(o.annonce, {...ref, _ev:'annonce'}); add(o.suivi4, {...ref, _ev:'suivi4'}); add(o.suiviAn, {...ref, _ev:'suiviAn'});
+    (o.ponctuels||[]).forEach(d=>add(d, {...ref, _ev:'ponctuel'}));
+    (o.actes||[]).forEach(a=>{ const nat=normText(((o.compta||{})['acte:'+a.id]||{}).nature||''), t=a.type||'autre';
+      const ev=t==='suivi'?(/4 ?mois/.test(nat)?'suivi4':/annuel/.test(nat)?'suiviAn':'ponctuel'):['annonce','PSG','consult'].includes(t)?t:'autre';
+      if(ev!=='PSG') add(a.date, {...ref, _ev:ev, _lib:[a.lib||COMPTA_TYPES[t]||'', nat].filter(Boolean).join(' – ')}); }); }
+  return parJour;
+}
+const nbPSGJour = () => { const n={}; for(const c of state.consults){ const d=dateExamen(c); if(c.nom && d && c.analyse==='PSG') n[d]=(n[d]||0)+1; } return n; };
+
 /* ============ Calendrier mensuel des examens ============ */
 // Lundi → dimanche ; chaque jour : patients (NOM Prénom) et IAH ; jours ouvrés incomplets (< 2 polygraphies) signalés comme sur « À faire »
 // Colonne de gauche : mini-calendrier (navigation rapide, n° de semaine) + recherche d'un patient → semaines où il apparaît
@@ -1335,8 +1364,8 @@ function renderCalendrier(){
   const [an0,mo0]=view.calMois.split('-').map(Number);
   const mois=[...Array(nb)].map((_,i)=>{ const x=new Date(an0,mo0-1-i,1,12); return [x.getFullYear(), x.getMonth()+1]; });
   const parJour={};
-  for(const c of state.consults){ const d=dateExamen(c); if(c.nom && d && duSite(c)) (parJour[d]=parJour[d]||[]).push(c); } // PMB ou Somnum selon le bouton de bascule
-  const pmb=siteActif()==='PG'; // jours à vérifier et taux de remplissage : propres à PMB (2 polygraphies par jour)
+  Object.assign(parJour, evenementsCalendrier()); // PMB : examens ; Somnum : PSG et/ou consultations selon le filtre
+  const pmb=siteActif()==='PG', psgJour=pmb?{}:nbPSGJour(); // jours à vérifier : PMB ; remplissage : PMB 2/jour, Somnum 4 PSG lundi → jeudi
   // patient appareillé : prestataire PPC noté sur l'une de ses consultations
   const prestaDe=new Map(), ppcDe=new Map();
   for(const c of state.consults) if(c.traitement==='PPC'){ const k=patientKey(c); if(c.prestataire) prestaDe.set(k, c.prestataire); if(!ppcDe.get(k)) ppcDe.set(k, c.prestataire||''); }
@@ -1360,14 +1389,15 @@ function renderCalendrier(){
     const nPG=l.length, ferie=estFerie(d), abs=!!absences[d];
     const cls=['cal-j', we?'we':'', d===auj?'auj':'', aVerif.has(d)?'averif':'', ferie?'ferie':'', abs?'absent':'', l.some(trouve)?'trouve':''].filter(Boolean).join(' ');
     return `<div class="${cls}" data-d="${d}"><div class="cal-t"><b>${j}</b>${avecMois?`<span class="muted">${x.toLocaleDateString('fr-FR',{month:'short',year:'numeric'})}</span>`:''}${ferie?'<span class="cal-tag">férié</span>':''}${abs?'<span class="cal-tag cal-tag-abs">🏖️ Absence</span>':''}${aVerif.has(d)?`<span class="cal-tag warn" title="Jour de semaine avec ${nPG?'une seule polygraphie':'aucune polygraphie'} notée">${nPG?'1 seul':'aucun'} — à vérifier</span>`:ok[d]&&!we&&nPG<ANALYSES_PAR_JOUR?'<span class="cal-tag" title="Confirmé normal">✔ normal</span>':''}</div>
-        ${l.map(c=>`<button class="cal-p${trouve(c)?' trouve':''}" data-id="${c.id}" title="Ouvrir la fiche du patient${c.statut==='termine'?' — dossier terminé':''}">${prestaDe.has(patientKey(c))?logoPresta(prestaDe.get(patientKey(c))):''}<span class="cal-nom"><b>${esc(c.nom)}</b> ${esc(c.prenom||'')}</span>${c.statut==='termine'?'<span class="cal-fait" title="Terminé">✔</span>':''}<span class="cal-iah ${classeIAH(c.iah)}">${esc(c.iah)||'—'}</span></button>`).join('')}
+        ${l.map(c=>`<button class="cal-p${trouve(c)?' trouve':''}" data-id="${c.id}" title="Ouvrir la fiche du patient${c.statut==='termine'?' — dossier terminé':''}">${c._ev?`<span class="cal-ev ev-${c._ev}" title="${esc(c._lib||LIB_EV[c._ev])}">${esc(LIB_EV[c._ev])}</span>`:''}${prestaDe.has(patientKey(c))?logoPresta(prestaDe.get(patientKey(c))):''}<span class="cal-nom"><b>${esc(c.nom)}</b> ${esc(c.prenom||'')}</span>${c.statut==='termine'?'<span class="cal-fait" title="Terminé">✔</span>':''}<span class="cal-iah ${classeIAH(c.iah)}">${esc(c.iah)||'—'}</span></button>`).join('')}
         <div class="cal-act">${aVerif.has(d)?'<button class="small cal-ajout fort" data-ajout title="Ajouter un patient oublié ce jour-là">➕ Patient</button><button class="small cal-ok" data-ok title="Ne plus signaler ce jour">✔ C’est normal</button>':!we?'<button class="small cal-ajout" data-ajout title="Ajouter un patient ce jour-là">+</button>':''}${we?'':abs?'<button class="small cal-abs on" data-abs title="Ce jour n’est plus une absence">✕ Absence</button>':`<button class="small cal-abs${aVerif.has(d)?' fort':''}" data-abs title="Noter ce jour comme une absence (il ne sera plus signalé à vérifier)">🏖️ Absence</button>`}</div></div>`;
   };
   // Taux de remplissage : examens / (2 par jour de semaine travaillé), hors week-ends, jours fériés et absences ;
   // mois en cours : jusqu'à aujourd'hui seulement
   let capPeriode=0, nCapPeriode=0;
-  const taux=(n,cap,lib)=>{ if(!cap) return ''; const t=Math.round(n/cap*100);
-    return `<span class="cal-taux ${t>=90?'val-ok':t>=70?'val-warn':'val-bad'}" title="${n} examen${n>1?'s':''} pour ${cap} places (${cap/ANALYSES_PAR_JOUR} jour${cap/ANALYSES_PAR_JOUR>1?'s':''} travaillé${cap/ANALYSES_PAR_JOUR>1?'s':''} × ${ANALYSES_PAR_JOUR})${lib||''} — week-ends, jours fériés et absences exclus">remplissage ${t} %</span>`; };
+  const parJ=pmb?ANALYSES_PAR_JOUR:SOMNUM_CAP;
+  const taux=(n,cap,lib)=>{ if(!cap) return ''; const t=Math.round(n/cap*100), nj=cap/parJ;
+    return `<span class="cal-taux ${t>=90?'val-ok':t>=70?'val-warn':'val-bad'}" title="${n} ${pmb?'examen'+(n>1?'s':''):'PSG'} pour ${cap} places (${nj} jour${nj>1?'s':''} × ${parJ}${pmb?'':', du lundi au jeudi'})${lib||''} — ${pmb?'week-ends, ':''}jours fériés et absences exclus">remplissage ${t} %</span>`; };
   const grille=(an,mo)=>{
     const premier=new Date(an,mo-1,1,12), nbJ=new Date(an,mo,0).getDate(), cle=`${an}-${String(mo).padStart(2,'0')}`;
     let total=0, nAv=0, cap=0, nCap=0; const cles=new Set(), cases=[];
@@ -1376,7 +1406,8 @@ function renderCalendrier(){
       const d=`${cle}-${String(j).padStart(2,'0')}`, l=parJour[d]||[];
       total+=l.length; if(aVerif.has(d)) nAv++; l.forEach(c=>{ cles.add(patientKey(c)); clesPeriode.add(patientKey(c)); });
       const js=new Date(d+'T12:00').getDay();
-      if(pmb && js!==0 && js!==6 && !estFerie(d) && !absences[d] && (d<=auj || cle>auj.slice(0,7))){ cap+=ANALYSES_PAR_JOUR; nCap+=l.length; }
+      const capJ=pmb?(js!==0&&js!==6?ANALYSES_PAR_JOUR:0):(SOMNUM_JOURS.includes(js)?SOMNUM_CAP:0);
+      if(capJ && !estFerie(d) && !absences[d] && (d<=auj || cle>auj.slice(0,7))){ cap+=capJ; nCap+=pmb?l.length:(psgJour[d]||0); }
       cases.push(caseJour(d, false));
     }
     // ordre des semaines au choix (bouton ⇅) : par défaut la dernière semaine du mois en haut, la première en bas
@@ -1435,7 +1466,8 @@ function renderCalendrier(){
       <button class="small" id="cal-auj" title="Revenir à aujourd’hui">📍 Aujourd’hui</button>
       <button class="small" id="cal-sens" title="Inverser l’ordre des semaines dans le mois">⇅ ${inverse?'Fin du mois en haut':'Début du mois en haut'}</button>
       <span class="cal-nb" role="group" aria-label="Nombre de mois affichés">Afficher ${NB.map(n=>`<button class="small${n===nb?' on':''}" data-nb="${n}">${n} mois</button>`).join('')}</span>
-      <span class="hint"><span class="iah-fort">IAH &gt; 15</span> · <span class="iah-grave">IAH &gt; 30</span> · <span class="cal-fait">✔</span> terminé ${pmb?' · cadre orange = jour de semaine à vérifier · patients PMB':' · patients Somnum'}</span></div>
+      ${pmb?'':`<span class="cal-filtre" role="group" aria-label="Afficher">${FILTRES_SOMNUM.map(([v,l])=>`<button class="small${v===vueCalSomnum()?' on':''}" data-calf="${v}">${l}</button>`).join('')}</span>`}
+      <span class="hint"><span class="iah-fort">IAH &gt; 15</span> · <span class="iah-grave">IAH &gt; 30</span> · <span class="cal-fait">✔</span> terminé ${pmb?' · cadre orange = jour de semaine à vérifier · patients PMB':' · patients Somnum · remplissage : 4 PSG par jour du lundi au jeudi'}</span></div>
     <div class="cal-layout"><aside class="cal-side">${miniCal()}
       <div class="cal-cherche"><input id="cal-q" type="search" placeholder="🔍 Rechercher un patient…" value="${esc(q)}" autocomplete="off" spellcheck="false"><div class="cal-res">${resultats()}</div></div></aside>
       <div class="cal-main">${corps}</div></div>`;
@@ -1449,6 +1481,7 @@ function renderCalendrier(){
   app.querySelectorAll('[data-nb]').forEach(b=>b.onclick=()=>{ state.reglages={...(state.reglages||{}), calNb:+b.dataset.nb}; save(); view.calVueMois=true; renderCalendrier(); });
   app.querySelectorAll('#cal-auj,[data-auj]').forEach(b=>b.onclick=()=>{ view.calMois=auj.slice(0,7); view.calMini=view.calMois; view.calVueMois=true; view.calCible=auj; renderCalendrier(); });
   bindBasculeSite(app, renderCalendrier);
+  app.querySelectorAll('[data-calf]').forEach(b=>b.onclick=()=>{ try{ localStorage.setItem('suiviSommeil_calSomnum', b.dataset.calf); }catch(e){} renderCalendrier(); });
   app.querySelector('#cal-sens').onclick=()=>{ state.reglages={...(state.reglages||{}), calInverse:!inverse}; save(); renderCalendrier(); };
   app.querySelectorAll('[data-mini]').forEach(b=>b.onclick=()=>{ const [a,m]=view.calMini.split('-').map(Number), x=new Date(a,m-1+ +b.dataset.mini,1,12); view.calMini=isoLocal(x).slice(0,7); renderCalendrier(); });
   app.querySelectorAll('[data-mini-d]').forEach(b=>b.onclick=()=>allerA(b.dataset.miniD, true));
@@ -1474,7 +1507,7 @@ function renderCalendrier(){
       const nom=f.nom.value.trim().toUpperCase(), prenom=capName(f.prenom.value||''), iah=f.iah.value.trim().replace('.',',');
       if(!nom){ f.nom.focus(); return; }
       if(state.consults.some(c=>c.date===d && samePatient({nom,prenom},c))){ toast('Ce patient est déjà noté ce jour-là'); return; }
-      state.consults.push(regleStatut({id:uid(), date:d, nom, prenom, iah, analyse:'PG', info:'', statut:'rien', traitement:'', prestataire:'', commentaire:''}));
+      state.consults.push(regleStatut({id:uid(), date:d, nom, prenom, iah, analyse:siteActif(), info:'', statut:'rien', traitement:'', prestataire:'', commentaire:''}));
       save(); toast(`${nom} ${prenom} ajouté(e) le ${fmtDate(d)} ✔`); render(); };
   });
 }
@@ -2225,7 +2258,8 @@ function blocDossierPPC(c, k, o){
       ${exams.length>1?`<div class="dp-l dp-pl"><span>Autres examens</span><b>${exams.slice(1).map(x=>`${fmtDate(dateExamen(x))} (IAH ${esc(x.iah||'?')})`).join(' · ')}</b></div>`:''}</div>
     <div class="dp-c"><h4>🫁 Appareillage</h4>
       ${ligne('Prestataire', presta?`${logoPresta(presta)} ${esc(presta)}`:'<span class="muted">non renseigné</span>')}
-      ${ligne('Appareil', esc(o.appareil||''))}
+      ${ligne('Traitement / appareil', esc(o.appareil||''))}
+      ${ligne('ALD', o.ald?'oui':'')}
       ${ligne('Installation', estDate(o.installation)?fmtDate(o.installation):'')}
       ${ligne('IMC', o.imc?esc(o.imc)+' kg/m²':'')}
       ${ligne('IAH initial (prestataire)', o.iahInitPresta?esc(o.iahInitPresta)+' /h':'')}
@@ -3393,7 +3427,10 @@ function renderComptaOnglet(){
       <input type="search" id="q-compta" placeholder="Rechercher un patient…" value="${esc(viewCompta.q)}" style="min-width:170px">
       ${site==='PG'?`<label class="hint" title="Tarif de base d’une PV, proposé et compté automatiquement pour chaque patient PMB">Tarif PV <input data-tarif-pv class="num" value="${esc(String(tarif('PG')).replace('.',','))}" style="width:58px"> €</label>`:'<span class="hint" title="À Somnum, seules les valeurs notées sont comptées">✍️ saisie manuelle</span>'}
       <div class="spacer"></div>${nMasques?`<label class="hint"><input type="checkbox" id="cp-masques" ${viewCompta.voirMasques?'checked':''}> lignes supprimées (${nMasques})</label>`:''}
-      <button class="small primary" id="cp-ajout" title="Ajouter une ligne : patient existant ou nouveau patient">➕ Ajouter une ligne</button><button class="small" id="cp-csv" title="Télécharger ce tableau (Excel / CSV)">⬇️ Export</button></div>
+      <button class="small primary" id="cp-ajout" title="Ajouter une ligne : patient existant ou nouveau patient">➕ Ajouter une ligne</button>
+      <button class="small" id="cp-import" title="Importer un fichier Excel (.xlsx) ou CSV de comptabilité : les colonnes sont reconnues d’après leur titre">📥 Importer Excel</button>
+      ${((state.reglages||{}).modelesCompta||{})[site]?`<button class="small" id="cp-modele" title="Exporter ce tableau sur le modèle du fichier importé (« ${esc(state.reglages.modelesCompta[site].fichier)} »)">📊 Export au modèle</button>`:''}
+      <button class="small" id="cp-csv" title="Télécharger ce tableau (Excel / CSV)">⬇️ Export</button></div>
     <div class="cp-totaux"><div><b>${actifs.length}</b><span>acte${actifs.length>1?'s':''}</span></div><div><b>${fmtEuro(totF)}</b><span>facturé</span></div><div><b>${fmtEuro(totR)}</b><span>réglé par les patients</span></div>
       <div><b class="${nonF?'val-warn':'val-ok'}">${nonF}</b><span>${site==='PSG'?'à compléter (facturation non notée)':'sans facturation'}</span></div>${Object.keys(parMode).length?`<div><b style="font-size:13px">${Object.entries(parMode).map(([m,n])=>`${esc(m)} ${n}`).join(' · ')}</b><span>modes de règlement</span></div>`:''}</div>
     <datalist id="dl-fact">${FACT_PRESETS.map(v=>`<option value="${v}">${codeDe(v)}</option>`).join('')}</datalist><datalist id="dl-regl">${REGL_PRESETS.map(v=>`<option value="${v}">`).join('')}</datalist>
@@ -3446,10 +3483,137 @@ function renderComptaOnglet(){
       majActe(src.k, src.id, {rang:(r1+r2)/2}); renderComptaOnglet(); };
   });
   app.querySelector('#cp-ajout').onclick=()=>ajouterActe(site);
+  app.querySelector('#cp-import').onclick=()=>fenetreImportCompta(site);
+  const cmod=app.querySelector('#cp-modele'); if(cmod) cmod.onclick=()=>exporterModeleCompta(site, actifs.slice().sort((a,b)=>a.date.localeCompare(b.date)));
   app.querySelector('#cp-csv').onclick=()=>{ const lig=[['Date','Nom','Prénom','Passage','Examen / acte','Nature','Code','Facturation','Règlement patient','Mode','Prestataire','IAH','Commentaire'],
       ...actifs.map(a=>[fmtDate(a.date), a.e.nom, a.e.prenom, a.visite||1, (COMPTA_TYPES[a.type]||a.type)+(a.sous?' '+a.sous:''), a.e.nature, a.e.code, a.e.fact, a.e.regl, (a.e.fact||a.e.regl)?a.e.mode:'', a.e.presta, a.e.iah, a.d.com||''])];
     download(`comptabilite_${LIB_ANALYSE[site]}_${mois}.csv`, '﻿'+lig.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n'), 'text/csv'); };
 }
+/* ---- Comptabilité : import d'un fichier Excel (ou CSV) et export sur le même modèle ----
+   Les colonnes sont reconnues d'après leur titre (modifiable avant l'import) ; chaque ligne remplit la comptabilité du lieu choisi :
+   examen relié à la consultation du patient (créée au besoin), annonce / suivis reliés au dossier, autres actes ajoutés.
+   Un nouvel import du même fichier complète et met à jour les lignes déjà présentes, sans doublon.
+   Le modèle (ordre et titres des colonnes) est mémorisé pour l'export « au même modèle ». */
+const CHAMPS_COMPTA=[['','— ne pas reprendre —'],['nom','Nom'],['prenom','Prénom'],['patient','Patient (nom + prénom)'],['date','Date'],['type','Examen / acte'],['nature','Nature'],
+  ['code','Code / cotation'],['fact','Facturation'],['regl','Règlement patient'],['mode','Mode de règlement'],['presta','Prestataire'],['iah','IAH'],['com','Commentaire'],['ddn','Date de naissance'],['nir','N° de sécurité sociale']];
+const DEVINE_COMPTA=[['patient',h=>/\bnom\b/.test(h)&&/prenom/.test(h)],['prenom',h=>/prenom/.test(h)],['nom',h=>/^nom\b|nom de famille|nom du patient|^patient$|nom patient/.test(h)],
+  ['ddn',h=>/naissance|\bddn\b/.test(h)],['nir',h=>/secu|\bnir\b|n° ?ss|immatric/.test(h)],
+  ['mode',h=>/^mode|moyen de (paie|regl)|type de (paie|regl)|paiement par/.test(h)],['regl',h=>/regl|paye|encaiss|part patient|ticket|reste a charge|du patient/.test(h)],
+  ['patient',h=>/patient|beneficiaire|assure|identite/.test(h)],['date',h=>/date|\bjour\b/.test(h)],['code',h=>/code|cotation|ccam|ngap|cote/.test(h)],
+  ['type',h=>/examen|\bacte\b|type|prestation|motif/.test(h)],['nature',h=>/nature|categorie/.test(h)],
+  ['regl',h=>/regl|paye|encaiss|part patient|ticket|reste a charge|du patient/.test(h)],['fact',h=>/factur|honorair|montant|tarif|total|prix|\bdu\b/.test(h)],
+  ['presta',h=>/prestataire/.test(h)],['iah',h=>/\biah\b/.test(h)],['com',h=>/comment|remarque|observ|\bnote/.test(h)]];
+const deviner = titre => { const h=normText(String(titre||'')).replace(/\s+/g,' ').trim(); if(!h) return ''; const x=DEVINE_COMPTA.find(([,f])=>f(h)); return x?x[0]:''; };
+const valeurCellule = v => { if(v==null) return ''; if(v instanceof Date) return isoLocal(new Date(v.getTime()+v.getTimezoneOffset()*60000));
+  if(typeof v==='object'){ if(v.richText) return v.richText.map(x=>x.text).join(''); if('result' in v) return valeurCellule(v.result); if(v.text) return String(v.text); return ''; }
+  if(typeof v==='number') return String(v).replace('.',','); return String(v).trim(); };
+function lireCSV(t){ const sep=(t.split('\n')[0].match(/;/g)||[]).length>=(t.split('\n')[0].match(/,/g)||[]).length?';':',', L=[]; let l=[], c='', q=false;
+  for(let i=0;i<t.length;i++){ const ch=t[i];
+    if(q){ if(ch==='"'&&t[i+1]==='"'){ c+='"'; i++; } else if(ch==='"') q=false; else c+=ch; }
+    else if(ch==='"') q=true; else if(ch===sep){ l.push(c.trim()); c=''; } else if(ch==='\n'){ l.push(c.trim()); L.push(l); l=[]; c=''; } else if(ch!=='\r') c+=ch; }
+  if(c||l.length){ l.push(c.trim()); L.push(l); } return L; }
+async function lireTableur(f){
+  if(/\.csv$|\.txt$/i.test(f.name)) return {feuille:'', lignes:lireCSV(octetsVersTexte(new Uint8Array(await f.arrayBuffer())))};
+  if(!window.ExcelJS) await loadScript(EXCELJS_URL);
+  const wb=new ExcelJS.Workbook(); await wb.xlsx.load(await f.arrayBuffer());
+  const ws=wb.worksheets.slice().sort((a,b)=>b.actualRowCount-a.actualRowCount)[0]; if(!ws) return {feuille:'', lignes:[]};
+  const L=[]; ws.eachRow({includeEmpty:false}, row=>{ const v=[]; row.eachCell({includeEmpty:true},(cell,i)=>{ v[i-1]=valeurCellule(cell.value); }); L.push([...v].map(x=>x||'')); });
+  return {feuille:ws.name, lignes:L};
+}
+// date écrite dans une case : 2026-11-03, 03/11/2026, 03/11/26 (naissance : 01/01/60 → 1960)
+const dateCase = (v, passe) => { v=String(v||'').trim(); if(estDate(v.slice(0,10))) return v.slice(0,10); const d=toISO(v); if(!d) return '';
+  return passe && d>today() ? (+d.slice(0,4)-100)+d.slice(4) : d; };
+// type d'acte d'après le texte de la ligne (et le code)
+function typeActeTexte(txt, code, site){
+  const t=normText(txt||''), c=normText(code||'').replace(/\s/g,'');
+  if(/psg|polysom/.test(t)||/^amqp01/.test(c)) return 'PSG';
+  if(/\bpv\b|polygraph/.test(t)||/^glqp/.test(c)) return 'PG';
+  if(/annonce|resultat/.test(t)||c==='apc') return 'annonce';
+  if(/suivi|controle|renouvel|annuel|4 ?mois/.test(t)) return 'suivi';
+  if(/consult|depress/.test(t)||c==='g'||c==='alqp003') return 'consult';
+  return t?'autre':(site==='PSG'?'PSG':'PG');
+}
+function importerLignesCompta(lignes, roles, site){
+  let nCree=0, nMaj=0, nPat=0, nIgn=0;
+  const col=(l,r)=>{ const i=roles.indexOf(r); return i>=0?String(l[i]||'').trim():''; };
+  for(const l of lignes){
+    let nom=col(l,'nom'), prenom=col(l,'prenom'); if(!nom && col(l,'patient')){ const sp=splitNomComplet(col(l,'patient')); nom=sp.nom; prenom=sp.prenom||''; }
+    const date=dateCase(col(l,'date'));
+    if(!nom || !date || estNonPatient(nom,prenom)){ nIgn++; continue; }
+    nom=nom.toUpperCase(); prenom=capName(prenom);
+    const type=typeActeTexte([col(l,'type'), col(l,'nature')].join(' '), col(l,'code'), site), examen=type==='PSG'||type==='PG';
+    const ddn=dateCase(col(l,'ddn'), true);
+    let c=state.consults.filter(x=>samePatient({nom,prenom},x)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+    if(!c){ c=regleStatut({id:uid(), date:examen?date:'', nom, prenom, iah:col(l,'iah'), analyse:type==='PSG'?'PSG':type==='PG'?'PG':site, info:'', statut:'rien', traitement:'', prestataire:'', commentaire:''}); state.consults.push(c); nPat++; }
+    const k=patientKey(c), o=rdvInfo(k);
+    if(ddn && !o.ddn) o.ddn=ddn; const nir=col(l,'nir').replace(/\D/g,''); if(nir.length>=13 && !o.nir) o.nir=nir;
+    let id='';
+    if(examen){ let e=state.consults.find(x=>samePatient(c,x) && (dateExamen(x)===date || x.date===date));
+      if(!e && !c.date){ c.date=date; e=c; }
+      if(!e){ e=regleStatut({...c, id:uid(), date, iah:col(l,'iah')||'', analyse:type==='PSG'?'PSG':'PG'}); state.consults.push(e); }
+      if(!e.analyse) e.analyse=type==='PSG'?'PSG':'PG'; if(!e.iah && col(l,'iah')) e.iah=col(l,'iah'); id='ex:'+e.id; }
+    else if(type==='annonce' && (!o.annonce || o.annonce===date)){ o.annonce=date; id='annonce'; }
+    else if(type==='suivi' && o.suivi4===date) id='suivi4';
+    else if(type==='suivi' && o.suiviAn===date) id='suiviAn';
+    else if(type==='suivi' && (o.ponctuels||[]).includes(date)) id='ponct:'+date;
+    else { let a=(o.actes||[]).find(x=>x.date===date && (x.type||'autre')===type); if(!a){ a={id:uid(), date, type, lib:''}; o.actes=[...(o.actes||[]), a]; } id='acte:'+a.id; }
+    const vals={}; if(!col(l,'nature')){ const t=normText([col(l,'type'), col(l,'com')].join(' ')), c=normText(col(l,'code')).replace(/\s/g,'');
+      const nat=type==='suivi'?(/4 ?mois/.test(t)?'4 mois':/annuel|1 ?an/.test(t)?'Annuel':/ponctu/.test(t)?'Ponctuel':''):type==='consult'&&(/depress/.test(t)||c==='alqp003')?'Dépression':type==='annonce'&&/renouvel/.test(t)?'Renouvellement':'';
+      if(nat) vals.nature=nat; }
+    [['nature','nature'],['code','code'],['fact','fact'],['regl','regl'],['mode','mode'],['com','com'],['presta','presta']].forEach(([r,ch])=>{ let v=col(l,r);
+      if(r==='fact'||r==='regl') v=nombreCase(v);
+      if(r==='mode'){ const n=normText(v); v=/\bcb\b|carte/.test(n)?'CB':/cmu|css|c2s/.test(n)?'CMU':/\bald\b/.test(n)?'ALD':/espece/.test(n)?'Espèces':/cheque/.test(n)?'Chèque':/\bexo/.test(n)?'Exo':v; }
+      if(r==='presta'){ const pr=PRESTATAIRES.find(x=>normText(x)===normText(v)); v=pr||''; }
+      if(v) vals[ch]=v; });
+    o.compta=o.compta||{}; const avant=JSON.stringify(o.compta[id]||{}); o.compta[id]={...(o.compta[id]||{}), ...vals};
+    if(JSON.stringify(o.compta[id])!==avant) avant==='{}'?nCree++:nMaj++;
+  }
+  save(); return {nCree, nMaj, nPat, nIgn};
+}
+function fenetreImportCompta(site){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.xlsx,.csv,.txt';
+  inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return; let t;
+    try{ t=await lireTableur(f); }catch(e){ console.error(e); toast('Fichier illisible (Excel .xlsx ou CSV attendu ; une connexion est nécessaire la première fois)'); return; }
+    // ligne des titres : la première (sur les 15 premières) où au moins 2 colonnes sont reconnues
+    let iT=t.lignes.slice(0,15).findIndex(l=>l.filter(h=>deviner(h)).length>=2); if(iT<0) iT=0;
+    const titres=t.lignes[iT]||[], data=t.lignes.slice(iT+1).filter(l=>l.some(x=>String(x).trim())), roles=titres.map(deviner);
+    const fond=document.createElement('div'); fond.className='cr-modal';
+    fond.innerHTML=`<div class="cr-boite" style="width:min(1100px,100%)"><div class="toolbar" style="margin:0 0 8px"><b>📥 Importer la comptabilité ${LIB_ANALYSE[site]} — ${esc(f.name)}</b><div class="spacer"></div><button class="small" data-x>✕</button></div>
+      <p class="hint" style="margin-top:0">${data.length} ligne${data.length>1?'s':''}${t.feuille?` (feuille « ${esc(t.feuille)} »)`:''}. Vérifiez à quoi correspond chaque colonne (reconnue d’après son titre), puis importez. Un nouvel import du même fichier met à jour sans créer de doublon.</p>
+      <div class="tablewrap" style="max-height:55vh;overflow:auto"><table class="ts-t"><thead><tr>${titres.map((h,i)=>`<th><div>${esc(h||'(sans titre)')}</div><select data-col="${i}">${CHAMPS_COMPTA.map(([v,l])=>`<option value="${v}"${v===roles[i]?' selected':''}>${l}</option>`).join('')}</select></th>`).join('')}</tr></thead>
+        <tbody>${data.slice(0,8).map(l=>`<tr>${titres.map((_,i)=>`<td>${esc(l[i]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      ${data.length>8?`<p class="hint">… et ${data.length-8} autres lignes.</p>`:''}
+      <div class="toolbar" style="margin:10px 0 0"><div class="spacer"></div><button class="primary" data-ok>📥 Importer ${data.length} ligne${data.length>1?'s':''}</button></div></div>`;
+    document.body.appendChild(fond);
+    fond.querySelector('[data-x]').onclick=()=>fond.remove();
+    fond.querySelectorAll('[data-col]').forEach(s=>s.onchange=()=>{ roles[+s.dataset.col]=s.value; });
+    fond.querySelector('[data-ok]').onclick=()=>{
+      if(!roles.includes('date') || !(roles.includes('nom')||roles.includes('patient'))){ toast('Indiquez au moins la colonne Date et la colonne Nom (ou Patient)'); return; }
+      const r=importerLignesCompta(data, roles, site);
+      // modèle mémorisé pour l'export au même format
+      const mod={...((state.reglages||{}).modelesCompta||{})}; mod[site]={fichier:f.name, feuille:t.feuille, colonnes:titres.map((h,i)=>({titre:h, champ:roles[i]})), le:today()};
+      state.reglages={...(state.reglages||{}), modelesCompta:mod}; save();
+      fond.remove(); viewCompta.mois='tout'; renderComptaOnglet();
+      toast(!r.nCree&&!r.nMaj&&!r.nPat?'📥 Déjà à jour : rien de nouveau dans ce fichier':`📥 ${r.nCree} ligne(s) remplie(s), ${r.nMaj} mise(s) à jour, ${r.nPat} patient(s) créé(s)${r.nIgn?`, ${r.nIgn} ligne(s) sans nom ou sans date ignorée(s)`:''}`);
+    };
+  };
+  inp.click();
+}
+async function exporterModeleCompta(site, liste){
+  const mod=((state.reglages||{}).modelesCompta||{})[site]; if(!mod){ toast('Importez d’abord un fichier : son modèle sera repris pour l’export'); return; }
+  try{ if(!window.ExcelJS) await loadScript(EXCELJS_URL); }catch(e){ toast('Excel indisponible (connexion ?)'); return; }
+  const wb=new ExcelJS.Workbook(), ws=wb.addWorksheet(mod.feuille||'Comptabilité');
+  const r=a=>(state.rdv||{})[a.k]||{}, val=(a,ch)=>({nom:a.e.nom, prenom:a.e.prenom, patient:`${a.e.nom} ${a.e.prenom}`.trim(), date:new Date(a.date+'T12:00'), type:[COMPTA_TYPES[a.type]||a.type, a.e.nature].filter(Boolean).join(' – '),
+    nature:a.e.nature, code:a.e.code, fact:num(a.e.fact), regl:num(a.e.regl), mode:(a.e.fact||a.e.regl)?a.e.mode:'', presta:a.e.presta, iah:num(a.e.iah)??a.e.iah,
+    com:a.d.com||'', ddn:estDate(r(a).ddn)?new Date(r(a).ddn+'T12:00'):'', nir:r(a).nir||''})[ch];
+  ws.addRow(mod.colonnes.map(c=>c.titre)); ws.getRow(1).font={bold:true};
+  liste.forEach(a=>ws.addRow(mod.colonnes.map(c=>c.champ?(val(a,c.champ)??''):'')));
+  mod.colonnes.forEach((c,i)=>{ const colX=ws.getColumn(i+1); colX.width=Math.max(10, String(c.titre||'').length+4);
+    if(c.champ==='date'||c.champ==='ddn') colX.numFmt='dd/mm/yyyy'; if(c.champ==='fact'||c.champ==='regl') colX.numFmt='#,##0.00 €'; });
+  download(`Comptabilité ${LIB_ANALYSE[site]} ${today()}.xlsx`, await wb.xlsx.writeBuffer(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  toast('📊 Export au modèle enregistré dans vos téléchargements');
+}
+
 // Ajouter une ligne : patient existant (acte ajouté à son dossier) ou nouveau patient (créé aussi dans l'onglet Patients)
 function ajouterActe(site){
   const tous=[...new Map(state.consults.filter(c=>c.nom&&!estNonPatient(c.nom,c.prenom)).map(c=>[patientKey(c),c])).values()].sort((a,b)=>(deSite(b,site)-deSite(a,site))||norm(a.nom+a.prenom).localeCompare(norm(b.nom+b.prenom)));
@@ -7243,6 +7407,81 @@ async function verifierMails(parUtilisateur=false, relireJours=0){
   if(props.length) fenetreMailsPresta(); else { if(parUtilisateur) toast('📨 Aucun nouveau mail de prestataire'); render(); }
 }
 // Un mail → propositions : patients (message à ajouter, prestataire à attribuer) et pièces jointes à intégrer
+/* ---- Documents Word (.docx) joints aux mails : lecture des tableaux (ex. tableau des patients envoyé par ASD) ---- */
+// Un .docx est une archive zip ; on lit word/document.xml dans le navigateur (DecompressionStream), sans rien envoyer ailleurs.
+async function lireZip(buf){
+  const dv=new DataView(buf), u8=new Uint8Array(buf); let e=-1;
+  for(let i=u8.length-22;i>=Math.max(0,u8.length-66000);i--) if(dv.getUint32(i,true)===0x06054b50){ e=i; break; }
+  if(e<0) throw new Error('archive illisible');
+  const n=dv.getUint16(e+10,true), fichiers={}; let q=dv.getUint32(e+16,true);
+  for(let i=0;i<n;i++){ const meth=dv.getUint16(q+10,true), csz=dv.getUint32(q+20,true), nl=dv.getUint16(q+28,true), el=dv.getUint16(q+30,true), cl=dv.getUint16(q+32,true), lho=dv.getUint32(q+42,true);
+    fichiers[new TextDecoder().decode(u8.subarray(q+46,q+46+nl))]={meth,csz,lho}; q+=46+nl+el+cl; }
+  return async nom=>{ const f=fichiers[nom]; if(!f) return null; const d=f.lho+30+dv.getUint16(f.lho+26,true)+dv.getUint16(f.lho+28,true), data=u8.subarray(d,d+f.csz);
+    if(f.meth===0) return data;
+    return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); };
+}
+async function lireDocx(file){
+  const lire=await lireZip(await file.arrayBuffer()), x=await lire('word/document.xml'); if(!x) throw new Error('document Word illisible');
+  const doc=new DOMParser().parseFromString(new TextDecoder().decode(x),'application/xml'), W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const enfants=(el,nom)=>[...el.children].filter(c=>c.localName===nom);
+  const texte=el=>[...el.getElementsByTagNameNS(W,'p')].map(p=>[...p.getElementsByTagNameNS(W,'t')].map(t=>t.textContent).join('')).join(' ').replace(/\s+/g,' ').trim();
+  const tables=[...doc.getElementsByTagNameNS(W,'tbl')].filter(t=>!t.parentElement.closest('tbl'))
+    .map(t=>enfants(t,'tr').map(tr=>enfants(tr,'tc').map(texte))).filter(t=>t.length);
+  const body=doc.getElementsByTagNameNS(W,'body')[0];
+  const paras=body?enfants(body,'p').map(texte).filter(Boolean).join('\n'):'';
+  return {tables, texte:paras};
+}
+// Lignes d'un tableau → une proposition par patient : patient reconnu, texte de la ligne, valeurs (installation, appareil, observance…)
+const COLS_TABLEAU=[['nom',/^nom\b|patient|beneficiaire|assure/],['prenom',/prenom/],['ddn',/naissance|\bddn\b|ne\(e\) le|ne le/],['nir',/secu|\bnir\b|n° ?ss|immatric/],
+  ['installation',/install|mise en place|\bmep\b|appareill|debut/],['appareil',/appareil(?!lage)|machine|materiel|modele|device|traitement/],['obs',/observ|utilisation|heures?\/nuit|^obs/],
+  ['ald',/^a\s*l\s*d$|\bald\b/],['p95',/^p\.?\s*9\s*5|\bp95\b|pression/],['com',/comment|remarque|observation/],
+  ['iahIni',/(iah|ahi).{0,6}(init|diag|avant)/],['iahRes',/\bi\s*a\s*h\b|\bahi\b/],['fuites',/fuite/],['finPrescr',/fin.*prescr|echeance|renouvel/],['date',/^date\b/]];
+// nombre écrit dans une case (« 11.9 », « 5.7 l », « 6l », « 0,46 ») : chiffres seulement, une décimale éventuelle
+const nombreCase = x => { const m=String(x||'').replace(/\s+/g,'').match(/\d+(?:[.,]\d+)?/); return m?m[0].replace('.',','):''; };
+function lignesTableauMail(tables){
+  const out=[];
+  for(const t of tables){
+    const H=(t[0]||[]).map(h=>normText(h).replace(/\s+/g,' ').trim()), role=H.map(h=>(COLS_TABLEAU.find(([,re])=>re.test(h))||[''])[0]);
+    const aEntete=role.some(Boolean), lignes=aEntete?t.slice(1):t;
+    for(const l of lignes){
+      if(!l.some(c=>/[A-Za-zÀ-ÿ]{2}/.test(c))) continue;
+      const v={}, champ=r=>{ const i=role.indexOf(r); return i>=0?(l[i]||'').trim():''; };
+      const dIso=x=>{ const m=(x||'').match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/); return m?toISO(m[0]):''; };
+      let nom=champ('nom'), prenom=champ('prenom');
+      if(nom && !prenom){ const sp=splitNomComplet(nom.replace(/^(m\.|mme|mlle|monsieur|madame)\s+/i,'')); nom=sp.nom||nom; prenom=sp.prenom||''; }
+      if(estNonPatient(nom, prenom)) continue;
+      v.ddn=dIso(champ('ddn')); v.nir=champ('nir').replace(/\D/g,''); if(v.nir.length<13) v.nir='';
+      v.installation=dIso(champ('installation')); v.finPrescr=dIso(champ('finPrescr')); v.date=dIso(champ('date'));
+      const ap=champ('appareil'); if(ap && !dIso(ap) && /[A-Za-z]/.test(ap)) v.appareil=ap;
+      const ob=champ('obs'); if(ob){ const h=parseObs(ob.replace(',','.')); if(h!=null && h<24) v.obs=fmtObs(h); }
+      v.iahRes=nombreCase(champ('iahRes')); v.iahIni=nombreCase(champ('iahIni')); v.fuites=nombreCase(champ('fuites')); v.p95=nombreCase(champ('p95'));
+      if(/^\s*(x|oui|o|1|✓|✔)\s*$/i.test(champ('ald'))) v.ald='oui';
+      Object.keys(v).forEach(k=>{ if(!v[k]) delete v[k]; });
+      // patient : nom + prénom (et date de naissance), sinon n'importe quel patient connu cité dans la ligne
+      const lu=[nom,prenom].filter(Boolean).join(' ');
+      let key=''; if(lu){ const pi=patientInstallation({nomComplet:lu, ddn:v.ddn||''}); if(pi) key=pi.key; }
+      if(!key){ const pd=patientsDansTexte(l.join(' ')); if(pd.length===1) key=patientKey(pd[0]); }
+      // texte proposé : la colonne Commentaire s'il y en a une (les autres colonnes sont reprises en valeurs), sinon toute la ligne
+      const msg=role.includes('com') ? champ('com') : l.map((c,i)=>c && !['nom','prenom','ddn','nir'].includes(role[i]) ? (aEntete&&t[0][i]?`${t[0][i].trim()} : ${c}`:c) : '').filter(Boolean).join(' · ');
+      out.push({key, lu:lu||l.find(c=>/[A-Za-zÀ-ÿ]{2}/.test(c))||'', ddn:v.ddn||'', msg, valeurs:v, docx:true});
+    }
+  }
+  return out;
+}
+const LIB_VAL={iahIni:'IAH initial', installation:'mise en place', appareil:'traitement / appareil', ald:'ALD', p95:'P95', obs:'observance', iahRes:'IAH résiduel', fuites:'fuites', finPrescr:'fin de prescription', ddn:'date de naissance', nir:'n° SS', date:'date'};
+function texteValeurs(v){ return Object.entries(v||{}).map(([k,x])=>`${LIB_VAL[k]||k} ${/^\d{4}-\d{2}-\d{2}$/.test(x)?fmtDate(x):x}`).join(' · '); }
+// Valeurs d'une ligne de tableau → dossier du patient (sans écraser la date de naissance / le n° SS déjà notés)
+function appliquerValeursMail(key, v, m){
+  const o=rdvInfo(key), c=state.consults.filter(x=>patientKey(x)===key).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+  if(v.installation) o.installation=v.installation; if(v.appareil) o.appareil=v.appareil.replace(/\s+/g,' ').trim(); if(v.iahIni) o.iahInitPresta=v.iahIni; if(v.ald) o.ald=true;
+  if(v.ddn && !o.ddn) o.ddn=v.ddn; if(v.nir && !o.nir) o.nir=v.nir;
+  if(v.finPrescr && (!estDate(o.finPrescr) || v.finPrescr>o.finPrescr)) o.finPrescr=v.finPrescr;
+  if(c && m.presta && (v.installation||v.appareil||v.obs) && !c.traitement){ c.traitement='PPC'; c.prestataire=c.prestataire||m.presta; regleStatut(c); }
+  if(v.obs||v.iahRes||v.fuites||v.p95){ const d=v.date||dateMail(m), list=(state.ppc[key]||[]).filter(x=>!(x.date===d && x.source && x.source.methode==='mail'));
+    list.push({id:uid(), date:d, iahRes:v.iahRes||'', obs:v.obs||'', obsPct:'', p95:v.p95||'', pPct:95, fuites:v.fuites||'', fuitesP95:'', fPct:95, commentaire:`Tableau envoyé par ${m.presta||'le prestataire'}`, source:{methode:'mail', presta:m.presta||''}});
+    state.ppc[key]=list; }
+}
+
 async function analyserMail(fichier, m, presta){
   const texte=texteUtileMail(m.corps), items=[];
   // forme « Madame PRÉNOM NOM jj.mm.aaaa : message » (retours de début d'installation) : un patient par paragraphe
@@ -7254,6 +7493,16 @@ async function analyserMail(fichier, m, presta){
   const pjs=[]; let nJpg=0;
   for(const f of m.pj){
     if(/\.jpe?g$/i.test(f.name||'') || /image\/jpe?g/i.test(f.type||'')){ nJpg++; continue; } // .jpg (logos, signatures…) : jamais repris
+    if(/^image\d{2,4}\.(png|gif|bmp|jpe?g)$/i.test(f.name||'')){ nJpg++; continue; }            // « image001.png » : image de signature sans nom précis
+    // document Word : son (ses) tableau(x) sont lus, une proposition par ligne (patient + valeurs)
+    if(/\.docx$/i.test(f.name||'')){
+      try{ const d=await lireDocx(f), L=lignesTableauMail(d.tables);
+        L.forEach(x=>items.push(x));
+        if(!L.length && d.texte){ const pd=patientsDansTexte(d.texte); pd.forEach(c=>items.push({key:patientKey(c), lu:'', msg:infoUtile(d.texte).slice(0,2000)})); }
+        pjs.push({f, desc:`📄 Document Word lu : ${L.length?L.length+' ligne'+(L.length>1?'s':'')+' de tableau (propositions ci-dessus)':d.texte?'texte lu':'aucun tableau'} — cochez pour le ranger aussi dans les documents du patient`, type:'autre', key:(L[0]||{}).key||'', ok:true, coche:false});
+      }catch(e){ console.error(e); pjs.push({f, desc:'Document Word illisible : rangé tel quel si vous le cochez', type:'autre', key:(items[0]||{}).key||'', ok:true, coche:false}); }
+      continue;
+    }
     if(!(isPdf(f)||isImage(f))){ pjs.push({f, desc:`${((f.name||'').split('.').pop()||'fichier').toUpperCase()} : pas de lecture automatique — rangé tel quel dans les documents du patient si vous le cochez`, type:'autre', key:(items[0]||{}).key||'', ok:true, coche:false}); continue; }
     let t=''; try{ t=await fileToText(f); }catch(e){ console.error(e); }
     const type=estDAP(t)?'dap':classify(t), r=parseObservance(t);
@@ -7314,9 +7563,10 @@ function fenetreMailsPresta(){
           ${m.presta?`<label class="hint ml-presta"><input type="checkbox" class="ml-cb-presta" ${it.key&&!pr?'checked':''}> ${pr?`prestataire déjà noté : ${esc(pr)}`:`attribuer ${esc(m.presta)}`}</label>`:''}</div>
         <div class="ml-d">${!it.msg&&m.complet?'<div class="ml-alerte">⚠️ Aucun texte retenu automatiquement : vérifiez le mail complet ci-dessous.</div>':''}<textarea class="ml-msg" rows="${Math.min(10,Math.max(3,Math.ceil((it.msg||'').length/90)))}">${esc(it.msg)}</textarea>
           ${m.complet?`<details class="ml-complet"${!it.msg?' open':''}><summary class="hint">📄 Mail complet (${m.complet.length} caractères)</summary><pre>${esc(m.complet)}</pre><button class="small" data-complet title="Remplacer le texte retenu par le mail complet (vous pourrez ensuite le raccourcir)">⤴ Utiliser le texte complet</button></details>`:''}
-          <label class="hint">Ajouter ce texte dans <select class="ml-dest"><option value="install">Début d'installation</option><option value="com">Commentaire</option><option value=""${acc?' selected':''}>— ne pas l'ajouter —</option></select></label>
-          <label class="hint ml-rdv-l${sug?' ml-sug':''}">${acc?'💡 réponse du prestataire (demande prise en compte) · ':''}Date du mail (${fmtDate(dateMail(m))}) = <select class="ml-rdv" data-acc="${acc?1:''}">${RDV_MAIL.map(([v,lib])=>`<option value="${v}"${v===sug?' selected':''}>${lib}</option>`).join('')}</select></label></div></div>`; }).join('')}
-      ${m.nJpg?`<div class="hint">🖼️ ${m.nJpg} image${m.nJpg>1?'s':''} .jpg ignorée${m.nJpg>1?'s':''} (logos, signatures…)</div>`:''}
+          <label class="hint">Ajouter ce texte dans <select class="ml-dest"><option value="install">Début d'installation</option><option value="com"${it.docx?' selected':''}>Commentaire</option><option value=""${acc?' selected':''}>— ne pas l'ajouter —</option></select></label>
+          <label class="hint ml-rdv-l${sug?' ml-sug':''}">${acc?'💡 réponse du prestataire (demande prise en compte) · ':''}Date du mail (${fmtDate(dateMail(m))}) = <select class="ml-rdv" data-acc="${acc?1:''}">${RDV_MAIL.map(([v,lib])=>`<option value="${v}"${v===sug?' selected':''}>${lib}</option>`).join('')}</select></label>
+          ${it.valeurs&&Object.keys(it.valeurs).length?`<label class="hint ml-vals-l"><input type="checkbox" class="ml-vals" checked> 📋 Reprendre dans le dossier : <b>${esc(texteValeurs(it.valeurs))}</b></label>`:''}${it.docx?'<div class="hint">📄 ligne du tableau Word</div>':''}</div></div>`; }).join('')}
+      ${m.nJpg?`<div class="hint">🖼️ ${m.nJpg} image${m.nJpg>1?'s':''} ignorée${m.nJpg>1?'s':''} (.jpg, « image001 »… : logos et signatures)</div>`:''}
       ${m.pjs.length?`<div class="ml-pjs">${m.pjs.map((p,k)=>`<div class="ml-pj" data-k="${k}">${p.ok&&isImage(p.f)?`<img class="ml-mini" data-apercu alt="" title="Agrandir">`:''}<label><input type="checkbox" class="ml-cb-pj" ${p.ok?(p.coche!==false?'checked':''):'disabled'}> 📎 <b>${esc(p.f.name||'pièce jointe')}</b></label>${p.ok?' <button class="small" data-apercu title="Voir la pièce jointe avant de décider">👁 Aperçu</button>':''} <span class="hint">${esc(p.desc)}</span>${p.ok&&p.type!=='dap'&&p.type!=='poly'?` <select class="ml-pj-pat">${opts(p.key)}</select>`:''}</div>`).join('')}</div>`:''}
     </div>`).join('')}</div>
     <div class="toolbar" style="margin:10px 0 0"><div class="spacer"></div><button class="primary" id="ml-tout">Tout intégrer</button></div></div>`;
@@ -7335,7 +7585,9 @@ function fenetreMailsPresta(){
       const msg=el.querySelector('.ml-msg').value.trim(), dest=el.querySelector('.ml-dest').value, cbP=el.querySelector('.ml-cb-presta');
       if(cbP && cbP.checked && m.presta && !prestaPatient(key)){ if(!c.traitement) c.traitement='PPC'; if(c.traitement==='PPC'){ c.prestataire=m.presta; regleStatut(c); lignes.push(`${c.nom} : prestataire ${m.presta}`); } }
       if(msg && dest==='install'){ noterInstallation(key, (m.date?fmtDate(isoLocal(new Date(m.date)))+' : ':'')+msg, m.items[+el.dataset.j].ddn); lignes.push(`${c.nom} : début d'installation complété`); }
-      if(msg && dest==='com'){ c.commentaire=[c.commentaire, msg].filter(Boolean).join(' — '); lignes.push(`${c.nom} : commentaire complété`); }
+      if(msg && dest==='com'){ c.commentaire=[c.commentaire, `${fmtDate(dateMail(m))} : ${msg}`].filter(Boolean).join(' — '); lignes.push(`${c.nom} : commentaire complété`); }
+      const cv=el.querySelector('.ml-vals'), itm=m.items[+el.dataset.j];
+      if(cv && cv.checked && itm && itm.valeurs){ appliquerValeursMail(key, itm.valeurs, m); lignes.push(`${c.nom} : ${texteValeurs(itm.valeurs)}`); }
       const rdv=el.querySelector('.ml-rdv').value;
       if(rdv){ const d=dateMail(m), o=rdvInfo(key);
         if(rdv==='annonce') o.annonce=d;
@@ -7863,7 +8115,9 @@ img.logo-p{height:22px!important;max-width:90px!important}
     const nb=[1,2,3,6].includes(+lsGet('mob_calNb','1'))?+lsGet('mob_calNb','1'):1;
     const [an0,mo0]=view.calMois.split('-').map(Number);
     const prestaDe=new Map(); for(const c of state.consults) if(c.traitement==='PPC' && c.prestataire) prestaDe.set(patientKey(c), c.prestataire);
-    const parJour={}, parMois={}; for(const c of state.consults){ const d=dateExamen(c); if(!c.nom || !d || !duSite(c)) continue; (parJour[d]=parJour[d]||[]).push(c); parMois[d.slice(0,7)]=(parMois[d.slice(0,7)]||0)+1; }
+    // PMB : examens ; Somnum : PSG et/ou consultations (annonce, renouvellements…) selon le filtre, comme sur l'ordinateur
+    const pmb=siteActif()==='PG', mot=n=>(pmb?'examen':'rendez-vous')+(n>1&&pmb?'s':'');
+    const parJour=evenementsCalendrier(), parMois={}; for(const d in parJour) parMois[d.slice(0,7)]=(parMois[d.slice(0,7)]||0)+parJour[d].length;
     const abs=(state.reglages||{}).absences||{};
     const blocMois=(an,mo)=>{
       const cle=`${an}-${String(mo).padStart(2,'0')}`, nbJ=new Date(an,mo,0).getDate(); let h='', total=0;
@@ -7871,13 +8125,13 @@ img.logo-p{height:22px!important;max-width:90px!important}
         const d=`${cle}-${String(j).padStart(2,'0')}`, l=(parJour[d]||[]).slice().sort((a,b)=>(a.nom||'').localeCompare(b.nom||''));
         if(!l.length && !abs[d] && d!==auj) continue; total+=l.length;
         const x=new Date(d+'T12:00');
-        h+=`<div class="m-jour${d===auj?' auj':''}">${x.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}<span class="hint">${abs[d]?'🏖️ absence':l.length?l.length+' examen'+(l.length>1?'s':''):'aujourd’hui'}</span></div>`;
+        h+=`<div class="m-jour${d===auj?' auj':''}">${x.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}<span class="hint">${abs[d]?'🏖️ absence':l.length?l.length+' '+mot(l.length):'aujourd’hui'}</span></div>`;
         if(l.length) h+=`<div class="m-liste">${l.map(c=>{ const p=prestaDe.get(patientKey(c)); return `<button class="m-row m-cal-row" data-id="${c.id}">
-            <span class="m-nom"><b>${esc(c.nom)}</b> ${esc(c.prenom||'')}${c.statut==='termine'?' <span style="color:#2f9e44">✔</span>':''}</span>
+            <span class="m-nom">${c._ev?`<span class="cal-ev ev-${c._ev}">${esc(LIB_EV[c._ev])}</span> `:''}<b>${esc(c.nom)}</b> ${esc(c.prenom||'')}${c.statut==='termine'?' <span style="color:#2f9e44">✔</span>':''}</span>
             <span>${p?logoPresta(p):''}</span>
             <span class="m-iah ${classeIAH(c.iah)}">${esc(c.iah)||'—'}</span></button>`; }).join('')}</div>`;
       }
-      return `<section class="m-cal-mois"><div class="m-mois"><span>${esc(nomMois(cle))}</span><span>${total} examen${total>1?'s':''}</span></div>${h||'<div class="m-vide" style="padding:10px">Aucun examen.</div>'}</section>`;
+      return `<section class="m-cal-mois"><div class="m-mois"><span>${esc(nomMois(cle))}</span><span>${total} ${mot(total)}</span></div>${h||`<div class="m-vide" style="padding:10px">Aucun ${pmb?'examen':'rendez-vous'}.</div>`}</section>`;
     };
     const mois=[...Array(nb)].map((_,i)=>{ const x=new Date(an0,mo0-1-i,1); return [x.getFullYear(), x.getMonth()+1]; });
     if(miniAn==null) miniAn=an0;
@@ -7888,6 +8142,7 @@ img.logo-p{height:22px!important;max-width:90px!important}
     app.innerHTML=`<div class="m-site">${basculeSiteHTML()}</div><div class="m-cal-nav"><button id="m-prec" aria-label="Mois précédents">‹</button><button class="m-titre" id="m-mini">📅 ${titre} ▾</button><button id="m-suiv" aria-label="Mois suivants">›</button></div>
       ${mini}
       <div class="m-cal-opt"><button class="small" id="m-auj">📍 Aujourd’hui</button><span class="m-nb">${[1,2,3,6].map(n=>`<button class="small${n===nb?' on':''}" data-nb="${n}">${n} mois</button>`).join('')}</span></div>
+      ${pmb?'':`<div class="m-cal-opt"><span class="m-nb">${FILTRES_SOMNUM.map(([v,l])=>`<button class="small${v===vueCalSomnum()?' on':''}" data-calf="${v}">${l}</button>`).join('')}</span></div>`}
       ${mois.map(([a,m])=>blocMois(a,m)).join('')}<p class="hint" style="text-align:center">Patients ${LIB_ANALYSE[siteActif()]}</p>`;
     ouvrir(app);
     const aller=n=>{ const x=new Date(an0,mo0-1+n*nb,1); view.calMois=isoLocal(x).slice(0,7); miniAn=null; renderCalendrier(); scrollTo(0,0); };
@@ -7896,6 +8151,7 @@ img.logo-p{height:22px!important;max-width:90px!important}
     app.querySelector('#m-mini').onclick=()=>{ miniOuvert=!miniOuvert; miniAn=an0; renderCalendrier(); };
     app.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{ miniAn+= +b.dataset.an; renderCalendrier(); });
     app.querySelectorAll('[data-mois]').forEach(b=>b.onclick=()=>{ view.calMois=b.dataset.mois; miniOuvert=false; miniAn=null; renderCalendrier(); scrollTo(0,0); });
+    app.querySelectorAll('[data-calf]').forEach(b=>b.onclick=()=>{ lsSet('suiviSommeil_calSomnum', b.dataset.calf); renderCalendrier(); });
     app.querySelectorAll('[data-nb]').forEach(b=>b.onclick=()=>{ lsSet('mob_calNb', b.dataset.nb); renderCalendrier(); });
     app.querySelector('#m-auj').onclick=()=>{ view.calMois=auj.slice(0,7); miniOuvert=false; miniAn=null; renderCalendrier(); const e=app.querySelector('.m-jour.auj'); if(e) e.scrollIntoView({block:'start'}); };
   };
