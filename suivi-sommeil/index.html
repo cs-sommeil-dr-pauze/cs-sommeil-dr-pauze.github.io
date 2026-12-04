@@ -836,6 +836,16 @@ table.tc-large input,table.tc-large select{font-size:14px!important;padding:5px 
 .cp-t td.cp-type select{font-weight:700;color:color-mix(in srgb,var(--tc) 75%,var(--ink));background:transparent;border-color:color-mix(in srgb,var(--tc) 35%,transparent)}
 .cp-t .cp-c,.cp-t select.cp-c{text-align:center;text-align-last:center}
 .cp-t .cp-eur{text-align:right}
+.rg-tete{margin-bottom:6px}
+.rg-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 14px}
+.rg-grille div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed rgba(127,127,127,.25);padding:2px 0;font-size:13px}
+.rg-grille span{color:var(--muted)}
+.cp-polyc{text-align:center}
+.cp-pastille{display:inline-block;width:18px;height:18px;border-radius:50%;background:var(--pc);border:2px solid rgba(0,0,0,.25);padding:0;cursor:pointer;vertical-align:middle}
+.cp-pastille.vide{background:transparent;border:2px dashed var(--muted)}
+.cp-polymenu{position:fixed;z-index:9999;background:var(--card,#fff);border:1px solid var(--border,#ccc);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:6px;display:flex;flex-direction:column;gap:2px}
+.cp-polymenu button{display:flex;align-items:center;gap:8px;border:0;background:none;padding:5px 10px;border-radius:6px;cursor:pointer;text-transform:capitalize;color:inherit;font:inherit;text-align:left}
+.cp-polymenu button:hover{background:rgba(127,127,127,.15)}
 .cp-poignee{cursor:grab;color:var(--muted);text-align:center;user-select:none;font-size:13px;letter-spacing:-2px}
 .cp-nomc{white-space:nowrap}.cp-nomc input{font-weight:700}
 .cp-fiche{all:unset;cursor:pointer;font-size:12px;opacity:.6;margin-right:3px}.cp-fiche:hover{opacity:1}
@@ -2271,8 +2281,9 @@ function blocDossierPPC(c, k, o){
       ${ligne('N° de sécurité sociale', o.nir?esc(fmtNir(o.nir)):'')}
       ${inst?`<div class="dp-inst"><span>Début d’installation</span><div>${esc(inst)}</div></div>`:''}
       ${presta?`<div style="margin-top:6px">${boutonTelesuivi(presta,true)}</div>`:''}</div>
+    ${blocReglages(o)}
     <div class="dp-c dp-large"><h4>📈 Efficacité du traitement ${l?`<span class="hint">dernier rapport du ${fmtDate(l.date)}${delai!=null?` · ${delai} mois après l’examen`:''}</span>`:''}</h4>
-      ${s.length?`<div class="dp-kpi"><div><span>IAH résiduel</span><b>${cellIAHres(l.iahRes)}</b></div><div><span>Observance</span><b>${cellObs(l.obs)}</b></div><div><span>Nuits ≥ 4 h</span><b>${l.obsPct?esc(l.obsPct)+' %':'—'}</b></div><div><span>${l.pPct==90?'P90':'P95'}</span><b>${cellP(l.p95,l.pPct)}</b></div><div><span>Fuites</span><b>${cellFuites(l.fuites,false)}</b></div><div><span>Fuites ${l.fPct==90?'90e':'95e'} c.</span><b>${cellFuites(l.fuitesP95,true,l.fPct)}</b></div></div>
+      ${s.length?`<div class="dp-kpi"><div><span>IAH résiduel</span><b>${cellIAHres(l.iahRes)}</b></div><div><span>Observance</span><b>${cellObs(l.obs)}</b></div><div><span>Nuits ≥ 4 h</span><b>${l.obsPct?esc(l.obsPct)+' %':'—'}</b></div>${l.pMed?`<div><span>Pression médiane</span><b>${cellP(l.pMed)}</b></div>`:''}<div><span>${l.pPct==90?'P90':'P95'}</span><b>${cellP(l.p95,l.pPct)}</b></div><div><span>Fuites</span><b>${cellFuites(l.fuites,false)}</b></div><div><span>Fuites ${l.fPct==90?'90e':'95e'} c.</span><b>${cellFuites(l.fuitesP95,true,l.fPct)}</b></div></div>
         ${s.length>1?`<table class="dp-t"><thead><tr><th>Rapport</th><th>IAH rés.</th><th>Observance</th><th>≥ 4 h</th><th>Pression</th><th>Fuites</th><th>Fuites 95e</th><th>Commentaire</th></tr></thead><tbody>${s.slice().reverse().slice(0,12).map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${cellIAHres(x.iahRes)}</td><td>${cellObs(x.obs)}</td><td>${x.obsPct?esc(x.obsPct)+' %':'—'}</td><td>${cellP(x.p95,x.pPct)}</td><td>${cellFuites(x.fuites,false)}</td><td>${cellFuites(x.fuitesP95,true,x.fPct)}</td><td class="hint">${esc(x.commentaire||'')}</td></tr>`).join('')}</tbody></table>${s.length>12?`<p class="hint">… ${s.length-12} rapport(s) plus ancien(s) dans la fiche PPC.</p>`:''}`:''}`
         :'<p class="muted" style="margin:0">Aucun rapport de télésuivi importé.</p>'}</div>
     <div class="dp-c dp-large"><h4>📨 Échanges avec le prestataire <span class="hint">${mails.length?mails.length+' mail'+(mails.length>1?'s':''):''}</span></h4>
@@ -3070,7 +3081,9 @@ function renderFiche(key){
         <span>Prestataire : ${prest?chipPresta(prest):'<span class="muted">non renseigné</span>'}</span>
         ${prest?boutonTelesuivi(prest,true):''}
         <span class="muted">Consultations : ${consults.map(c=>`${fmtDate(c.date)||'date ?'} (IAH ${esc(c.iah)||'?'})`).join(' · ')}</span>
+        <span class="docs-cell">${iconesDocs(last)||''}</span>
       </div>
+      ${(state.rdv||{})[key]&&state.rdv[key].machine?`<div class="dp" style="margin-top:10px">${blocReglages(state.rdv[key])}</div>`:''}
       ${consults.filter(c=>c.poly).map(c=>`<div class="hint" style="margin-top:6px">Polygraphie du ${fmtDate(c.poly.date)} : IAH ${esc(c.iah)}/h${c.poly.iahDorsal?` (dorsal ${esc(c.poly.iahDorsal)}, non dorsal ${esc(c.poly.iahNonDorsal)})`:''}${c.poly.ido?` · IDO ${esc(c.poly.ido)}/h`:''}${c.poly.t90?` · SpO₂ &lt; 90 % : ${esc(c.poly.t90)} %`:''}${c.poly.spo2min?` · SpO₂ min ${esc(c.poly.spo2min)} %`:''}</div>`).join('')}
     </div>
 
@@ -3131,7 +3144,7 @@ function renderFiche(key){
   bindSort(app, viewHist, ()=>renderFiche(key));
 
   // --- Formulaire
-  let editingId=null;
+  let editingId=null, lu=null; // lu = dernier rapport déposé (fichier + valeurs) : rangé dans les documents à l'enregistrement
   const F=['date','iahRes','obs','obsPct','p95','pPct','fuites','fuitesP95','fPct','com'];
   const $=id=>document.getElementById('f-'+id);
   F.forEach(f=>$(f).addEventListener('input',()=>$(f).classList.remove('ocr-filled')));
@@ -3144,7 +3157,10 @@ function renderFiche(key){
     const i=list.findIndex(x=>x.id===rec.id);
     if(i<0 && list.some(x=>x.date===rec.date) && !confirm(`Un suivi existe déjà au ${fmtDate(rec.date)}. L'ajouter quand même ?`)) return;
     if(i>=0) list[i]=rec; else list.push(rec);
-    save(); toast('Suivi enregistré ✔'); renderFiche(key);
+    if(lu && !editingId){ if(lu.r.pMed) rec.pMed=lu.r.pMed; if(lu.r.obsMed) rec.obsMed=lu.r.obsMed; noterMachine(key, lu.r.machine, rec.date); }
+    const fichier=lu&&lu.f; lu=null; save();
+    if(fichier && (isPdf(fichier)||isImage(fichier))) attacherDoc(last, 'ppc', fichier, rec.date).then(()=>{ save(); renderFiche(key); });
+    toast('Suivi enregistré ✔'+(fichier?' · rapport rangé dans les documents':'')); renderFiche(key);
   };
   $('clear').onclick=()=>renderFiche(key);
   app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
@@ -3181,7 +3197,7 @@ function renderFiche(key){
       document.getElementById('raw').textContent=text; document.getElementById('raw-wrap').hidden=false;
       const type=classify(text);
       if(type!=='obs'){ txt.textContent={poly:'Ce document est une polygraphie : importez-le depuis le tableau des consultations (« 📄 Importer des rapports »).', oxycapno:'C\'est une oxymétrie / capnographie : ajoutez-la depuis la page « Patients compliqués ».', ppcliste:'C\'est une liste de plusieurs patients : importez-la depuis la page « Patients PPC ».', consultliste:'C\'est une liste de consultations : utilisez « 📥 Importer des consultations ».'}[type]; prog.style.display='none'; return; }
-      const r=parseObservance(text); let n=0;
+      const r=parseObservance(text); let n=0; lu={f:blob, r};
       for(const f of F){ const v=r[f]; if(v!=null&&v!==''){ $(f).value=v; $(f).classList.add('ocr-filled'); n++; } }
       document.getElementById('ocr-hint').hidden=!n;
       let msg = n ? `${n} valeur(s) reconnue(s). Vérifiez puis enregistrez.` : 'Aucune valeur reconnue automatiquement — consultez le texte lu ci-dessous et saisissez à la main.';
@@ -3361,6 +3377,20 @@ const MODES_REGL=['CB','CMU','ALD','Espèces','Chèque','Exo'], MODE_DEFAUT='CB'
 // Codification : montant → cote (PSG 254,79 € = AMQP014, polysomnographie de 12 à 24 h sans vidéo ; AMQP015 avec vidéo)
 const CODES_ACTES=[['254,79','AMQP014'],['60','APC'],['30','G'],['69,12','ALQP003']];
 const codeDe = fact => { const n=num(fact); const c=CODES_ACTES.find(([m])=>num(m)===n); return c?c[1]:''; };
+// Un code = une facturation et un règlement patient (noter le code remplit les deux, mode CB par défaut, tout reste modifiable)
+const TARIF_CODE={AMQP014:{fact:'254,79', regl:'32'}, APC:{fact:'60', regl:'18'}, G:{fact:'30', regl:'9'}, ALQP003:{fact:'69,12', regl:'20,74'}};
+const normCode = v => String(v||'').toUpperCase().replace(/[\s.\-]/g,'');
+const valeursCode = (code, d={}) => { const c=normCode(code), t=TARIF_CODE[c]; return t?{code:c, fact:t.fact, regl:t.regl, mode:d.mode||MODE_DEFAUT}:{code:String(code||'').trim()}; };
+// Polysomnographe prêté : pastille de couleur
+const POLY_COULEURS={bleu:'#1c7ed6', rose:'#e64980', jaune:'#f2c200', orange:'#f76707'};
+const polyDe = v => { const n=normText(String(v||'')); return Object.keys(POLY_COULEURS).find(k=>n.startsWith(k.slice(0,3)))||''; };
+// Compte rendu de PSG importé : ligne de comptabilité Somnum remplie d'emblée (PSG, AMQP014, 254,79 €, 32 €, CB) — sans écraser ce qui est déjà noté
+function comptaPSGAuto(c){
+  if(!c || c.analyse!=='PSG') return; const o=rdvInfo(patientKey(c)), id='ex:'+c.id; o.compta=o.compta||{};
+  const d=o.compta[id]||{}, v=valeursCode('AMQP014', d), n={...d};
+  for(const ch of ['code','fact','regl','mode']) if(!n[ch]) n[ch]=v[ch];
+  o.compta[id]=n;
+}
 // Propositions d'emblée : PSG → 254,79 € / 32 € · annonce → 60 € / 18 € · consultation de renouvellement → 30 € / 9 € · dépression → 69,12 €
 function propositionActe(type, nature){
   const n=normText(nature||'');
@@ -3368,7 +3398,7 @@ function propositionActe(type, nature){
   if(type==='PSG') return {fact:'254,79', regl:'32'};
   if(type==='annonce') return {fact:'60', regl:'18'};
   if(type==='consult' && /renouvel/.test(n)) return {fact:'30', regl:'9'};
-  if((type==='consult'||type==='suivi') && /depress/.test(n)) return {fact:'69,12', regl:''};
+  if((type==='consult'||type==='suivi') && /depress/.test(n)) return {fact:'69,12', regl:'20,74'};
   return {fact:'', regl:''};
 }
 let viewCompta={mois:'', q:'', vue:'tableau', voirMasques:false};
@@ -3436,9 +3466,9 @@ function renderComptaOnglet(){
     <datalist id="dl-fact">${FACT_PRESETS.map(v=>`<option value="${v}">${codeDe(v)}</option>`).join('')}</datalist><datalist id="dl-regl">${REGL_PRESETS.map(v=>`<option value="${v}">`).join('')}</datalist>
     <datalist id="dl-code">${[...new Set(CODES_ACTES.map(c=>c[1]).concat(['AMQP015']))].map(v=>`<option value="${v}">`).join('')}</datalist>
     ${Object.keys(COMPTA_TYPES).map(t=>`<datalist id="dl-nat-${t}">${[...new Set([...(NATURES_TYPE[t]||[]), ...(natUtil[t]||[])])].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('')}
-    <div class="tablewrap"><table class="cp-t"><thead><tr><th data-col="" title="Glisser pour changer l’ordre des lignes"></th><th>Date</th><th>Nom</th><th>Prénom</th><th>Examen / acte</th><th>Nature</th><th>Code</th><th>Facturation (€)</th><th>Règlement patient (€)</th><th>Mode</th><th>Prestataire</th><th>IAH</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Médecin adresseur</th><th data-col=""></th></tr></thead><tbody>
+    <div class="tablewrap"><table class="cp-t"><thead><tr><th data-col="" title="Glisser pour changer l’ordre des lignes"></th>${site==='PSG'?'<th title="Polysomnographe prêté (couleur)">Poly.</th>':''}<th>Date</th><th>Nom</th><th>Prénom</th><th>Examen / acte</th><th>Nature</th><th>Code</th><th>Facturation (€)</th><th>Règlement patient (€)</th><th>Mode</th><th>Prestataire</th><th>IAH</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Médecin adresseur</th><th data-col=""></th></tr></thead><tbody>
     ${L.map(a=>{ const r=(state.rdv||{})[a.k]||{}, sug=(v)=>v?'':' cp-sug'; return `<tr data-k="${esc(a.k)}" data-id="${esc(a.id)}"${a.d.masque?' class="cp-masque"':''}>
-      <td class="cp-poignee" title="Glisser pour déplacer la ligne">⋮⋮</td>
+      <td class="cp-poignee" title="Glisser pour déplacer la ligne">⋮⋮</td>${site==='PSG'?`<td class="cp-polyc"><button class="cp-pastille${a.d.poly?'':' vide'}" data-poly style="--pc:${POLY_COULEURS[a.d.poly]||'transparent'}" title="Polysomnographe prêté : ${esc(a.d.poly||'non noté')} (cliquer pour choisir)"></button></td>`:''}
       <td><input type="date" data-cf="date" value="${esc(a.date)}"></td>
       <td class="cp-nomc"><button class="cp-fiche" data-fiche title="Ouvrir la fiche du patient">👤</button><input data-cf="nom" value="${esc(a.e.nom)}">${a.visite>1?`<sup class="cp-vis" title="${a.visite}e passage de ce patient">${a.visite}</sup>`:''}</td>
       <td><input data-cf="prenom" value="${esc(a.e.prenom)}"></td>
@@ -3452,9 +3482,9 @@ function renderComptaOnglet(){
       <td><input class="cp-c ${classeIAH(a.e.iah)}" data-cf="iah" value="${esc(a.e.iah)}" inputmode="decimal"></td>
       <td><input data-cf="com" value="${esc(a.d.com||'')}" placeholder="—"></td>
       <td class="hint">${estDate(r.ddn)?fmtDate(r.ddn):'—'}</td><td class="hint">${r.nir?esc(fmtNir(r.nir)):'—'}</td><td class="hint">${esc(a.c.adresseur||'')||'—'}</td>
-      <td>${a.d.masque?'<button class="small" data-restaurer title="Remettre cette ligne">↺</button>':'<button class="small cp-x" data-suppr title="Supprimer cette ligne">✕</button>'}</td></tr>`; }).join('')||`<tr><td colspan="17" class="empty">Aucun acte sur cette période.</td></tr>`}
+      <td>${a.d.masque?'<button class="small" data-restaurer title="Remettre cette ligne">↺</button>':'<button class="small cp-x" data-suppr title="Supprimer cette ligne">✕</button>'}</td></tr>`; }).join('')||`<tr><td colspan="${site==='PSG'?18:17}" class="empty">Aucun acte sur cette période.</td></tr>`}
     </tbody></table></div>
-    <p class="hint">Toutes les cases sont modifiables ; ⋮⋮ pour déplacer une ligne ; ✕ pour la supprimer (« lignes supprimées » pour la retrouver). Le petit chiffre après le nom = n° de passage du patient. ${site==='PG'?`PMB est automatique : en gris, les montants proposés (PV ${esc(String(tarif('PG')).replace('.',','))} € · annonce 60 € / 18 € · consultation de renouvellement 30 € / 9 € · dépression 69,12 € ; mode CB), comptés dans les totaux tant que vous ne les changez pas.`:'Somnum : seules les valeurs notées sont comptées (pas de montant automatique) ; la liste de chaque case propose les montants habituels (PSG 254,79 € / 32 €, annonce 60 € / 18 €, renouvellement 30 € / 9 €).'} Codes : 254,79 € = AMQP014 (AMQP015 avec vidéo), 60 € = APC, 30 € = G, 69,12 € = ALQP003.</p>`;
+    <p class="hint">Toutes les cases sont modifiables ; ⋮⋮ pour déplacer une ligne ; ✕ pour la supprimer (« lignes supprimées » pour la retrouver). Le petit chiffre après le nom = n° de passage du patient. ${site==='PG'?`PMB est automatique : en gris, les montants proposés (PV ${esc(String(tarif('PG')).replace('.',','))} € · annonce 60 € / 18 € · consultation de renouvellement 30 € / 9 € · dépression 69,12 € ; mode CB), comptés dans les totaux tant que vous ne les changez pas.`:'Somnum : seules les valeurs notées sont comptées (pas de montant automatique) ; la liste de chaque case propose les montants habituels (PSG 254,79 € / 32 €, annonce 60 € / 18 €, renouvellement 30 € / 9 €).'} Noter un code remplit d’emblée la facturation et le règlement patient (mode CB, modifiable) : AMQP014 = 254,79 € / 32 € · APC = 60 € / 18 € · G = 30 € / 9 € · ALQP003 = 69,12 € / 20,74 €. Un compte rendu de PSG importé crée sa ligne remplie (PSG, AMQP014, 254,79 €, 32 €, CB). Pastille = polysomnographe prêté (bleu, rose, jaune, orange).</p>`;
   bindBasculeSite(app, renderComptaOnglet);
   tableReglable(app.querySelector('.cp-t'), 'compta', {fixes:['Nom'], cachees:['Date de naissance','N° de sécurité sociale','Médecin adresseur']});
   app.querySelectorAll('[data-cvue]').forEach(b=>b.onclick=()=>{ viewCompta.vue=b.dataset.cvue; renderComptaOnglet(); });
@@ -3465,7 +3495,15 @@ function renderComptaOnglet(){
   const tb=app.querySelector('.cp-t tbody');
   app.querySelectorAll('tr[data-id]').forEach(tr=>{ const k=tr.dataset.k, id=tr.dataset.id, a=L.find(x=>x.k===k&&x.id===id);
     tr.querySelector('[data-fiche]').onclick=()=>{ if(a) fichePatient(a.c); };
-    tr.querySelectorAll('[data-cf]').forEach(el=>el.onchange=()=>{ majActe(k, id, {[el.dataset.cf]:el.value.trim()}); if(el.dataset.cf!=='com') renderComptaOnglet(); });
+    tr.querySelectorAll('[data-cf]').forEach(el=>el.onchange=()=>{ const cf=el.dataset.cf, v=el.value.trim();
+      // code noté → facturation + règlement patient correspondants, mode CB si rien de noté
+      majActe(k, id, cf==='code'?valeursCode(v, (((state.rdv||{})[k]||{}).compta||{})[id]||{}):{[cf]:v}); if(cf!=='com') renderComptaOnglet(); });
+    const bp=tr.querySelector('[data-poly]'); if(bp) bp.onclick=e=>{ e.stopPropagation(); document.querySelectorAll('.cp-polymenu').forEach(x=>x.remove());
+      const m=document.createElement('div'); m.className='cp-polymenu';
+      m.innerHTML=Object.entries(POLY_COULEURS).map(([n,c])=>`<button data-pc="${n}" style="--pc:${c}" title="${n}"><span class="cp-pastille"></span>${n}</button>`).join('')+`<button data-pc="">✕ aucun</button>`;
+      document.body.appendChild(m); const rc=bp.getBoundingClientRect(); m.style.left=Math.min(rc.left, innerWidth-140)+'px'; m.style.top=(rc.bottom+150>innerHeight?rc.top-154:rc.bottom+4)+'px';
+      m.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{ m.remove(); majActe(k, id, {poly:b.dataset.pc}); renderComptaOnglet(); });
+      setTimeout(()=>document.addEventListener('click', function f(){ m.remove(); document.removeEventListener('click', f); }),0); };
     const sp=tr.querySelector('[data-suppr]'); if(sp) sp.onclick=()=>{
       if(a&&a.manuel){ const o=rdvInfo(k); o.actes=(o.actes||[]).filter(x=>x.id!==a.manuel); if(o.compta) delete o.compta[id]; save(); toast('Ligne supprimée'); }
       else { majActe(k, id, {masque:true}); toast('Ligne retirée du tableau (case « lignes supprimées » pour la retrouver)'); }
@@ -3485,8 +3523,8 @@ function renderComptaOnglet(){
   app.querySelector('#cp-ajout').onclick=()=>ajouterActe(site);
   app.querySelector('#cp-import').onclick=()=>fenetreImportCompta(site);
   const cmod=app.querySelector('#cp-modele'); if(cmod) cmod.onclick=()=>exporterModeleCompta(site, actifs.slice().sort((a,b)=>a.date.localeCompare(b.date)));
-  app.querySelector('#cp-csv').onclick=()=>{ const lig=[['Date','Nom','Prénom','Passage','Examen / acte','Nature','Code','Facturation','Règlement patient','Mode','Prestataire','IAH','Commentaire'],
-      ...actifs.map(a=>[fmtDate(a.date), a.e.nom, a.e.prenom, a.visite||1, (COMPTA_TYPES[a.type]||a.type)+(a.sous?' '+a.sous:''), a.e.nature, a.e.code, a.e.fact, a.e.regl, (a.e.fact||a.e.regl)?a.e.mode:'', a.e.presta, a.e.iah, a.d.com||''])];
+  app.querySelector('#cp-csv').onclick=()=>{ const lig=[['Date','Nom','Prénom','Passage','Examen / acte','Nature','Code','Facturation','Règlement patient','Mode','Prestataire','IAH','Commentaire','Polysomnographe'],
+      ...actifs.map(a=>[fmtDate(a.date), a.e.nom, a.e.prenom, a.visite||1, (COMPTA_TYPES[a.type]||a.type)+(a.sous?' '+a.sous:''), a.e.nature, a.e.code, a.e.fact, a.e.regl, (a.e.fact||a.e.regl)?a.e.mode:'', a.e.presta, a.e.iah, a.d.com||'', a.d.poly||''])];
     download(`comptabilite_${LIB_ANALYSE[site]}_${mois}.csv`, '﻿'+lig.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n'), 'text/csv'); };
 }
 /* ---- Comptabilité : import d'un fichier Excel (ou CSV) et export sur le même modèle ----
@@ -3495,14 +3533,14 @@ function renderComptaOnglet(){
    Un nouvel import du même fichier complète et met à jour les lignes déjà présentes, sans doublon.
    Le modèle (ordre et titres des colonnes) est mémorisé pour l'export « au même modèle ». */
 const CHAMPS_COMPTA=[['','— ne pas reprendre —'],['nom','Nom'],['prenom','Prénom'],['patient','Patient (nom + prénom)'],['date','Date'],['type','Examen / acte'],['nature','Nature'],
-  ['code','Code / cotation'],['fact','Facturation'],['regl','Règlement patient'],['mode','Mode de règlement'],['presta','Prestataire'],['iah','IAH'],['com','Commentaire'],['ddn','Date de naissance'],['nir','N° de sécurité sociale']];
+  ['code','Code / cotation'],['fact','Facturation'],['regl','Règlement patient'],['mode','Mode de règlement'],['presta','Prestataire'],['iah','IAH'],['com','Commentaire'],['ddn','Date de naissance'],['nir','N° de sécurité sociale'],['poly','Polysomnographe (couleur)']];
 const DEVINE_COMPTA=[['patient',h=>/\bnom\b/.test(h)&&/prenom/.test(h)],['prenom',h=>/prenom/.test(h)],['nom',h=>/^nom\b|nom de famille|nom du patient|^patient$|nom patient/.test(h)],
   ['ddn',h=>/naissance|\bddn\b/.test(h)],['nir',h=>/secu|\bnir\b|n° ?ss|immatric/.test(h)],
   ['mode',h=>/^mode|moyen de (paie|regl)|type de (paie|regl)|paiement par/.test(h)],['regl',h=>/regl|paye|encaiss|part patient|ticket|reste a charge|du patient/.test(h)],
   ['patient',h=>/patient|beneficiaire|assure|identite/.test(h)],['date',h=>/date|\bjour\b/.test(h)],['code',h=>/code|cotation|ccam|ngap|cote/.test(h)],
   ['type',h=>/examen|\bacte\b|type|prestation|motif/.test(h)],['nature',h=>/nature|categorie/.test(h)],
   ['regl',h=>/regl|paye|encaiss|part patient|ticket|reste a charge|du patient/.test(h)],['fact',h=>/factur|honorair|montant|tarif|total|prix|\bdu\b/.test(h)],
-  ['presta',h=>/prestataire/.test(h)],['iah',h=>/\biah\b/.test(h)],['com',h=>/comment|remarque|observ|\bnote/.test(h)]];
+  ['poly',h=>/polysomnographe|boitier|couleur|\bpoly\b/.test(h)],['presta',h=>/prestataire/.test(h)],['iah',h=>/\biah\b/.test(h)],['com',h=>/comment|remarque|observ|\bnote/.test(h)]];
 const deviner = titre => { const h=normText(String(titre||'')).replace(/\s+/g,' ').trim(); if(!h) return ''; const x=DEVINE_COMPTA.find(([,f])=>f(h)); return x?x[0]:''; };
 const valeurCellule = v => { if(v==null) return ''; if(v instanceof Date) return isoLocal(new Date(v.getTime()+v.getTimezoneOffset()*60000));
   if(typeof v==='object'){ if(v.richText) return v.richText.map(x=>x.text).join(''); if('result' in v) return valeurCellule(v.result); if(v.text) return String(v.text); return ''; }
@@ -3565,6 +3603,9 @@ function importerLignesCompta(lignes, roles, site){
       if(r==='mode'){ const n=normText(v); v=/\bcb\b|carte/.test(n)?'CB':/cmu|css|c2s/.test(n)?'CMU':/\bald\b/.test(n)?'ALD':/espece/.test(n)?'Espèces':/cheque/.test(n)?'Chèque':/\bexo/.test(n)?'Exo':v; }
       if(r==='presta'){ const pr=PRESTATAIRES.find(x=>normText(x)===normText(v)); v=pr||''; }
       if(v) vals[ch]=v; });
+    const pc=polyDe(col(l,'poly')); if(pc) vals.poly=pc;
+    if(vals.code){ const vc=valeursCode(vals.code, {mode:vals.mode}); vals.code=vc.code; ['fact','regl','mode'].forEach(ch=>{ if(!vals[ch] && vc[ch]) vals[ch]=vc[ch]; }); }
+    if(type==='PSG' && site==='PSG' && !vals.code && !vals.fact) Object.assign(vals, valeursCode('AMQP014', {mode:vals.mode}));
     o.compta=o.compta||{}; const avant=JSON.stringify(o.compta[id]||{}); o.compta[id]={...(o.compta[id]||{}), ...vals};
     if(JSON.stringify(o.compta[id])!==avant) avant==='{}'?nCree++:nMaj++;
   }
@@ -3605,7 +3646,7 @@ async function exporterModeleCompta(site, liste){
   const wb=new ExcelJS.Workbook(), ws=wb.addWorksheet(mod.feuille||'Comptabilité');
   const r=a=>(state.rdv||{})[a.k]||{}, val=(a,ch)=>({nom:a.e.nom, prenom:a.e.prenom, patient:`${a.e.nom} ${a.e.prenom}`.trim(), date:new Date(a.date+'T12:00'), type:[COMPTA_TYPES[a.type]||a.type, a.e.nature].filter(Boolean).join(' – '),
     nature:a.e.nature, code:a.e.code, fact:num(a.e.fact), regl:num(a.e.regl), mode:(a.e.fact||a.e.regl)?a.e.mode:'', presta:a.e.presta, iah:num(a.e.iah)??a.e.iah,
-    com:a.d.com||'', ddn:estDate(r(a).ddn)?new Date(r(a).ddn+'T12:00'):'', nir:r(a).nir||''})[ch];
+    com:a.d.com||'', poly:a.d.poly||'', ddn:estDate(r(a).ddn)?new Date(r(a).ddn+'T12:00'):'', nir:r(a).nir||''})[ch];
   ws.addRow(mod.colonnes.map(c=>c.titre)); ws.getRow(1).font={bold:true};
   liste.forEach(a=>ws.addRow(mod.colonnes.map(c=>c.champ?(val(a,c.champ)??''):'')));
   mod.colonnes.forEach((c,i)=>{ const colX=ws.getColumn(i+1); colX.width=Math.max(10, String(c.titre||'').length+4);
@@ -4762,7 +4803,7 @@ function classify(text){
   if(estCRMaison(text)) return 'poly'; // compte rendu de polygraphie rédigé au cabinet
   // oxymétrie / capnographie (avant la polygraphie : ces rapports parlent aussi de « désaturations »)
   if(/capnograph|oxycapno|oxy\s*-\s*capno|ptc\s*co\s*2|\bpco\s*2|oxym[e]trie nocturne/.test(n) && !/polygraphie|polysomnographie|airview|care ?orchestrator|rapport statistique|resscan|prismats/.test(n)) return 'oxycapno';
-  if(/rapport d'?observance|rapport therapeutique|rapport statistique|airview|care ?orchestrator|encore ?anywhere|sefam|utilisation moyenne|observance/.test(n)) return 'obs';
+  if(/rapport d'?observance|rapport therapeutique|rapport statistique|airview|care ?orchestrator|encore ?anywhere|sefam|utilisation moyenne|observance|jours employes|util\.? moyenne quot|reglages de l'appareil|airsense|aircurve|prisma|resmed|lowenstein/.test(n)) return 'obs';
   if(/polygraphie|polysomnographie|desaturation|\bido\b/.test(n)) return 'poly';
   return 'obs';
 }
@@ -4809,6 +4850,44 @@ function parsePolygraphie(text){
   return r;
 }
 
+/* ============ Appareil de PPC : marque, modèle, n° de série et réglages lus dans le rapport ============ */
+// ResMed (AirSense, AirCurve, AirMini, S9, Lumis), Löwenstein (prisma, Luna), Sefam (S.Box, Dreamstar), Philips (DreamStation)
+const MARQUES_PPC=[['ResMed',/\b(air\s?sense|air\s?curve|air\s?mini|airstart|lumis|stellar|s9|s10)\b|resmed/i],['Löwenstein',/\bprisma|\bluna\b|l[oö]wenstein|weinmann/i],
+  ['Sefam',/sefam|s\.?\s?box|dreamstar/i],['Philips',/dream\s?station|system\s?one|philips|respironics/i]];
+const MODELE_PPC=/\b((?:air\s?sense|air\s?curve)\s*\d{1,2}(?:\s*(?:auto\s?set|elite|cpap|vauto|st|s|for her|autoset for her))*|air\s?mini(?:\s*autoset)?|s9\s*\w+|lumis\s*\d+\s*\w*|prisma\s?(?:smart|soft|line|20a|25s|20c|30st|apnoe|vent\s?\d*)?(?:\s*(?:max|plus))?|luna\s*(?:ii|2)?(?:\s*cpap|\s*auto)?|s\.?\s?box|dreamstar\s*\w*|dream\s?station\s*\d?\s*\w*)/i;
+function lireMachine(t){
+  const L=t.split('\n'), m={marque:'', modele:'', sn:'', reglages:[]};
+  // « Appareil : AirSense 10 AutoSet (S/N: 23232482466) »
+  const ap=t.match(/appareil\s*:\s*([^\n(]{3,60}?)\s*\((?:s\/?n|n°\s*de\s*s[ée]rie|sn)\s*:?\s*([\w-]{4,})\)/i);
+  if(ap){ m.modele=ap[1].trim(); m.sn=ap[2]; }
+  if(!m.modele){ const x=t.match(MODELE_PPC); if(x) m.modele=x[1].replace(/\s+/g,' ').trim(); }
+  if(!m.sn){ const x=t.match(/(?:s\/n|n°\s*de\s*s[ée]rie|num[ée]ro de s[ée]rie)\s*:?\s*([A-Z0-9-]{5,})/i); if(x) m.sn=x[1]; }
+  const mq=MARQUES_PPC.find(([,r])=>r.test(m.modele)||r.test(t)); if(mq) m.marque=mq[0];
+  // Réglages : la rubrique « Réglages de l'appareil » / « Paramètres », jusqu'à la rubrique suivante (utilisation, événements…)
+  const i=L.findIndex(l=>/r[ée]glages?\s*(?:de l.?appareil|du traitement|th[ée]rapeutiques?|actuels)?\s*$|param[eè]tres\s*(?:de l.?appareil|du traitement|de traitement|actuels)?\s*$/i.test(l.trim()));
+  if(i>=0) for(let j=i+1;j<Math.min(L.length,i+15);j++){
+    const l=L[j].trim(); if(!l) continue;
+    if(/^(utilisation|observance|[ée]v[ée]nements|fuites|pression\s*-|statistiques|donn[ée]es|r[ée]sum[ée])/i.test(l) && !/:/.test(l)) break;
+    for(const x of l.matchAll(/([A-ZÀ-Ý%][\wÀ-ÿ'’ .%\/≥>=-]{1,40}?)\s*:\s*(.+?)(?=\s+[A-ZÀ-Ý%][\wÀ-ÿ'’ .%\/≥>=-]{1,40}?\s*:|$)/g)){
+      const lib=x[1].trim(), v=x[2].trim(); if(v && !/^appareil$/i.test(lib)) m.reglages.push([lib, v]); }
+  }
+  return (m.modele||m.sn||m.reglages.length)?m:null;
+}
+const libAppareil = m => m?[m.marque, m.modele].filter(Boolean).join(' '):'';
+// Encadré « Réglages de l'appareil » (fiche du patient et fiche PPC) : dernier rapport lu
+function blocReglages(o){
+  const m=o.machine; if(!m) return '';
+  return `<div class="dp-c dp-large rg-bloc"><h4>⚙️ Réglages de l’appareil <span class="hint">rapport du ${fmtDate(m.date)||'?'}</span></h4>
+    <div class="rg-tete"><b>${esc(libAppareil(m)||'Appareil')}</b>${m.sn?` <span class="hint">n° de série ${esc(m.sn)}</span>`:''}</div>
+    ${m.reglages.length?`<div class="rg-grille">${m.reglages.map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div>`:'<p class="muted" style="margin:0">Aucun réglage lu dans le rapport.</p>'}</div>`;
+}
+// Mémorise l'appareil du patient d'après un rapport (le plus récent fait foi) ; complète « Traitement / appareil » s'il est vide
+function noterMachine(key, machine, date){
+  if(!machine) return; const o=rdvInfo(key), d=date||today();
+  if(!o.machine || (o.machine.date||'')<=d) o.machine={...machine, date:d};
+  const lib=libAppareil(machine); if(lib && !o.appareil) o.appareil=lib;
+}
+
 /* ============ Rapport d'observance PPC : ResMed (AirView), Philips (Care Orchestrator), Sefam… ============ */
 function parseObservance(text){
   const orig=text.normalize('NFC'), n=normText(orig);
@@ -4841,6 +4920,12 @@ function parseObservance(text){
     r.p95=grab(n,[/pression[^\n]{0,40}?90\s*%(?:\s*du temps)?SEPNUM(?![\d.,]|\s*h)/, /\bp\.?\s*90\s*%?SEPNUM(?![\d.,]|\s*h)/, /pression[\s\S]{0,60}?90\s*(?:e|eme)?\s*(?:centile|percentile)SEPNUM(?![\d.,]|\s*h)/]);
     if(r.p95) r.pPct=90;
   }
+
+  // Pression médiane (ResMed : « Pression - cmH2O  Médian(e) : 9,1 »), sinon moyenne
+  r.pMed=grab(n,[/pression(?:(?!fuite)[\s\S]){0,60}?median(?:e|\(e\))?SEPNUM/, /pression\s*(?:moyenne|mediane)SEPNUM/]);
+  const om=n.match(new RegExp(/util\.?(?:isation)?\s*mediane?\s*(?:quot\.?|quotidienne)?/.source+RX_SEP+'(\\d{1,2})\\s*[h:]\\s*(\\d{2})\\b'));
+  if(om) r.obsMed=`${+om[1]}h${om[2]}`;
+  r.machine=lireMachine(orig);
 
   if(philips){
     // Philips ne donne pas de fuite moyenne sur la période, seulement le % de la nuit en fuites importantes
@@ -6472,7 +6557,8 @@ async function importerPoly(text, f, lien){
   } else msg=applyPoly(r, f.name||'capture');
   // Type d'analyse d'après le contenu du compte rendu : polysomnographie -> PSG, polygraphie ventilatoire -> PG
   const an=lieuImport||typeAnalyse(text); // lieu choisi à l'import, sinon déduit du compte rendu
-  if(r.cid && an){ const c=state.consults.find(x=>x.id===r.cid); if(c){ c.analyse=an; msg+=` · analyse : ${LIB_ANALYSE[an]}`; } }
+  if(r.cid && an){ const c=state.consults.find(x=>x.id===r.cid); if(c){ c.analyse=an; msg+=` · analyse : ${LIB_ANALYSE[an]}`;
+    if(an==='PSG'){ comptaPSGAuto(c); msg+=' · 💶 comptabilité : PSG AMQP014'; } } }
   if(an==='PSG') msg=msg.replace(/Polygraphie de/,'Polysomnographie de');
   if(r.cid && (r.nir||r.ddn)){ const c=state.consults.find(x=>x.id===r.cid), o=rdvInfo(patientKey(c)); if(r.nir && !o.nir) o.nir=r.nir; if(r.ddn && !o.ddn) o.ddn=r.ddn; }
   save();
@@ -6515,11 +6601,14 @@ function applyObs(r, fname, creer=true){
   if(!c.traitement) c.traitement='PPC';
   if(c.traitement==='PPC' && !c.prestataire && r.prestataire) c.prestataire=r.prestataire;
   const key=patientKey(c), list=state.ppc[key]=state.ppc[key]||[];
+  noterMachine(key, r.machine, r.date);
+  ['iahRes','p95','pMed','fuites','fuitesP95','obsPct'].forEach(f=>{ if(r[f]) r[f]=String(r[f]).replace('.',','); }); // virgule décimale (affichage français)
+  { const ex=list.find(x=>x.date===r.date && (x.obs||'')===(r.obs||'') && num(x.iahRes)===num(r.iahRes)); if(ex){ if(r.pMed && !ex.pMed) ex.pMed=r.pMed; if(r.obsMed && !ex.obsMed) ex.obsMed=r.obsMed; } }
   // même date ET mêmes valeurs = déjà importé (un rapport de 6 mois et celui d'une nuit peuvent avoir la même date)
-  if(list.some(x=>x.date===r.date && (x.obs||'')===(r.obs||'') && (x.iahRes||'')===(r.iahRes||''))) return `↩️ Suivi PPC de ${who} au ${fmtDate(r.date)} déjà importé.`;
+  if(list.some(x=>x.date===r.date && (x.obs||'')===(r.obs||'') && num(x.iahRes)===num(r.iahRes))) return `↩️ Suivi PPC de ${who} au ${fmtDate(r.date)} déjà importé.`;
   if(r.uneNuit) r.com=['Rapport d\'une seule nuit', r.com].filter(Boolean).join(' — ');
   list.push({id:uid(), date:r.date||today(), iahRes:r.iahRes||'', obs:r.obs||'', obsPct:r.obsPct||'', p95:r.p95||'', pPct:r.pPct||95,
-             fuites:r.fuites||'', fuitesP95:r.fuitesP95||'', fPct:r.fPct||95, commentaire:r.com||''});
+             fuites:r.fuites||'', fuitesP95:r.fuitesP95||'', fPct:r.fPct||95, pMed:r.pMed||'', obsMed:r.obsMed||'', commentaire:r.com||''});
   const p=v=>esc(v||'?');
   return `✅ Suivi PPC de <b>${who}</b> au ${fmtDate(r.date)} : IAH résiduel ${p(r.iahRes)}, observance ${p(r.obs)}${r.p95?`, ${r.pPct==90?'P90':'P95'} ${p(r.p95)}`:''}${r.fuites||r.fuitesP95?`, fuites ${p(r.fuites)}${r.fuitesP95?` (${r.fPct==90?'90e':'95e'} c. ${p(r.fuitesP95)})`:''}`:''}`
     +`${cree?' — <i>patient absent du tableau : ligne créée, date de consultation à compléter</i>':''} · <a href="#fiche/${esc(encodeURIComponent(key))}">voir la fiche</a>`;
