@@ -1073,7 +1073,7 @@ tr.cp-glisse{opacity:.4}tr.cp-cible td{box-shadow:inset 0 2px 0 #1971c2}
 .cal-fait{color:#2f9e44;font-weight:900;font-size:12px;flex:none}
 .cal-layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start;margin-top:8px}
 .cal-main{min-width:0}
-.cal-side{position:sticky;top:64px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 76px);overflow:auto}
+.cal-side{position:sticky;top:calc(var(--hd-h,0px) + var(--tb-h,0px) + 8px);display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - var(--hd-h,0px) - var(--tb-h,0px) - 20px);overflow:auto}
 @media (max-width:900px){.cal-layout{grid-template-columns:1fr}.cal-side{position:static;max-height:none}}
 .mc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
 .mc-tete{display:flex;align-items:center;gap:2px;text-transform:capitalize}
@@ -1164,7 +1164,7 @@ header .sous-nav{order:10;flex-basis:auto!important;margin-top:0!important;align
 header .sous-nav[hidden]{display:none!important}
 .site-global{margin-left:6px}
 /* Comptabilité : barre du haut (titre, vues, période, graphique) toujours visible en défilant, juste sous l'en-tête */
-body[data-page="compta"] #app > .toolbar:first-child{position:sticky;top:var(--hd-h,0px);z-index:4;margin:-6px -22px 10px;padding:8px 22px;
+body[data-page="compta"] #app > .toolbar:first-child,body[data-page="calendrier"] #app > .toolbar:first-child{position:sticky;top:var(--hd-h,0px);z-index:4;margin:-6px -22px 10px;padding:8px 22px;
   background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.3) blur(10px);-webkit-backdrop-filter:saturate(1.3) blur(10px);
   border-bottom:1px solid color-mix(in srgb,var(--site-c) 14%,var(--line));box-shadow:0 8px 16px -14px color-mix(in srgb,var(--site-c) 50%,transparent)}
 .toolbar h2{background:linear-gradient(90deg,var(--ink),color-mix(in srgb,var(--site-c) 75%,var(--ink)));-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -8000,8 +8000,10 @@ document.addEventListener('drop',e=>{
 });
 
 // hauteur de l'en-tête (variable selon la largeur) : les barres collantes se placent juste dessous
-(function(){ const hd=document.querySelector('header'); if(!hd) return; const maj=()=>document.documentElement.style.setProperty('--hd-h', hd.offsetHeight+'px');
-  maj(); if(window.ResizeObserver) new ResizeObserver(maj).observe(hd); else addEventListener('resize', maj); })();
+(function(){ const hd=document.querySelector('header'); if(!hd) return; const maj=()=>{ const r=document.documentElement.style, tb=document.querySelector('#app > .toolbar:first-child');
+    r.setProperty('--hd-h', hd.offsetHeight+'px'); r.setProperty('--tb-h', (tb && getComputedStyle(tb).position==='sticky' ? tb.offsetHeight : 0)+'px'); };
+  maj(); if(window.ResizeObserver) new ResizeObserver(maj).observe(hd); addEventListener('resize', maj); addEventListener('scroll', maj, {passive:true});
+  const app=document.getElementById('app'); if(app && window.MutationObserver) new MutationObserver(()=>requestAnimationFrame(maj)).observe(app, {childList:true}); })();
 /* ============ Réglages d'affichage (menu ⚙️ › Affichage) : un clic pour activer / désactiver ============ */
 const AFF_OPTS=[['jours','🎨 Couleur des jours de la semaine','Léger fond coloré selon le jour (lundi bleu … dimanche rose) dans la vue consultations',true],
   ['zebre','▤ Lignes alternées','Une ligne sur deux légèrement grisée : plus facile de suivre une ligne dans les grands tableaux',false],
