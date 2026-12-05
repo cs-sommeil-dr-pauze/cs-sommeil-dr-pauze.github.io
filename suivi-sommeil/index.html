@@ -908,6 +908,8 @@ table.tc-large input,table.tc-large select{font-size:14px!important;padding:5px 
 .btn-verif{font-weight:600;display:inline-flex !important;align-items:center;gap:2px;border-color:var(--line-strong)}
 .btn-verif.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 .card-disc table{font-size:13px} .card-disc .toolbar{flex-wrap:wrap}
+tr.imp-averif td:first-child{box-shadow:inset 3px 0 0 #f08c00}.imp-av{margin-left:3px;font-size:12px}
+.imp-bandeau-av{margin:6px 0;padding:6px 10px;border-radius:8px;background:color-mix(in srgb,#f08c00 12%,transparent);border:1px solid color-mix(in srgb,#f08c00 40%,transparent)}
 .imp-choix{display:inline-flex;align-items:center;gap:4px;margin-top:3px;font-weight:600}
 .imp-choix select{max-width:300px;font-weight:600;border-color:var(--accent)}
 .imp-proche{color:var(--alerte-ink);background:var(--alerte-soft);border-radius:5px;padding:0 4px}
@@ -6226,14 +6228,17 @@ async function lectureDoctolib(site){
       // bloc coloré du rendez-vous (contient l'heure ET le nom) ; s'il regroupe plusieurs rendez-vous, on garde l'élément de départ
       let bloc=blocs.get(c)||c; if(((bloc.textContent||'').match(/\b\d{1,2}[:h]\d{2}\b/g)||[]).length>2) bloc=c;
       const lignesBloc=(bloc.innerText||bloc.textContent||'').split('\n').map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean).join('\n');
+      // nom / heure barrés dans l'agenda = rendez-vous annulé (repris dans la lecture, mais jamais importé)
+      const barre=e=>[e,...e.querySelectorAll('*')].some(x=>/^(S|DEL|STRIKE)$/.test(x.tagName) || /line-through/.test(getComputedStyle(x).textDecorationLine||getComputedStyle(x).textDecoration||''));
+      const annule=barre(bloc)||barre(c)||/rendez-vous\s+annul/i.test(bulle);
       const attr=[bloc,c,...bloc.querySelectorAll('[aria-label],[title],[data-tooltip],[alt]')].map(e=>(e.getAttribute&&(e.getAttribute('aria-label')||e.getAttribute('title')||e.getAttribute('data-tooltip')||e.getAttribute('alt')))||'').filter(Boolean).join('\n');
-      res.items.push({patient:patient.slice(0,120), carte:lignesBloc.slice(0,300), visible:txt(c).slice(0,160), attr:attr.slice(0,300), bulle:bulle.slice(0,1200), jour:col?col.j:null, couleur:couleurs.get(c)||'', motif, dateTxt});
+      res.items.push({patient:patient.slice(0,120), carte:lignesBloc.slice(0,300), visible:txt(c).slice(0,160), attr:attr.slice(0,300), bulle:bulle.slice(0,1200), jour:col?col.j:null, couleur:couleurs.get(c)||'', motif, dateTxt, ...(annule?{annule:true}:{})});
       await att(60);
     }
   }
-  const json=JSON.stringify(res), nAdr=res.items.filter(i=>/adress/i.test((i.bulle||'')+(i.texte||''))).length;
+  const json=JSON.stringify(res), nAdr=res.items.filter(i=>/adress/i.test((i.bulle||'')+(i.texte||''))).length, nAnn=res.items.filter(i=>i.annule).length;
   let copie=false; try{ await navigator.clipboard.writeText(json); copie=true; }catch(e){}
-  dire(`${res.type==='fiche'?'Fiche de rendez-vous lue.':`${res.filtreCouleur?`<b>${res.items.length}</b> rendez-vous sommeil lus (${site==='PSG'?'Somnum : polysomnographie, 1re consultation + résultats, suivi':'test du sommeil, récupère polygraphe, annonce, suivi'}) sur ${res.nbAffiches} affichés`:`${res.items.length} rendez-vous lus (couleurs sommeil non reconnues : tout a été lu)`}, dont <b>${nAdr}</b> avec un médecin adresseur.`}<br>
+  dire(`${res.type==='fiche'?'Fiche de rendez-vous lue.':`${res.filtreCouleur?`<b>${res.items.length}</b> rendez-vous sommeil lus (${site==='PSG'?'Somnum : polysomnographie, 1re consultation + résultats, suivi':'test du sommeil, récupère polygraphe, annonce, suivi'}) sur ${res.nbAffiches} affichés`:`${res.items.length} rendez-vous lus (couleurs sommeil non reconnues : tout a été lu)`}, dont <b>${nAdr}</b> avec un médecin adresseur.`}${nAnn?`<br>🚫 <b>${nAnn}</b> rendez-vous barré${nAnn>1?'s':''} (annulé${nAnn>1?'s':''}) : ne ser${nAnn>1?'ont':'a'} pas importé${nAnn>1?'s':''}.`:''}<br>
     ${copie?'✅ Résultat copié. Ouvrez <b>Suivi sommeil</b> → « Importer des consultations » et collez (Ctrl+V).':'Copiez le texte ci-dessous (Ctrl+C), puis collez-le dans Suivi sommeil :<textarea style="width:100%;height:70px;margin-top:6px">'+json.replace(/</g,'&lt;')+'</textarea>'}
     <br><span style="color:#6b7385">Rien n'a été envoyé : les données restent dans votre presse-papiers.</span>
     ${res.items.length && res.type==='agenda'?`<details style="margin-top:6px"><summary style="cursor:pointer;color:#6b7385">Exemple masqué (pour le support, sans aucun nom)</summary><pre style="white-space:pre-wrap;font-size:11px;background:#f5f6f8;padding:6px;border-radius:6px;max-height:160px;overflow:auto">${(()=>{ const i=res.items.find(x=>/adress/i.test(x.bulle||''))||res.items[0]; const m=s=>(s||'').replace(/\p{Lu}/gu,'X').replace(/\p{Ll}/gu,'x').replace(/</g,'&lt;'); return 'BLOC : '+m(i.carte)+'\nATTR : '+m(i.attr)+'\nBULLE : '+m(i.bulle); })()}</pre></details>`:''}
@@ -6685,6 +6690,7 @@ function lignesLectureDoctolib(json){
   if(d.type==='agenda' && d.site==='PSG') return lignesMotifsDoctolib(d, true); // favori « Lire Doctolib Somnum »
   if(d.type==='agenda' && (d.items||[]).some(it=>'motif' in it)) return lignesMotifsDoctolib(d);
   for(const it of d.items||[]){
+    if(it.annule) continue;
     if(d.type==='fiche'){ const a=lireAdressageDoctolib(it.texte||''); if(a && a.adresseur) rows.push({nom:a.nom||'', prenom:a.prenom||'', date:a.date||'', adresseur:a.adresseur, detail:a.detail||''}); continue; }
     if(!/adress/i.test(it.bulle||'')) continue;
     const a=lireAdressageDoctolib(it.bulle); if(!a || !a.adresseur) continue;
@@ -6724,6 +6730,7 @@ function lignesMotifsDoctolib(d, somnum){
   const pm=(d.periode||'').match(/(\d{1,2})(?:\s*(\p{L}+))?\s*[-–]\s*\d{1,2}\s+(\p{L}+)\s+(\d{4})/u), lu=d.lu?new Date(d.lu):new Date();
   const moisN=s=>{ const n=normText(s||'').replace(/\.$/,''); return MOIS[n]||MOIS_COURT[n]||MOIS_COURT[n.slice(0,4)]||MOIS_COURT[n.slice(0,3)]||null; }, rows=[];
   for(const it of d.items||[]){
+    if(it.annule) continue; // rendez-vous barré dans Doctolib = annulé : aucune ligne
     const type=somnum?motifSomnum(it):motifSommeil(it); if(!type) continue;
     // date : celle du panneau (« lun. 2 nov. »), l'année la plus proche du jour de lecture ; sinon la colonne du jour
     let date='';
@@ -6907,12 +6914,12 @@ async function lireSourceImport(src, setP){
   if(typeof src==='string'){
     // résultat du favori « 📖 Lire Doctolib » collé (Ctrl+V)
     if(/^\s*\{"suiviSommeil":"doctolib-v1"/.test(src)){
-      try{ const rows=lignesLectureDoctolib(src.trim());
+      try{ const rows=lignesLectureDoctolib(src.trim()), nAnn=(JSON.parse(src.trim()).items||[]).filter(i=>i.annule).length, txtAnn=nAnn?` 🚫 ${nAnn} rendez-vous barré(s) = annulé(s) : ignoré(s).`:'';
         if(/"site":"PSG"/.test(src)){ imp.analyse='PSG'; const n=t=>rows.filter(r=>r._somnum===t).length;
-          return {rows, msg:`📖 Lecture Doctolib Somnum : ${n('psg')} polysomnographie(s) → ligne PSG (fusionnée avec le compte rendu du même jour) + comptabilité AMQP014 ; ${n('annonce')} 1re(s) consultation(s) + résultats → date d'annonce + APC ; ${n('suivi')} consultation(s) de suivi → 3 mois / annuel + comptabilité. Les lignes de comptabilité ajoutées sont surlignées jusqu'à leur validation.`}; }
+          return {rows, msg:`📖 Lecture Doctolib Somnum : ${n('psg')} polysomnographie(s) → ligne PSG (fusionnée avec le compte rendu du même jour) + comptabilité AMQP014 ; ${n('annonce')} 1re(s) consultation(s) + résultats → date d'annonce + APC ; ${n('suivi')} consultation(s) de suivi → 3 mois / annuel + comptabilité. Les lignes de comptabilité ajoutées sont surlignées jusqu'à leur validation.${txtAnn}`}; }
         if(rows.some(r=>r._motif)){ const n=t=>rows.filter(r=>r._motif===t).length;
-          return {rows, msg:`📖 Lecture Doctolib (motifs sommeil) : ${n('test')} test(s) du sommeil → « Rien de fait » ; ${n('recup')} récupère polygraphe → comme un test ; ${n('annonce')} annonce(s) de résultats → « Terminé » + date d'annonce ; ${n('suivi')} consultation(s) de suivi → choisissez 4 mois / annuelle / ponctuelle. Les autres motifs sont ignorés.`}; }
-        return {rows, msg:rows.length?`📖 Lecture Doctolib : ${rows.length} médecin(s) adresseur(s) trouvé(s) ; seuls les patients déjà dans votre tableau sont cochés.`:'📖 Lecture Doctolib : aucun « adressé par » trouvé sur la page lue.'}; }
+          return {rows, msg:`📖 Lecture Doctolib (motifs sommeil) : ${n('test')} test(s) du sommeil → « Rien de fait » ; ${n('recup')} récupère polygraphe → comme un test ; ${n('annonce')} annonce(s) de résultats → « Terminé » + date d'annonce ; ${n('suivi')} consultation(s) de suivi → choisissez 4 mois / annuelle / ponctuelle. Les autres motifs sont ignorés.${txtAnn}`}; }
+        return {rows, msg:rows.length?`📖 Lecture Doctolib : ${rows.length} médecin(s) adresseur(s) trouvé(s) ; seuls les patients déjà dans votre tableau sont cochés.`:'📖 Lecture Doctolib : aucun « adressé par » trouvé sur la page lue.'+txtAnn}; }
       catch(e){ console.error(e); return {rows:[], msg:'Lecture Doctolib illisible : recommencez la lecture.'}; }
     }
     return {rows:texteVersConsultations(src,imp.annee)};
@@ -7040,6 +7047,18 @@ async function impCharger(srcs){
   imp.msg=(ajouter?`➕ Ajouté à l'aperçu en cours :\n`:'')+msgs.join('\n')+(tous.length||ajouter||msgs.some(m=>/✅|↩️/.test(m))?'':'\nAucune consultation reconnue.');
   renderImport();
 }
+// Ligne de l'aperçu d'import qui demande une vérification (sinon : « sûre », importable d'un clic)
+function aVerifierImport(r){
+  if(!r.nom) return 'nom du patient non lu';
+  if(r.dupImp>=0) return 'en double dans cet import';
+  if(r.proche) return 'ressemble à un patient déjà connu : même patient ?';
+  if((r._somnum||r._agenda||r._adr||r._motif) && !r.date) return 'date non lue';
+  if(r._ocr && /^\d{2,3}$/.test(r.iah||'')) return 'IAH à vérifier (virgule perdue ?)';
+  if(r._somnum || r._presta || r._adr || r._agenda || (r._nox&&r.maj)) return '';
+  if(r.ex) return 'examen déjà dans le tableau';
+  if(r.connu) return 'patient déjà dans le tableau (autre date)';
+  return '';
+}
 function renderImport(){
   const app=document.getElementById('app'), R=imp.rows;
   const estMaj=r=>r._nox && r.maj;
@@ -7058,6 +7077,7 @@ function renderImport(){
         r.changes.map(x=>`<span class="${imp.majCols[x.f]?'':'muted'}" style="${imp.majCols[x.f]?'':'text-decoration:line-through'}">${{statut:'Statut',iah:'IAH',date:'Date',commentaire:'Commentaire'}[x.f]} : ${esc(x.de)} → <b>${esc(x.aTxt)}</b></span>`).join(' · ')}</td>
     </tr>`;}).join('')}</tbody></table></div>`;
   const nSel=R?R.filter(r=>r.sel).length:0, nDblSel=doublons.filter(r=>r.sel).length;
+  const nSur=R?R.filter(r=>r.sel && !aVerifierImport(r)).length:0, nAVerif=R?R.filter(r=>aVerifierImport(r)).length:0;
   const lab=v=>(STATUTS.find(s=>s.v===(v||'rien'))||{}).label;
   // Ce qui existe déjà pour un doublon potentiel
   const pourquoi=r=>{
@@ -7125,8 +7145,8 @@ function renderImport(){
     : `<span class="badge" style="background:${r._motif==='recup'?'#20c997':'#6070d8'};color:#fff">${r._motif==='recup'?'récupère polygraphe':r._motif==='test'?'test du sommeil':'bleu foncé / violet'}</span> ajouté en <b>Rien de fait</b>${r._motif?' (polygraphie)':''}`;
   const tableApercu=(liste,dbl)=>`<div class="tablewrap"><table>
     <thead><tr><th></th>${dbl?'<th>Patient reconnu : que faire ?</th>':''}<th>Date</th><th>Nom</th><th>Prénom</th><th>IAH</th><th>Statut</th><th>Traitement</th><th>Prestataire</th><th>Médecin adresseur</th><th>Commentaire</th>${plusieurs?'<th>Fichier</th>':''}${agenda?`<th>${R.some(r=>r._agenda)?'Agenda / ce qui sera fait':'Ce qui sera fait'}</th>`:''}</tr></thead>
-    <tbody>${liste.map(r=>{ const i=R.indexOf(r), suspect=r._ocr&&/^\d{2,3}$/.test(r.iah); return `<tr data-i="${i}" data-sel="${i}" style="${r.sel?'':'opacity:.45'}">
-      <td class="cell-sel" title="Cliquer pour cocher · glisser pour cocher plusieurs lignes · Maj+clic pour une plage"><input type="checkbox" data-f="sel" ${r.sel?'checked':''}></td>
+    <tbody>${liste.map(r=>{ const i=R.indexOf(r), suspect=r._ocr&&/^\d{2,3}$/.test(r.iah), av=aVerifierImport(r); return `<tr data-i="${i}" data-sel="${i}" class="${av?'imp-averif':'imp-sur'}" style="${r.sel?'':'opacity:.45'}">
+      <td class="cell-sel" title="${av?'⚠️ À vérifier : '+esc(av)+' — ':'✅ Ligne sûre — '}cliquer pour cocher · glisser pour cocher plusieurs lignes · Maj+clic pour une plage"><input type="checkbox" data-f="sel" ${r.sel?'checked':''}>${av?'<span class="imp-av" aria-label="à vérifier">⚠️</span>':''}</td>
       ${dbl?`<td class="hint" style="min-width:260px">${pourquoi(r)}</td>`:''}
       <td><input type="date" data-f="date" value="${esc(r.date)}"></td>
       <td><input type="text" data-f="nom" value="${esc(r.nom)}"></td>
@@ -7164,8 +7184,8 @@ function renderImport(){
     ${R&&R.length?`
     <div class="card">
       <div class="toolbar" style="margin-top:0"><b>Aperçu — ${esc(imp.source)}</b><span class="muted">${R.length} ligne(s) lue(s) : ${nouvelles.length} nouvelle(s)${majs.length?`, ${majs.length} déjà dans le tableau (${aMaj.filter(r=>r.changes.length&&r.dupImp<0).length} à mettre à jour, ${aJour.length} déjà à jour)`:''}, ${doublons.length} doublon(s) potentiel(s)</span>
-        <div class="spacer"></div><button id="imp-vider" title="Effacer l'aperçu pour recommencer">🗑 Vider l'aperçu</button><button id="imp-all">Tout cocher / décocher</button><button class="primary" id="imp-go">Importer les ${nSel} ligne(s) cochée(s)</button></div>
-      <p class="hint">Vérifiez et corrigez si besoin avant d'importer (surtout après lecture d'une capture : les IAH surlignés en jaune ont peut-être perdu leur virgule). Seules les lignes cochées sont importées.</p>
+        <div class="spacer"></div><button id="imp-vider" title="Effacer l'aperçu pour recommencer">🗑 Vider l'aperçu</button><button id="imp-all">Tout cocher / décocher</button>${nAVerif?`<button class="primary imp-surs" id="imp-surs" ${nSur?'':'disabled'} title="Importe les lignes cochées qui ne demandent aucune vérification ; les ${nAVerif} ligne(s) marquée(s) ⚠️ restent dans l’aperçu pour être vérifiées">✅ Importer les ${nSur} ligne(s) sûre(s)</button>`:''}<button class="${nAVerif?'':'primary'}" id="imp-go">Importer les ${nSel} ligne(s) cochée(s)</button></div>
+      ${nAVerif?`<p class="imp-bandeau-av">⚠️ <b>${nAVerif} ligne(s) à vérifier</b> (marquées ⚠️ : patient qui ressemble à un autre, doublon, nom ou date non lus…). <b>✅ Importer les lignes sûres</b> importe tout le reste et garde ces lignes ici pour les vérifier ensuite.</p>`:''}<p class="hint">Vérifiez et corrigez si besoin avant d'importer (surtout après lecture d'une capture : les IAH surlignés en jaune ont peut-être perdu leur virgule). Seules les lignes cochées sont importées.</p>
     </div>
     ${aMaj.length?`
     <div class="card card-maj">
@@ -7215,13 +7235,15 @@ function renderImport(){
   const ex=document.getElementById('dbl-exclure'), inc=document.getElementById('dbl-inclure');
   if(ex) ex.onclick=()=>{ doublons.forEach(r=>r.sel=false); renderImport(); };
   if(inc) inc.onclick=()=>{ doublons.forEach(r=>r.sel=true); renderImport(); };
-  document.getElementById('imp-go').onclick=async()=>{
+  const lancerImport=async sures=>{
     if(!imp.analyse){ const a=await demanderLieu('Ces consultations ont eu lieu à :'); if(!a) return; imp.analyse=a; }
     let nN=0,nM=0;
     let nU=0, nC=0, nS=0, nP=0, nA=0, nSo=0; const ksSomnum=[];
     const an=imp.analyse||''; // import « PMB » ou « Somnum » : analyse notée sur les consultations ajoutées ou complétées
     // Lignes NON cochées mais correspondant à une consultation déjà présente : on complète quand même ses cases vides
-    for(const r of R.filter(r=>!r.sel && r.nom && !(r._nox&&r.maj) && r._agenda!=='suivi' && !r._presta && !r._somnum)){
+    // « lignes sûres » : les lignes à vérifier sont mises de côté (rien n'est écrit pour elles) et restent dans l'aperçu
+    const garde=sures?R.filter(r=>aVerifierImport(r)):[]; garde.forEach(r=>{ r._selAvant=r.sel; r._garde=true; r.sel=false; });
+    for(const r of R.filter(r=>!r.sel && !r._garde && r.nom && !(r._nox&&r.maj) && r._agenda!=='suivi' && !r._presta && !r._somnum)){
       const ex=r._agenda==='bleu'?null:existante(r);
       const cible=ex || (r.connu && rowsOf(r).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0]);
       if(!cible) continue;
@@ -7279,10 +7301,13 @@ function renderImport(){
     }
     save();
     importLog={done:true, lines:[`✅ ${nN} consultation(s) ajoutée(s), ${nM} complétée(s)${nU?`, ${nU} mise(s) à jour`:''}${nS?`, ${nS} date(s) de suivi notée(s) (page Patients PPC)`:''}${nSo?`, ${nSo} rendez-vous Somnum intégré(s) (lignes de comptabilité à valider)`:''}${nP?`, ${nP} patient(s) PPC du prestataire ajouté(s) ou mis à jour`:''}${nA?`, ${nA} médecin(s) adresseur(s) noté(s)`:''}${nC?`, ${nC} doublon(s) non importé(s) mais complété(s) (date, IAH… manquants)`:''} depuis « ${esc(imp.source)} ».`]};
-    imp={rows:null, source:'', annee:imp.annee, msg:'', analyse:''};
-    location.hash='consultations';
+    if(garde.length){ garde.forEach(r=>{ r.sel=r._selAvant; delete r._selAvant; delete r._garde; }); imp.rows=garde; marquerDoublons(imp.rows);
+      imp.msg=`✅ Lignes sûres importées. Il reste ${garde.length} ligne(s) à vérifier ci-dessous : corrigez-les, puis importez-les (ou videz l'aperçu).`; renderImport(); window.scrollTo(0,0); }
+    else { imp={rows:null, source:'', annee:imp.annee, msg:'', analyse:''}; location.hash='consultations'; }
     if(ksSomnum.length) setTimeout(()=>fenetreMessagesSomnum([...new Set(ksSomnum)]), 400); // patients de polysomnographie : message Doctolib à envoyer ?
   };
+  document.getElementById('imp-go').onclick=()=>lancerImport(false);
+  const bs=document.getElementById('imp-surs'); if(bs) bs.onclick=()=>lancerImport(true);
 }
 
 /* ============ Import des rapports (polygraphies, rapports PPC, listes) ============ */
