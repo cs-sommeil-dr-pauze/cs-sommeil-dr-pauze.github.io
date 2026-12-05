@@ -458,6 +458,11 @@ table.fixed tr.mois input.sel-mois{width:15px;height:15px;margin:0 6px 0 0;verti
 #t-consult.t-duo{border-collapse:collapse}
 #t-consult.t-duo>tbody>tr.duo>td{padding:4px 0 12px;background:transparent;border:0}
 .duo-grille{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-start}
+.sem-grille{display:grid;grid-template-columns:repeat(2,calc(var(--mw) + 14px));gap:10px 20px;align-items:start}
+@media (max-width:1100px){.sem-grille{grid-template-columns:calc(var(--mw) + 14px)}}
+.sem-boite{border:1px solid var(--line);border-radius:10px;padding:4px 6px 6px;background:var(--card)}
+.sem-boite-t{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;color:var(--muted);padding:1px 4px 4px;border-bottom:1px solid var(--line);margin-bottom:3px}
+.sem-boite-t b{margin-left:auto;font-size:11px;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:8px;padding:0 7px;color:var(--ink)}
 table.mini{flex:none}
 .cols-menu[hidden]{display:none}
 .a-informer-l{flex:none;font-size:11px;font-weight:600;color:#c2410c;background:color-mix(in srgb,#e8590c 14%,var(--card));border:1px solid color-mix(in srgb,#e8590c 40%,transparent);border-radius:999px;padding:0 8px;line-height:18px;white-space:nowrap}
@@ -497,7 +502,8 @@ select.sel-controle.v-aprogrammer{background:var(--warn-soft);color:var(--warn);
 input.num.val-ok{color:var(--ok)} input.num.val-warn{color:var(--warn)} input.num.val-bad{color:var(--bad)}
 .btn-filtre.on{background:var(--accent);border-color:var(--accent);color:#fff}
 /* Séparateurs de mois */
-tr.mois td{background:var(--mois-bg);color:#fff;font-weight:700;font-size:13px;padding:5px 10px;cursor:pointer;border-top:8px solid var(--bg)}
+tr.mois td{background:var(--mois-bg);color:#fff;font-weight:700;font-size:14.5px;padding:9px 12px;cursor:pointer;border-top:22px solid var(--bg);box-shadow:inset 0 -4px 0 color-mix(in srgb,#000 22%,transparent)}
+#t-consult tr.mois td{padding-top:8px;padding-bottom:9px}
 tr.mois:first-child td{border-top:0}
 tr.mois .fl{display:inline-block;width:14px}
 tr.sem-sep td{padding:0 10px !important;height:13px;line-height:12px;border:0 !important;border-top:2px solid color-mix(in srgb,var(--ink) 32%,transparent) !important;background:color-mix(in srgb,var(--ink) 3%,transparent) !important;font-size:10px;color:var(--muted);text-align:left;padding-left:34px !important;white-space:nowrap;overflow:hidden}
@@ -518,7 +524,7 @@ img.logo-an{height:16px;width:auto;flex:none;vertical-align:-3px;margin-right:4p
 .compta-titre img.logo-an{height:18px;margin:0}
 .compta .compta-an{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;padding:4px 14px;min-width:120px}
 .compta .compta-an b{font-size:17px;color:var(--ok)}
-tr.mois .mois-alerte{background:#f5c400;color:#3d2e00;border-radius:8px;padding:1px 7px;font-weight:600}
+tr.mois .mois-alerte{font-size:11px;font-weight:600;opacity:.6;border:1px solid currentColor;border-radius:8px;padding:0 6px;line-height:16px;cursor:help}
 /* Communication des résultats */
 /* Contact avec le patient : icônes cliquables (la couleur = choisi) */
 .contact{display:flex;gap:6px;justify-content:center;align-items:center}
@@ -2316,8 +2322,8 @@ function fillConsultRows(){
   };
   // vue simplifiée : les plus récents dans la colonne de gauche, la suite dans celle de droite
   const W=largeursSimples(), totW=ORD.reduce((s,c)=>s+W[c.k],0);
-  const mini=liste=>`<table class="fixed mini" style="width:${totW}px"><colgroup>${ORD.map(c=>`<col data-k="${c.k}" style="width:${W[c.k]}px">`).join('')}</colgroup>
-    <thead><tr>${ORD.map(c=>c.k==='_sel'?'<th class="cell-sel"></th>':th(c.k,c.label).replace('</th>',`<span class="rz rz-s" data-k="${c.k}" title="Glisser pour régler la largeur (les colonnes suivantes se décalent)"></span></th>`)).join('')}</tr></thead><tbody>${liste.map(ligne).join('')}</tbody></table>`;
+  const mini=(liste,tete=true)=>`<table class="fixed mini" style="width:${totW}px"><colgroup>${ORD.map(c=>`<col data-k="${c.k}" style="width:${W[c.k]}px">`).join('')}</colgroup>
+    <thead${tete?'':' hidden'}><tr>${ORD.map(c=>c.k==='_sel'?'<th class="cell-sel"></th>':th(c.k,c.label).replace('</th>',`<span class="rz rz-s" data-k="${c.k}" title="Glisser pour régler la largeur (les colonnes suivantes se décalent)"></span></th>`)).join('')}</tr></thead><tbody>${liste.map(ligne).join('')}</tbody></table>`;
   // vignette : date de l'examen, NOM Prénom, IAH (couleur selon la sévérité) ; un clic ouvre la fiche du patient
   // IAH > 30 : sigle ⚠ et IAH surligné en rouge ; patient appareillé (PPC) : logo du prestataire et vignette mise en avant
   const vignette=c=>{ const de=dateExamen(c)||c.date, grave=num(c.iah)>30, ppc=c.traitement==='PPC';
@@ -2325,8 +2331,11 @@ function fillConsultRows(){
       <span class="vg-tete"><span class="vg-date">${de?esc(fmtDate(de)):'<span class="muted">sans date</span>'}</span>${ppc?`<span class="vg-presta">${logoPresta(c.prestataire)||`<span class="vg-ppc-txt">PPC${c.prestataire?' · '+esc(c.prestataire):''}</span>`}</span>`:''}</span>
       <span class="vg-nom"><b>${esc(c.nom||'?')}</b> ${esc(c.prenom||'')}</span>
       <span class="vg-iah ${classeIAH(c.iah)}">${c.iah?(grave?`<mark class="vg-iah30" title="IAH supérieur à 30 : apnée sévère">⚠ IAH <b>${esc(c.iah)}</b></mark>`:`IAH <b>${esc(c.iah)}</b>`):'<span class="muted">IAH —</span>'}</span></button>`; };
-  const lignes=liste=>{ if(vign) return `<tr class="vg-tr"><td colspan="1"><div class="vg-grille">${liste.map(vignette).join('')}</div></td></tr>`;
+  const lignes=(liste,parSemaine)=>{ if(vign) return `<tr class="vg-tr"><td colspan="1"><div class="vg-grille">${liste.map(vignette).join('')}</div></td></tr>`;
     if(!simple) return liste.map(ligne).join('');
+    // mois trié par date : une case par semaine, rangées sur deux colonnes
+    if(parSemaine){ const S=[]; for(const c of liste){ const s=c.date?clePeriode(c.date,'semaine'):'sans'; let g=S[S.length-1]; if(!g||g.s!==s) S.push(g={s,l:[]}); g.l.push(c); }
+      return `<tr class="duo"><td colspan="1"><div class="sem-grille" style="--mw:${totW}px">${S.map((g,i)=>`<div class="sem-boite"><div class="sem-boite-t"><span>${g.s==='sans'?'Sans date':esc(libPeriode(g.s,'semaine'))}</span><b>${g.l.length}</b></div>${mini(g.l,i<2)}</div>`).join('')}</div></td></tr>`; }
     const n=Math.ceil(liste.length/2);
     return `<tr class="duo"><td colspan="1"><div class="duo-grille">${mini(liste.slice(0,n))}${liste.length>n?mini(liste.slice(n)):'<div></div>'}</div></td></tr>`; };
 
@@ -2338,10 +2347,11 @@ function fillConsultRows(){
       const ferme=!!view.moisFermes[g.m], nA=g.rows.filter(alerte).length, nP=g.rows.filter(c=>c.traitement==='PPC').length;
       const prestas=PRESTATAIRES.map(p=>[p,g.rows.filter(c=>c.traitement==='PPC'&&c.prestataire===p).length]).filter(x=>x[1]);
       return `<tr class="mois" data-m="${g.m}"><td colspan="${NC}"><div class="mois-ligne"><input type="checkbox" class="sel-mois" title="Cocher tout le mois" ${g.rows.every(c=>view.sel.has(c.id))?'checked':''}> <span class="fl">${ferme?'▸':'▾'}</span> ${g.m==='sans'?'Sans date':nomMois(g.m)}
-        <span class="mois-n">${g.rows.length} consultation${g.rows.length>1?'s':''}${nP?` · ${nP} sous PPC`:''}${nA?` · <span class="mois-alerte">${nA} IAH &gt; 30 non terminé${nA>1?'s':''}</span>`:''}${(n=>n?` · <button class="mois-informer" data-informer-mois="${g.m}" title="Choisir les patients à prévenir et copier la liste pour « Informer via Doctolib »">📣 ${n} à informer</button>`:'')(g.rows.filter(aInformer).length)}</span>
+        <span class="mois-n">${g.rows.length} consultation${g.rows.length>1?'s':''}${nP?` · ${nP} sous PPC`:''}${(n=>n?` · <button class="mois-informer" data-informer-mois="${g.m}" title="Choisir les patients à prévenir et copier la liste pour « Informer via Doctolib »">📣 ${n} à informer</button>`:'')(g.rows.filter(aInformer).length)}</span>
         ${prestas.map(([p,n])=>{ const pc=Math.round(n/nP*100); return `<span class="presta mois-presta" style="--pc:${couleurPresta(p)}" title="${n} patient${n>1?'s':''} ${esc(p)} sur ${nP} sous PPC ce mois-ci (${pc} %)">${LOGOS_PRESTA[p]?logoPresta(p):`${esc(p)} `}<b class="mois-abs">${n}</b><span class="mois-sep" aria-hidden="true"></span><span class="mois-pct">${pc} %</span></span>`; }).join('')}
+        ${nA?`<span class="mois-alerte" title="${nA} patient${nA>1?'s':''} avec IAH &gt; 30 dont le dossier n'est pas terminé">⚠ ${nA}</span>`:''}
         </div></td></tr>`
-        + (ferme?'':lignes(g.rows));
+        + (ferme?'':lignes(g.rows, k==='date'));
     }).join('');
     tb.querySelectorAll('tr.mois').forEach(tr=>tr.onclick=e=>{ if(e.target.matches('.sel-mois')) return;
       const inf=e.target.closest('[data-informer-mois]'); if(inf){ fenetreInformerDoctolib({mois:inf.dataset.informerMois}); return; } const m=tr.dataset.m; view.moisFermes[m]=!view.moisFermes[m]; fillConsultRows(); });
