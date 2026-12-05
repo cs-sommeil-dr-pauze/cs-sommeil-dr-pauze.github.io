@@ -252,6 +252,15 @@ th{position:relative}
 .gd-t tbody tr{cursor:pointer} .gd-t tbody tr:hover td{background:var(--accent-soft)}
 .gd-st-ok{color:var(--ok)} .gd-st-att{color:var(--warn);font-weight:600} .gd-st-comp{color:var(--muted)}
 .gd-tip{position:fixed;z-index:9999;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;padding:6px 10px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+/* Patients : affichage en vignettes */
+.vg-tr>td{padding:8px 4px !important;background:transparent !important}
+.vg-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.vg{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:9px 12px;border:1px solid var(--line);border-left:4px solid var(--line-strong);border-radius:10px;background:var(--card);cursor:pointer;font-size:13px;min-width:0;transition:box-shadow .12s,transform .12s}
+.vg:hover,.vg:focus-visible{box-shadow:0 4px 14px rgba(0,0,0,.12);transform:translateY(-1px);outline:none;border-color:var(--accent)}
+.vg.vg-fort{border-left-color:var(--warn)} .vg.vg-grave{border-left-color:var(--bad)}
+.vg-date{color:var(--muted);font-size:12px}
+.vg-nom{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.vg-iah{font-size:12.5px}
 th.tc-triable{cursor:pointer;user-select:none}
 th.tc-triable:hover{color:var(--ink)}
 .tc-fleche{font-size:.85em}
@@ -1604,8 +1613,13 @@ function colonnes(){
 // Colonnes masquées (× sur l'en-tête, ou menu « ☰ Colonnes ») : choix gardé dans ce navigateur. Le nom et la case restent toujours.
 // Vue simplifiée (par défaut) : chaque mois sur deux colonnes ; la flèche ▸ affiche toutes les colonnes
 const VUE_KEY='suiviSommeil_vueDetail', COLS_SIMPLES=['date','_sel','nom','prenom','iah','info','statut'];
-const vueDetaillee=()=>{ try{ return localStorage.getItem(VUE_KEY)==='1'; }catch(e){ return false; } };
+// Vignettes : 3e affichage, en lecture seule (date de l'examen, NOM Prénom, IAH), toujours regroupé par mois ; clic = fiche patient
+const VIGN_KEY='suiviSommeil_vueVignettes';
+const vueVignettes=()=>{ try{ return localStorage.getItem(VIGN_KEY)==='1'; }catch(e){ return false; } };
+const vueDetaillee=()=>{ try{ return !vueVignettes() && localStorage.getItem(VUE_KEY)==='1'; }catch(e){ return false; } };
 function basculerVue(){ try{ localStorage.setItem(VUE_KEY, vueDetaillee()?'0':'1'); }catch(e){} renderConsultations(); }
+// v = 'simple' | 'detail' | 'vignettes'
+function choisirVueConsult(v){ try{ localStorage.setItem(VIGN_KEY, v==='vignettes'?'1':'0'); if(v!=='vignettes') localStorage.setItem(VUE_KEY, v==='detail'?'1':'0'); }catch(e){} renderConsultations(); }
 // Largeurs des colonnes de la vue simplifiée : réglables à la souris (les suivantes se décalent) ou ajustées au contenu
 const LARG_SIMPLE_DEF={date:62,_sel:26,nom:150,prenom:130,iah:108,info:72,statut:110};
 const largeursSimples=()=>({...LARG_SIMPLE_DEF, ...((state.reglages||{}).largeursSimple||{})});
@@ -1856,7 +1870,7 @@ function renderConsultations(){
   const counts = Object.fromEntries(STATUTS.map(s=>[s.v,0]));
   state.consults.forEach(c=>counts[c.statut||'rien']++);
   const nAlerte=state.consults.filter(alerte).length;
-  const detail=vueDetaillee(), L=largeurs(), ORD=colonnesVisibles(), total=ORD.reduce((s,c)=>s+L[c.k],0), MASQ=colsMasquees();
+  const detail=vueDetaillee(), vign=vueVignettes(), L=largeurs(), ORD=colonnesVisibles(), total=ORD.reduce((s,c)=>s+L[c.k],0), MASQ=colsMasquees();
   const masque=optionsMasquees(), cMasque=comptaMasquee(), actifs=filtresActifs(), nDbl=nbDoublons(), nSomnum=state.consults.filter(c=>c.analyse==='PSG').length;
   const filtreRapide=view.fAlerte||view.fIah30||view.fStatut==='cr'||view.fAnalyse||view.fInformer||view.fTrait==='OAM'||view.fTrait==='PPC';
   app.innerHTML = `
@@ -1917,12 +1931,12 @@ function renderConsultations(){
       </div>
     </div>
     <datalist id="dl-adresseurs">${[...new Set(state.consults.map(c=>c.adresseur).filter(Boolean))].sort().map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
-    <div class="tab-outils"><button class="small${detail?' on':''}" id="b-vue" title="${detail?'Revenir à la vue simplifiée : chaque mois sur deux colonnes (date, nom, prénom, IAH, contact, statut)':'Afficher toutes les colonnes (médecin adresseur, traitement, prestataire, documents…)'}">${detail?'◂ Vue simplifiée':'▸ Toutes les colonnes'}</button>
-      ${detail?'':`<label class="hint cols-auto" title="Chaque colonne prend la largeur de son contenu le plus large, automatiquement. Glisser le bord d'un en-tête règle la largeur à la main (et désactive cet ajustement)."><input type="checkbox" id="cols-auto" ${ajustAuto()?'checked':''}> ↔ Colonnes ajustées au contenu</label>`}
+    <div class="tab-outils"><span class="cp-vues" role="group" aria-label="Affichage">${[['simple','▤ Simplifiée','Chaque mois sur deux colonnes (date, nom, prénom, IAH, contact, statut)'],['detail','▦ Toutes les colonnes','Toutes les colonnes : médecin adresseur, traitement, prestataire, documents…'],['vignettes','🗂️ Vignettes','Une vignette par patient (date de l’examen, nom, IAH), regroupées par mois — lecture seule, clic = fiche patient']].map(([v,l,t])=>`<button class="small${(v==='vignettes'?vign:v==='detail'?detail:!detail&&!vign)?' on':''}" data-vuec="${v}" title="${t}">${l}</button>`).join('')}</span>
+      ${detail||vign?'':`<label class="hint cols-auto" title="Chaque colonne prend la largeur de son contenu le plus large, automatiquement. Glisser le bord d'un en-tête règle la largeur à la main (et désactive cet ajustement)."><input type="checkbox" id="cols-auto" ${ajustAuto()?'checked':''}> ↔ Colonnes ajustées au contenu</label>`}
       <div class="cols-menu"${detail?'':' hidden'}><button class="small" id="b-cols" title="Choisir les colonnes affichées">☰ Colonnes${MASQ.size?` <b>(${MASQ.size} masquée${MASQ.size>1?'s':''})</b>`:''}</button>
       <div class="cols-liste" id="cols-liste" hidden>${colonnes().filter(c=>c.k!=='_sel').map(c=>`<label${c.k==='nom'?' class="muted" title="Toujours affichée"':''}><input type="checkbox" data-col="${c.k}" ${MASQ.has(c.k)?'':'checked'} ${c.k==='nom'?'disabled':''}> ${esc(LIB_COL(c))}</label>`).join('')}
         <button class="small" id="cols-tout">Tout afficher</button></div></div>
-      <span class="hint">Cliquez sur le nom d'un patient pour ouvrir sa fiche${detail?' · survolez un en-tête puis × pour masquer la colonne':' · glissez le bord droit d\'un en-tête pour régler la largeur'}</span></div>
+      <span class="hint">${vign?'Cliquez sur une vignette pour ouvrir la fiche du patient (lecture seule, regroupé par mois)':`Cliquez sur le nom d'un patient pour ouvrir sa fiche${detail?' · survolez un en-tête puis × pour masquer la colonne':' · glissez le bord droit d\'un en-tête pour régler la largeur'}`}</span></div>
     <div class="tablewrap" id="wrap-consult">${!detail?`<table id="t-consult" class="t-duo" style="width:100%"><tbody id="tbody"></tbody></table>`:`<table class="fixed" id="t-consult" data-total="${total}" style="width:max(${total}px,100%)">
       <colgroup>${ORD.map(c=>`<col data-k="${c.k}" style="width:${L[c.k]}px">`).join('')}</colgroup>
       <thead><tr>${ORD.map(c=>c.k==='_sel'?`<th class="cell-sel"><input type="checkbox" id="sel-all" title="Cocher / décocher toutes les lignes affichées"></th>`:c.k==='_act'?`<th data-k="_act" title="Glisser pour déplacer la colonne"><span class="th-masquer" data-masquer="_act" title="Masquer cette colonne">×</span><span class="rz" data-k="${c.k}"></span></th>`:th(c.k,c.label).replace('</th>',`${c.k==='nom'?'':`<span class="th-masquer" data-masquer="${c.k}" title="Masquer cette colonne">×</span>`}<span class="rz" data-k="${c.k}" title="Glisser pour régler la largeur"></span></th>`)).join('')}</tr></thead>
@@ -2007,7 +2021,7 @@ function renderConsultations(){
   app.querySelector('#g-mois').onchange=e=>{view.groupMois=e.target.checked; fillConsultRows();};
   app.querySelector('#rz-reset').onclick=()=>{ largeursMem=null; ordreMem=[]; try{ localStorage.removeItem(LARGEURS_KEY); localStorage.removeItem(ORDRE_KEY); }catch(e){}
     if(state.reglages){ delete state.reglages.largeurs; save(); } renderConsultations(); };
-  app.querySelector('#b-vue').onclick=basculerVue;
+  app.querySelectorAll('[data-vuec]').forEach(b=>b.onclick=()=>choisirVueConsult(b.dataset.vuec));
   const ca=app.querySelector('#cols-auto'); if(ca) ca.onchange=()=>{ state.reglages={...(state.reglages||{}), colsAuto:ca.checked}; save(); fillConsultRows(); };
   if(detail){
     bindSort(app.querySelector('#t-consult thead'), view, ()=>{ if(!colResizeVientDeFinir) renderConsultations(); });
@@ -2162,7 +2176,9 @@ function fillConsultRows(){
   const val=c=> k==='iah' ? num(c.iah) : k==='statut' ? STATUTS.findIndex(s=>s.v===(c.statut||'rien')) : k==='annonce' ? (((state.rdv||{})[patientKey(c)]||{}).annonce||'')
     : k==='prestataire' ? (c.traitement==='PPC'?c.prestataire:'') : (c[k]||'');
   // à valeur égale : ordre alphabétique des noms
-  rows.sort((a,b)=>cmpVals(val(a),val(b),d) || cmpVals(a.nom+' '+a.prenom, b.nom+' '+b.prenom, 1));
+  const vign=vueVignettes();
+  if(vign && k!=='date') rows.sort((a,b)=>cmpVals(a.date||'',b.date||'',-1) || cmpVals(a.nom+' '+a.prenom, b.nom+' '+b.prenom, 1));
+  else rows.sort((a,b)=>cmpVals(val(a),val(b),d) || cmpVals(a.nom+' '+a.prenom, b.nom+' '+b.prenom, 1));
   // vue simplifiée : chaque mois en deux colonnes (date, nom, prénom, IAH, contact, statut)
   const simple=!vueDetaillee(), tb=document.getElementById('tbody'), ORD=simple?COLS_SIMPLES.map(k=>COLS.find(c=>c.k===k)):colonnesVisibles(), NC=simple?1:ORD.length;
   if(!rows.length){ tb.innerHTML=`<tr><td colspan="${NC}" class="empty">${state.consults.length?'Aucun résultat.':'Aucune consultation. Cliquez sur « + Nouvelle consultation ».'}</td></tr>`; majSelection(rows); return; }
@@ -2198,12 +2214,19 @@ function fillConsultRows(){
   const W=largeursSimples(), totW=ORD.reduce((s,c)=>s+W[c.k],0);
   const mini=liste=>`<table class="fixed mini" style="width:${totW}px"><colgroup>${ORD.map(c=>`<col data-k="${c.k}" style="width:${W[c.k]}px">`).join('')}</colgroup>
     <thead><tr>${ORD.map(c=>c.k==='_sel'?'<th class="cell-sel"></th>':th(c.k,c.label).replace('</th>',`<span class="rz rz-s" data-k="${c.k}" title="Glisser pour régler la largeur (les colonnes suivantes se décalent)"></span></th>`)).join('')}</tr></thead><tbody>${liste.map(ligne).join('')}</tbody></table>`;
-  const lignes=liste=>{ if(!simple) return liste.map(ligne).join('');
+  // vignette : date de l'examen, NOM Prénom, IAH (couleur selon la sévérité) ; un clic ouvre la fiche du patient
+  const vignette=c=>{ const de=dateExamen(c)||c.date;
+    return `<button class="vg${num(c.iah)>30?' vg-grave':num(c.iah)>15?' vg-fort':''}" data-vg="${c.id}" title="Ouvrir la fiche de ${esc(c.nom)} ${esc(c.prenom||'')}">
+      <span class="vg-date">${de?esc(fmtDate(de)):'<span class="muted">sans date</span>'}</span>
+      <span class="vg-nom"><b>${esc(c.nom||'?')}</b> ${esc(c.prenom||'')}</span>
+      <span class="vg-iah ${classeIAH(c.iah)}">${c.iah?`IAH <b>${esc(c.iah)}</b>`:'<span class="muted">IAH —</span>'}</span></button>`; };
+  const lignes=liste=>{ if(vign) return `<tr class="vg-tr"><td colspan="1"><div class="vg-grille">${liste.map(vignette).join('')}</div></td></tr>`;
+    if(!simple) return liste.map(ligne).join('');
     const n=Math.ceil(liste.length/2);
     return `<tr class="duo"><td colspan="1"><div class="duo-grille">${mini(liste.slice(0,n))}${liste.length>n?mini(liste.slice(n)):'<div></div>'}</div></td></tr>`; };
 
   // Regroupement par mois (quand le tableau est trié par date)
-  if(k==='date' && view.groupMois!==false){
+  if((k==='date' || vign) && (view.groupMois!==false || vign)){
     view.moisFermes=view.moisFermes||{};
     const groupes=[]; for(const c of rows){ const m=(c.date||'').slice(0,7)||'sans'; let g=groupes[groupes.length-1]; if(!g||g.m!==m) groupes.push(g={m,rows:[]}); g.rows.push(c); }
     tb.innerHTML=groupes.map(g=>{
@@ -2222,7 +2245,8 @@ function fillConsultRows(){
       g.rows.forEach(c=>cb.checked?view.sel.add(c.id):view.sel.delete(c.id)); fillConsultRows();
     });
   } else tb.innerHTML=lignes(rows);
-  if(simple){ bindSort(tb, view, ()=>{ if(!colResizeVientDeFinir) renderConsultations(); }); bindLargeursSimples(tb); if(ajustAuto()) ajusterColsSimples(tb); }
+  if(vign) tb.querySelectorAll('[data-vg]').forEach(b=>b.onclick=()=>{ const c=state.consults.find(x=>x.id===b.dataset.vg); if(c) fichePatient(c); });
+  else if(simple){ bindSort(tb, view, ()=>{ if(!colResizeVientDeFinir) renderConsultations(); }); bindLargeursSimples(tb); if(ajustAuto()) ajusterColsSimples(tb); }
 
   // Cases à cocher : sélection de lignes pour les actions groupées
   selectionRapide(tb, 'consult', id=>view.sel.has(id), (id,on)=>on?view.sel.add(id):view.sel.delete(id), ()=>majSelection(rows));
