@@ -910,6 +910,7 @@ table.tc-large input,table.tc-large select{font-size:14px!important;padding:5px 
 .card-disc table{font-size:13px} .card-disc .toolbar{flex-wrap:wrap}
 tr.imp-averif td:first-child{box-shadow:inset 3px 0 0 #f08c00}.imp-av{margin-left:3px;font-size:12px}
 .imp-bandeau-av{margin:6px 0;padding:6px 10px;border-radius:8px;background:color-mix(in srgb,#f08c00 12%,transparent);border:1px solid color-mix(in srgb,#f08c00 40%,transparent)}
+tr.dbl-hors td{opacity:.45}tr.dbl-hors td:first-child{opacity:1}.dbl-n3{margin:0 0 6px}
 .imp-choix{display:inline-flex;align-items:center;gap:4px;margin-top:3px;font-weight:600}
 .imp-choix select{max-width:300px;font-weight:600;border-color:var(--accent)}
 .imp-proche{color:var(--alerte-ink);background:var(--alerte-soft);border-radius:5px;padding:0 4px}
@@ -4635,6 +4636,17 @@ function renommerPatient(de, vers){
   de.rows.forEach(c=>{ c.nom=vers.nom; c.prenom=vers.prenom; });
   deplacerCles(ko, patientKey(vers.rows[0]));
 }
+// Fusion d'un groupe de doublons : seulement les lignes cochées « Doublon ? » ; les lignes décochées restent séparées
+// et le groupe restant (ligne fusionnée + lignes décochées) n'est plus proposé
+function fusionnerGroupe(g, card){
+  const inc=[...card.querySelectorAll('[data-inc]')], ids=inc.length?inc.filter(x=>x.checked).map(x=>x.value):g.rows.map(c=>c.id);
+  const rows=g.rows.filter(c=>ids.includes(c.id));
+  if(rows.length<2){ toast('Cochez au moins deux lignes à fusionner'); return false; }
+  const r=card.querySelector('input[type=radio]:checked'), base=rows.find(c=>r && c.id===r.value)||rows[0];
+  fusionner(rows, base.id);
+  const reste=g.rows.filter(c=>c===base || !rows.includes(c));
+  if(reste.length>1){ const cle=reste.map(c=>c.id).sort().join('+'); if(!(state.distincts||[]).includes(cle)) state.distincts=(state.distincts||[]).concat(cle); }
+}
 function renderDoublons(){
   const app=document.getElementById('app'), G=groupesDoublons(), prob=G.filter(g=>g.probable), autres=G.filter(g=>!g.probable), P=nomsProches(), D=discordances();
   const lab=v=>(STATUTS.find(s=>s.v===(v||'rien'))||{}).label;
@@ -4642,7 +4654,8 @@ function renderDoublons(){
   const ligneD=c=>`<tr><td>${fmtDate(dateExamen(c))||'—'}</td><td><b>${esc(c.nom)}</b></td><td>${esc(c.prenom)}</td><td>${esc(c.iah)||'—'}</td><td>${c.analyse?esc(LIB_ANALYSE[c.analyse]||c.analyse):'—'}</td><td>${lab(c.statut)}</td>
       <td>${esc(c.traitement)||'—'}</td><td>${c.traitement==='PPC'?chipPresta(c.prestataire):'—'}</td><td><button class="small" data-fiche="${c.id}" title="Ouvrir la fiche du patient">Fiche</button></td></tr>`;
   const actionsD=d=>d.type==='fiches'
-      ? d.ecritures.map((e,j)=>`<button class="primary small" data-reunir="${j}">Une seule fiche : garder « ${esc(e.nom)} ${esc(e.prenom)} »</button>`).join('')+'<button class="small" data-ok>Ce sont des patients différents</button>'
+      ? (d.ecritures.length>2?`<span class="hint">Même patient :</span>${d.ecritures.map((e,j)=>`<label class="hint" title="Décocher : cette écriture est un autre patient (elle reste séparée)"><input type="checkbox" data-ecr="${j}" checked> ${esc(e.nom)} ${esc(e.prenom)}</label>`).join('')}<br>`:'')
+        +d.ecritures.map((e,j)=>`<button class="primary small" data-reunir="${j}">Une seule fiche : garder « ${esc(e.nom)} ${esc(e.prenom)} »</button>`).join('')+'<button class="small" data-ok>Ce sont des patients différents</button>'
     : d.type==='psgcompta' ? `<button class="primary small" data-remplir>Remplir les ${d.rows.length} : AMQP014 · 254,79 € · 32 € · CB</button><span class="hint">les cases déjà remplies ne sont pas modifiées</span>`
     : `<button class="small" data-ok>C'est normal (ne plus signaler)</button>${d.type==='iah'||d.type==='lieu'?'<span class="hint">même consultation en double ? fusionnez-la plus bas, dans « Doublons probables »</span>':''}`;
   const blocD=(d,i)=>`<div class="card card-disc" data-disc="${i}">
@@ -4663,12 +4676,13 @@ function renderDoublons(){
       <button class="primary small" data-garder="a">Oui, même patient : garder « ${esc(p.a.nom)} ${esc(p.a.prenom)} »</button>
       <button class="primary small" data-garder="b">Oui, même patient : garder « ${esc(p.b.nom)} ${esc(p.b.prenom)} »</button>
       <button class="small" data-act="diff">Non, ce sont deux patients différents</button></div></div>`;
-  const bloc=g=>`<div class="card" data-cle="${g.cle}">
-    <table><thead><tr><th>Garder</th><th>Date</th><th>Nom</th><th>Prénom</th><th>IAH</th><th>Contact</th><th>Statut</th><th>Traitement</th><th>Prestataire</th><th>Commentaire</th><th>Infos</th></tr></thead>
-    <tbody>${g.rows.map((c,i)=>`<tr><td><input type="radio" name="b-${g.cle}" value="${c.id}" ${i===0?'checked':''} title="Ligne gardée comme base"></td>
+  const bloc=g=>{ const n3=g.rows.length>2; return `<div class="card" data-cle="${g.cle}">
+    ${n3?`<p class="hint dbl-n3">🔀 ${g.rows.length} lignes : <b>décochez « Doublon ? »</b> pour une ligne qui n'en est pas un (autre consultation) — elle restera séparée et ne sera plus proposée avec les autres.</p>`:''}
+    <table><thead><tr>${n3?'<th title="Lignes à fusionner entre elles">Doublon ?</th>':''}<th>Garder</th><th>Date</th><th>Nom</th><th>Prénom</th><th>IAH</th><th>Contact</th><th>Statut</th><th>Traitement</th><th>Prestataire</th><th>Commentaire</th><th>Infos</th></tr></thead>
+    <tbody>${g.rows.map((c,i)=>`<tr data-id="${c.id}">${n3?`<td><input type="checkbox" data-inc value="${c.id}" checked title="Décocher : cette ligne n'est pas un doublon des autres (elle reste séparée)"></td>`:''}<td><input type="radio" name="b-${g.cle}" value="${c.id}" ${i===0?'checked':''} title="Ligne gardée comme base"></td>
       <td>${fmtDate(c.date)||'—'}</td><td><b>${esc(c.nom)}</b></td><td>${esc(c.prenom)}</td><td>${esc(c.iah)||'—'}</td><td>${c.info?`<span class="ct on" title="${esc(c.info)}">${ICONES_CONTACT[c.info]||esc(c.info)}</span>`:'—'}</td><td>${lab(c.statut)}</td>
       <td>${esc(c.traitement)||'—'}</td><td>${c.traitement==='PPC'?chipPresta(c.prestataire):'—'}</td><td>${esc(c.commentaire||'')}</td><td>${nbInfos(c)}${i===0?' <span class="badge sev-n">la plus complète</span>':''}</td></tr>`).join('')}</tbody></table>
-    <div class="toolbar" style="margin:6px 0 0"><button class="primary small" data-act="fus">Fusionner</button><button class="small" data-act="dist">Ce ne sont pas des doublons</button></div></div>`;
+    <div class="toolbar" style="margin:6px 0 0"><button class="primary small" data-act="fus">${n3?'Fusionner les lignes cochées':'Fusionner'}</button><button class="small" data-act="dist">${n3?'Aucune n’est un doublon':'Ce ne sont pas des doublons'}</button></div></div>`; };
   app.innerHTML=`<p><a href="#consultations">← Consultations</a></p>
     <div class="toolbar"><h2 style="margin:0">🔍 Vérifier : doublons et discordances</h2><span class="hint"><a href="#doublons" data-aller="discord">${D.length} discordance(s)</a> · <a href="#doublons" data-aller="dbl-prob">${prob.length} doublon(s) probable(s)</a> · <a href="#doublons" id="aller-proches">${P.length} nom(s) proche(s) à vérifier ↓</a></span>${prob.length?`<div class="spacer"></div><button class="primary" id="fus-tout">Fusionner les ${prob.length} doublons probables</button>`:''}</div>
     <p class="hint">À la fusion, la ligne cochée (par défaut la plus complète) est gardée : ses cases vides sont complétées par celles des autres lignes, le statut le plus avancé est retenu, les commentaires sont réunis, puis les autres lignes sont supprimées. Les suivis PPC et OAM sont regroupés.</p>
@@ -4692,8 +4706,12 @@ function renderDoublons(){
     const ok=card.querySelector('[data-ok]'); if(ok) ok.onclick=()=>{ if(d.cle){ state.distincts=(state.distincts||[]).concat(d.cle); save(); } renderDoublons(); };
     const rp=card.querySelector('[data-remplir]'); if(rp) rp.onclick=()=>{ const n=remplirPSG(); save(); toast(`💶 ${n} PSG Somnum complétée(s) en comptabilité ✔`); renderDoublons(); };
     card.querySelectorAll('[data-reunir]').forEach(b=>b.onclick=()=>{
-      const vers=d.ecritures[+b.dataset.reunir];
-      for(const e of d.ecritures){ if(e.k===vers.k) continue;
+      const vers=d.ecritures[+b.dataset.reunir], cbs=[...card.querySelectorAll('[data-ecr]')];
+      const avec=cbs.length?d.ecritures.filter((e,j)=>e===vers || cbs[j].checked):d.ecritures;
+      if(avec.length<2){ toast('Cochez au moins deux écritures du même patient'); return; }
+      const reste=d.ecritures.filter(e=>e===vers || !avec.includes(e)); // écritures décochées : autre patient, plus proposé avec celle-ci
+      if(reste.length>1) state.distincts=(state.distincts||[]).concat('disc:fiches:'+reste.map(e=>e.k).sort().join('#'));
+      for(const e of avec){ if(e.k===vers.k) continue;
         state.consults.filter(c=>c.nom && patientKey(c)===e.k).forEach(c=>{ c.nom=vers.nom; c.prenom=vers.prenom; });
         deplacerCles(e.k, vers.k); }
       save(); toast(`Une seule fiche : ${vers.nom} ${vers.prenom} ✔`); renderDoublons(); });
@@ -4711,13 +4729,16 @@ function renderDoublons(){
   const parCle=Object.fromEntries(G.map(g=>[g.cle,g]));
   app.querySelectorAll('[data-cle]').forEach(card=>{
     const g=parCle[card.dataset.cle];
-    card.querySelector('[data-act=fus]').onclick=()=>{ fusionner(g.rows, card.querySelector('input[type=radio]:checked').value); save(); toast('Lignes fusionnées ✔'); renderDoublons(); };
+    card.querySelectorAll('[data-inc]').forEach(cb=>cb.onchange=()=>{ const tr=cb.closest('tr'); tr.classList.toggle('dbl-hors',!cb.checked);
+      const r=tr.querySelector('input[type=radio]'); if(!cb.checked && r.checked){ const autre=[...card.querySelectorAll('[data-inc]')].find(x=>x.checked); if(autre) autre.closest('tr').querySelector('input[type=radio]').checked=true; } r.disabled=!cb.checked;
+      card.querySelector('[data-act=fus]').textContent=`Fusionner les ${[...card.querySelectorAll('[data-inc]')].filter(x=>x.checked).length} lignes cochées`; });
+    card.querySelector('[data-act=fus]').onclick=()=>{ if(fusionnerGroupe(g, card)===false) return; save(); toast('Lignes fusionnées ✔'); renderDoublons(); };
     card.querySelector('[data-act=dist]').onclick=()=>{ state.distincts=(state.distincts||[]).concat(g.cle); save(); renderDoublons(); };
   });
   const ft=document.getElementById('fus-tout');
   if(ft) ft.onclick=()=>{
     if(!confirm(`Fusionner les ${prob.length} groupes de doublons probables, en gardant à chaque fois la ligne cochée (la plus complète par défaut) ?`)) return;
-    for(const g of prob){ const card=app.querySelector(`[data-cle="${g.cle}"]`); fusionner(g.rows, card.querySelector('input[type=radio]:checked').value); }
+    for(const g of prob){ const card=app.querySelector(`[data-cle="${g.cle}"]`); fusionnerGroupe(g, card); }
     save(); toast(`${prob.length} doublon(s) fusionné(s) ✔`); renderDoublons();
   };
 }
