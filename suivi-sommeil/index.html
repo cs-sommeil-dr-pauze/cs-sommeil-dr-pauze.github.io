@@ -539,6 +539,7 @@ button.mois-informer:hover{background:#c2410c;text-decoration:underline}
 body.selecting.lasso-on,body.selecting.lasso-on *{cursor:crosshair !important}
 /* date : bouton (plus d'icône calendrier) + petite fenêtre saisie / calendrier */
 .date-btn{all:unset;cursor:pointer;font-size:12px;color:var(--muted);padding:2px 5px;border-radius:5px;white-space:nowrap}
+.date-btn .dj{display:inline-block;min-width:24px;font-weight:600;color:var(--ink);opacity:.7}
 .date-btn:hover{background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent)}
 .dt-menu{padding:8px;gap:6px;width:236px}
 .dt-saisie{display:flex;gap:6px}
@@ -1189,6 +1190,8 @@ const esc = s => String(s??'').replace(/[&<>"']/g, ch=>({'&':'&amp;','<':'&lt;',
 const num = v => { if(v===''||v==null) return null; const n=parseFloat(String(v).replace(',','.')); return isNaN(n)?null:n; };
 const fmtDate = d => d ? d.split('-').reverse().join('/') : '';
 const dateCourte = d => d ? d.slice(8,10)+'/'+d.slice(5,7) : '';
+// jour de la semaine en 3 lettres (« Lun », « Mar »…)
+const JOURS3=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'], jour3 = d => d ? JOURS3[new Date(d+'T12:00').getDay()] : '';
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2500); }
 
 function severity(iah){
@@ -1701,8 +1704,8 @@ function basculerVue(){ try{ localStorage.setItem(VUE_KEY, vueDetaillee()?'0':'1
 // v = 'simple' | 'detail' | 'vignettes'
 function choisirVueConsult(v){ try{ localStorage.setItem(VIGN_KEY, v==='vignettes'?'1':'0'); if(v!=='vignettes') localStorage.setItem(VUE_KEY, v==='detail'?'1':'0'); }catch(e){} renderConsultations(); }
 // Largeurs des colonnes de la vue simplifiée : réglables à la souris (les suivantes se décalent) ou ajustées au contenu
-const LARG_SIMPLE_DEF={date:62,_sel:26,nom:150,prenom:130,iah:108,info:72,statut:110};
-const largeursSimples=()=>({...LARG_SIMPLE_DEF, ...((state.reglages||{}).largeursSimple||{})});
+const LARG_SIMPLE_DEF={date:82,_sel:26,nom:150,prenom:130,iah:108,info:72,statut:110};
+const largeursSimples=()=>{ const W={...LARG_SIMPLE_DEF, ...((state.reglages||{}).largeursSimple||{})}; W.date=Math.max(W.date||0, 82); return W; }; // place pour « Lun 02/12 »
 const ajustAuto=()=>(state.reglages||{}).colsAuto!==false;
 function poserLargeursSimples(tb, W){ const tot=COLS_SIMPLES.reduce((s,k)=>s+W[k],0);
   tb.querySelectorAll('table.mini').forEach(t=>{ t.style.width=tot+'px'; t.querySelectorAll('col[data-k]').forEach(c=>{ c.style.width=W[c.dataset.k]+'px'; }); }); }
@@ -2287,7 +2290,7 @@ function fillConsultRows(){
     const cls=[isPPC?'row-ppc':'', alerte(c)?'row-alerte':'', num(c.iah)>30?'row-iah30':'', st==='cr'?'row-cr':''].filter(Boolean).join(' ');
     const cellules={
       _sel:`<td class="cell-sel" title="Cliquer pour cocher · glisser vers le haut ou le bas pour cocher plusieurs lignes · Maj+clic pour cocher une plage"><input type="checkbox" class="sel" ${view.sel.has(c.id)?'checked':''}></td>`,
-      date:`<td><button class="date-btn" data-date-menu title="${esc(fmtDate(c.date)||'Sans date')} — cliquer pour modifier (saisie ou calendrier)">${c.date?esc(dateCourte(c.date)):'<span class="muted">jj/mm</span>'}</button></td>`,
+      date:`<td><button class="date-btn" data-date-menu title="${esc(fmtDate(c.date)||'Sans date')} — cliquer pour modifier (saisie ou calendrier)">${c.date?`<span class="dj">${jour3(c.date)}</span> ${esc(dateCourte(c.date))}`:'<span class="muted">jj/mm</span>'}</button></td>`,
       // nom : un clic ouvre la fiche complète du patient (modifiable) ; ligne nouvelle sans nom : saisie directe
       nom:c.nom?`<td><div class="nom-cell"><button class="nom-lien" data-fiche="${c.id}" title="Ouvrir la fiche de ${esc(c.nom)} ${esc(c.prenom||'')}">${esc(c.nom)}</button></div></td>`
         :`<td><input type="text" class="nom-in" data-f="nom" value="" placeholder="NOM"></td>`,
