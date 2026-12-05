@@ -1174,6 +1174,8 @@ function migrer(s){ s.consults.forEach(c=>{ if(c.statut==='analyse') c.statut='c
   // ancien import : « Adressé par Dr X » ou « Dr X » rangé dans le commentaire -> colonne « Médecin adresseur »
   if(!c.adresseur && c.commentaire){ const parts=c.commentaire.split(' · '), i=parts.findIndex(p=>/^(adress[ée] par\s+)?(dr\.?|docteur|pr\.?)\s+[A-ZÀ-Þ][\p{L}'-]+(\s+[A-ZÀ-Þ][\p{L}'-]+){0,2}$/iu.test(p.trim()));
     if(i>=0){ c.adresseur=formaterAdresseur(parts[i].replace(/^adress[ée] par\s+/i,'').trim()); parts.splice(i,1); c.commentaire=parts.join(' · '); } }
+  // vous-même, texte en trop (« A Faire… », « Envoi Livret… ») et fusions déjà apprises
+  if(c.adresseur){ let a=c.adresseur; if(/^(dr\.?|docteur|pr\.?)\s/i.test(a)) a=a.replace(/^(\S+\s+)(.*)$/,(x,t,r)=>t+nettoyerAdresseur(r)); a=adresseurCanon(a, s.reglages); if(a && a!==c.adresseur) c.adresseur=a; }
 }); return s; }
 // Un patient sous PPC ou OAM est considéré comme « Terminé »
 function regleStatut(c){
@@ -1861,6 +1863,7 @@ function medecinsProches(S=statsAdresseurs()){
   return res;
 }
 function fusionnerMedecins(garder, remplacer){
+  apprendreAdresseur(remplacer, garder);
   let n=0; const det=state.consults.find(c=>norm(c.adresseur||'')===norm(garder) && c.adresseurDetail);
   for(const c of state.consults) if(norm(c.adresseur||'')===norm(remplacer)){ c.adresseur=garder; if(!c.adresseurDetail && det) c.adresseurDetail=det.adresseurDetail; n++; }
   if(norm(view.fAdr||'')===norm(remplacer)) view.fAdr=garder;
@@ -6150,7 +6153,31 @@ function formaterAdresseur(v){
   const titre=/^p/i.test(v)?'Pr':'Dr';
   // (sans dépendre d'autres fonctions : appelée aussi pendant le chargement des données)
   const maj=w=>w.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu,(x,a,b)=>a+b.toUpperCase());
-  return titre+' '+m[1].split(' ').map(w=>/^[A-ZÀ-Þ'-]{2,}$/.test(w)?w:maj(w)).join(' ');
+  return adresseurCanon(titre+' '+nettoyerAdresseur(m[1]).split(' ').map(w=>/^[A-ZÀ-Þ'-]{2,}$/.test(w)?w:maj(w)).join(' '));
+}
+// (fonctions déclarées : utilisables pendant le chargement des données, avant norm())
+const MOI_ADRESSEUR='Dr Antoine PAUZE';
+function normAdr(v){ return String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); }
+// texte ajouté après le nom du médecin dans Doctolib (« A Faire Payer En Bas », « Envoi Livret Fait PV + PSG AMBU… », « SOUS OAM… ») : retiré
+function nettoyerAdresseur(v){
+  return String(v||'').replace(/\s+(?:(?:a|à)\s+faire|envoi|envoy[ée]e?|livret|sous\s+(?:oam|ppc)|pv|psg|pg|ambu\w*|payer|pay[ée]|fait|rdv|relance|urgent|\+)(?:\s|$).*$/i,'').trim();
+}
+// Nom définitif d'un médecin adresseur : vous-même (« Dr Antoine PAUZE »), puis les fusions déjà faites (apprises)
+function adresseurCanon(v, reglages){
+  let x=String(v||'').replace(/\s+/g,' ').trim(); if(!x) return x;
+  const n=normAdr(x).replace(/^(?:dr|docteur)\.?\s*/,'');
+  if(/^(?:antoine\s+pauze|pauze(?:\s+antoine)?)(?:\s|$)/.test(n)) return 'Dr Antoine PAUZE'; // vous-même (littéral : appelé pendant le chargement)
+  let A={}; try{ A=((reglages||(typeof state!=='undefined'&&state&&state.reglages))||{}).aliasAdr||{}; }catch(e){}
+  for(let i=0;i<8 && A[normAdr(x)] && normAdr(A[normAdr(x)])!==normAdr(x);i++) x=A[normAdr(x)];
+  return x;
+}
+// Fusion ou correction faite à la main : retenue pour les imports suivants (« X » sera directement écrit « Y »)
+function apprendreAdresseur(ancien, nouveau){
+  const a=normAdr(ancien); if(!a || a===normAdr(nouveau)) return;
+  const A={...((state.reglages||{}).aliasAdr||{})}; A[a]=nouveau;
+  for(const k of Object.keys(A)) if(normAdr(A[k])===a) A[k]=nouveau; // ceux qui pointaient vers l'ancien nom suivent
+  delete A[normAdr(nouveau)];
+  state.reglages={...(state.reglages||{}), aliasAdr:A};
 }
 // Dans un texte libre (commentaire, ligne de tableau lue sur une capture) : « Dr Gallien », « Dr Metretin Pauline »
 function extraireAdresseur(t){
