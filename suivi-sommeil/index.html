@@ -14,7 +14,9 @@
 // Thème choisi (sinon celui de Windows), appliqué avant l'affichage pour éviter un flash blanc
 (function(){ let t=null; try{ t=localStorage.getItem('suiviSommeil_theme'); }catch(e){}
   if(!t) t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
-  document.documentElement.dataset.theme=t; })();
+  document.documentElement.dataset.theme=t;
+  let l='PG'; try{ l=localStorage.getItem('suiviSommeil_siteTous')==='1'?'tous':(localStorage.getItem('suiviSommeil_site')==='PSG'?'PSG':'PG'); }catch(e){}
+  document.documentElement.dataset.site=l; })();
 </script>
 <style>
 :root{
@@ -1123,6 +1125,45 @@ tr.cp-glisse{opacity:.4}tr.cp-cible td{box-shadow:inset 0 2px 0 #1971c2}
 .ml-pjs{border-top:1px dashed var(--line);padding-top:6px;display:flex;flex-direction:column;gap:4px;font-size:13px}
 .mc-etapes{line-height:1.6;padding-left:20px}
 .mc-etapes li{margin-bottom:10px}
+/* ===== Lieu choisi tout en haut (PMB · Somnum · les deux) : il colore toute l'interface ===== */
+:root[data-site="PG"]{--site-c:#1f3366;--site-c2:#2f4a8a;--accent:#1f3366;--accent-soft:#e7ebf5;--degrade:linear-gradient(135deg,#34508f 0%,#162650 100%)}
+:root[data-site="PSG"]{--site-c:#a8528a;--site-c2:#d07ab0;--accent:#a8528a;--accent-soft:#f9eaf3;--degrade:linear-gradient(135deg,#dc8cbf 0%,#9a4680 100%)}
+:root[data-site="tous"]{--site-c:#5b4fc9;--site-c2:#8a6fe0;--degrade:linear-gradient(135deg,#2f4a8a 0%,#a8528a 100%)}
+:root[data-theme="dark"][data-site="PG"]{--accent:#8aa6ea;--accent-soft:#1d2a4c;--site-c:#5d7cc4}
+:root[data-theme="dark"][data-site="PSG"]{--accent:#e79bcb;--accent-soft:#3d2034;--site-c:#c56aa3}
+:root[data-theme="dark"][data-site="tous"]{--site-c:#8a7cf0}
+body{background:radial-gradient(1100px 380px at 12% -12%,color-mix(in srgb,var(--site-c) 10%,transparent),transparent 70%),var(--bg);background-attachment:fixed}
+header{border-top:4px solid transparent;border-image:linear-gradient(90deg,var(--site-c),var(--site-c2)) 1;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--site-c) 6%,var(--entete-bg)),var(--entete-bg));padding:9px 22px 8px;row-gap:8px;
+  box-shadow:0 6px 18px -14px color-mix(in srgb,var(--site-c) 60%,transparent)}
+.marque{background:var(--degrade)!important;box-shadow:0 6px 14px -6px color-mix(in srgb,var(--site-c) 80%,transparent)!important;border-radius:12px!important}
+nav{border-radius:14px;background:color-mix(in srgb,var(--site-c) 5%,var(--surface2));border-color:color-mix(in srgb,var(--site-c) 14%,var(--line))}
+nav a{border-radius:10px}
+nav a.active{color:var(--accent);box-shadow:0 1px 2px rgba(16,24,40,.08),0 0 0 1px color-mix(in srgb,var(--site-c) 18%,transparent)}
+:root[data-theme="dark"] nav a.active{background:color-mix(in srgb,var(--site-c) 30%,var(--card))}
+.sous-nav a.active{background:color-mix(in srgb,var(--site-c) 11%,var(--card))!important;color:var(--accent)!important;box-shadow:none!important}
+.actions-entete button.primary,#btn-ajout{background:var(--degrade)!important;border:0!important;color:#fff!important;border-radius:11px;padding:7px 15px;font-weight:700;box-shadow:0 6px 14px -8px color-mix(in srgb,var(--site-c) 90%,transparent)}
+.btn-verif{border-radius:11px!important}
+.site-global{display:inline-flex;gap:3px;padding:3px;border-radius:14px;background:color-mix(in srgb,var(--site-c) 6%,var(--surface2));border:1px solid color-mix(in srgb,var(--site-c) 16%,var(--line))}
+.sg-b{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:11px;padding:5px 13px 5px 9px;font-weight:700;font-size:13.5px;background:transparent;color:var(--muted);cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+.sg-b:hover{background:color-mix(in srgb,var(--fc) 9%,transparent);color:var(--ink)}
+.sg-b img.logo-an{height:20px;margin:0;border-radius:5px;filter:grayscale(.7);opacity:.8;transition:filter .18s,opacity .18s}
+.sg-b b{font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.sg-b.on{background:var(--sg-bg);color:#fff;box-shadow:0 5px 12px -6px var(--fc)}
+.sg-b.on img.logo-an{filter:none;opacity:1;background:#fff;padding:1px}
+.sg-b.on b{background:rgba(255,255,255,.25);color:#fff}
+.sg-deux{display:inline-flex}.sg-deux i{width:9px;height:9px;border-radius:50%;background:#1f3366;box-shadow:0 0 0 1.5px var(--card)}.sg-deux i+i{background:#c9659f;margin-left:-3px}
+.site-note{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);padding:4px 6px 4px 10px;border-radius:11px;border:1px dashed color-mix(in srgb,var(--site-c) 40%,var(--line));margin-right:8px;vertical-align:middle}
+.site-note button{padding:3px 10px;border-radius:8px;font-weight:700;font-size:12.5px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.site-note button.on{background:var(--fc);border-color:var(--fc);color:#fff}
+.card{border-radius:16px}
+.nom-patient{white-space:nowrap}.nom-patient .nom-pn{font-weight:500}
+.hd-saut{flex-basis:100%;height:0;order:8}
+header .nav-rubriques{order:9}
+header .sous-nav{order:10;flex-basis:auto!important;margin-top:0!important;align-self:center;padding-left:6px!important;border-left:1px solid color-mix(in srgb,var(--site-c) 18%,var(--line))!important;border-radius:0!important}
+header .sous-nav[hidden]{display:none!important}
+.site-global{margin-left:6px}
+.toolbar h2{background:linear-gradient(90deg,var(--ink),color-mix(in srgb,var(--site-c) 75%,var(--ink)));-webkit-background-clip:text;background-clip:text;color:transparent}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
@@ -1131,6 +1172,8 @@ tr.cp-glisse{opacity:.4}tr.cp-cible td{box-shadow:inset 0 2px 0 #1971c2}
 <header>
   <h1><span class="marque" aria-hidden="true">🌙</span><span>Suivi sommeil<small>consultations · PPC · OAM</small></span></h1>
   <!-- Rubriques : Patients (vue consultations / calendrier) · Patients traités (PPC, OAM, compliqués, organisation du suivi) · Comptabilité -->
+  <div class="site-global" id="site-global" role="group" aria-label="Lieu : PMB, Somnum ou les deux"></div>
+  <div class="hd-saut" aria-hidden="true"></div>
   <nav class="nav-rubriques" aria-label="Rubriques">
     <a href="#consultations" id="rub-patients" data-rub="patients" title="Consultations et calendrier des examens">👥 Patients</a>
     <a href="#ppc" id="rub-ttt" data-rub="ttt" title="Patients sous PPC, sous OAM, patients compliqués et organisation du suivi">🩺 Patients traités</a>
@@ -1285,6 +1328,7 @@ function render(){
   document.getElementById('rub-patients').classList.toggle('active', rubP); document.getElementById('rub-ttt').classList.toggle('active', rubT);
   document.getElementById('sn-patients').hidden=!rubP; document.getElementById('sn-ttt').hidden=!rubT; document.getElementById('sous-nav').hidden=!(rubP||rubT);
   try{ if(h==='consultations'||h==='calendrier') localStorage.setItem('suiviSommeil_vuePatients', h); if(['ppc','oam','complexes','suivi'].includes(h)) localStorage.setItem('suiviSommeil_vueTtt', h); }catch(e){}
+  majSiteGlobal();
   const nAF=aFaire().total; const nb=document.getElementById('nav-afaire-n'); nb.textContent=nAF||''; nb.hidden=!nAF;
   if(typeof majBadgeAlertes==='function') majBadgeAlertes();
   document.getElementById('nav-verif').classList.toggle('active', h==='doublons'); majBadgeVerif();
@@ -1869,15 +1913,31 @@ const somnumVisibles = () => !!view.voirSomnum || view.fAnalyse==='PSG' || !!vie
 // Bouton de bascule en haut de ces deux pages ; les pages Patients PPC / OAM / compliqués montrent tout le monde.
 const SITE_KEY='suiviSommeil_site';
 const siteActif = () => { try{ return localStorage.getItem(SITE_KEY)==='PSG'?'PSG':'PG'; }catch(e){ return 'PG'; } };
-const choisirSite = a => { try{ localStorage.setItem(SITE_KEY, a==='PSG'?'PSG':'PG'); }catch(e){} };
+// « Les deux » : PMB et Somnum réunis partout (siteActif garde le dernier lieu seul, pour la saisie et le calendrier)
+const SITE_TOUS_KEY='suiviSommeil_siteTous';
+const sitesTous = () => { try{ return localStorage.getItem(SITE_TOUS_KEY)==='1'; }catch(e){ return false; } };
+const choisirSite = a => { try{ if(a==='tous') localStorage.setItem(SITE_TOUS_KEY,'1'); else { localStorage.setItem(SITE_TOUS_KEY,'0'); localStorage.setItem(SITE_KEY, a==='PSG'?'PSG':'PG'); } }catch(e){}
+  document.documentElement.dataset.site=sitesTous()?'tous':siteActif(); };
+const siteOkA = a => sitesTous() || a==null || a==='?' || (siteActif()==='PSG' ? a==='PSG' : a!=='PSG');
+// Sélecteur tout en haut de la page : régit tout le document
+function majSiteGlobal(){ const z=document.getElementById('site-global'); if(!z) return; const t=sitesTous(), s=siteActif();
+  document.documentElement.dataset.site=t?'tous':s;
+  const n=a=>new Set(state.consults.filter(c=>c.nom&&c.analyse===a).map(patientKey)).size;
+  z.innerHTML=[['PG','#1f3366','#1f3366'],['PSG','#a8528a','linear-gradient(135deg,#d07ab0,#a8528a)']].map(([a,fc,bg])=>`<button class="sg-b${!t&&s===a?' on':''}" data-sg="${a}" style="--fc:${fc};--sg-bg:${bg}" title="Toute l’application sur ${LIB_ANALYSE[a]}">${logoAnalyse(a)}<span>${LIB_ANALYSE[a]}</span><b>${n(a)}</b></button>`).join('')
+    +`<button class="sg-b${t?' on':''}" data-sg="tous" style="--fc:#5b4fc9;--sg-bg:linear-gradient(135deg,#2f4a8a,#a8528a)" title="PMB et Somnum réunis"><span class="sg-deux"><i></i><i></i></span><span>Les deux</span></button>`;
+  z.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{ choisirSite(b.dataset.sg); render(); }); }
 // analyse '?' = lieu de l'examen inconnu (ex. patient importé d'un portail prestataire) : visible à PMB comme à Somnum
 const deSite = (c,a) => c.analyse==='?' ? true : a==='PSG' ? c.analyse==='PSG' : c.analyse!=='PSG';
-const duSite = c => deSite(c, siteActif());
+const duSite = c => sitesTous() || deSite(c, siteActif());
 // ensemble = true : bouton « PMB + Somnum » en plus (visuels de la comptabilité pour le praticien : les deux lieux réunis)
-function basculeSiteHTML(ensemble){ const s=siteActif(), tous=ensemble&&typeof viewCompta!=='undefined'&&viewCompta.ensemble;
+// Le lieu se choisit tout en haut. Pages qui travaillent sur un seul lieu (saisie de la comptabilité, calendrier) :
+// en mode « Les deux », petit rappel du lieu affiché, modifiable sur place.
+function basculeSiteHTML(ensemble){ if(ensemble===true || ensemble==='multi' || !sitesTous()) return '';
+  const s=siteActif(); return `<span class="site-note" title="Cette page montre un seul lieu à la fois">Lieu affiché ici :${['PG','PSG'].map(a=>`<button class="${a===s?'on':''}" data-site="${a}" style="--fc:${COULEUR_ANALYSE[a]}">${LIB_ANALYSE[a]}</button>`).join('')}</span>`; }
+function basculeSiteHTML_ancien(ensemble){ const s=siteActif(), tous=ensemble&&typeof viewCompta!=='undefined'&&viewCompta.ensemble;
   return `<span class="site-bascule" role="group" aria-label="Lieu affiché">${['PG','PSG'].map(a=>`<button class="site-b${a===s&&!tous?' on':''}" data-site="${a}" style="--fc:${COULEUR_ANALYSE[a]}" title="Afficher les patients ${LIB_ANALYSE[a]}">${logoAnalyse(a)}<span>${LIB_ANALYSE[a]}</span><b>${state.consults.filter(c=>c.nom&&deSite(c,a)).length}</b></button>`).join('')}${ensemble?`<button class="site-b site-ens${tous?' on':''}" data-ensemble style="--fc:#5b6475" title="PMB et Somnum réunis (vue du praticien) — la saisie reste séparée par lieu">${logoAnalyse('PG')}${logoAnalyse('PSG')}<span>PMB + Somnum</span></button>`:''}</span>`; }
 function bindEnsemble(app, apres){ const b=app.querySelector('[data-ensemble]'); if(b) b.onclick=()=>{ viewCompta.ensemble=true; apres(); }; }
-function bindBasculeSite(app, apres){ app.querySelectorAll('[data-site]').forEach(b=>b.onclick=()=>{ if(typeof viewCompta!=='undefined') viewCompta.ensemble=false; choisirSite(b.dataset.site); (apres||render)(); }); }
+function bindBasculeSite(app, apres){ app.querySelectorAll('[data-site]').forEach(b=>b.onclick=()=>{ if(sitesTous()){ try{ localStorage.setItem(SITE_KEY, b.dataset.site==='PSG'?'PSG':'PG'); }catch(e){} } else choisirSite(b.dataset.site); (apres||render)(); }); }
 // Médecins adresseurs : nombre de patients suivis (patients distincts, Somnum compris), du plus fréquent au moins fréquent
 // Lieu choisi dans le bloc « Médecins adresseurs » : '' = tous, 'PG' = PMB (polygraphies, et consultations sans analyse précisée), 'PSG' = Somnum
 const lieuAdrOk = c => !view.fAdrLieu || compteEn(c)===view.fAdrLieu;
@@ -2018,7 +2078,7 @@ function renderConsultations(){
   const filtreRapide=view.fAlerte||view.fIah30||view.fStatut==='cr'||view.fAnalyse||view.fInformer||view.fTrait==='OAM'||view.fTrait==='PPC';
   app.innerHTML = `
     <div class="barre-options">
-      ${basculeSiteHTML()}
+      ${basculeSiteHTML('multi')}
       <button class="btn-panneau${masque?'':' on'}" id="tog-options" title="${masque?'Afficher':'Masquer'} les compteurs, l'ajout de consultations et les filtres">⚙️ Options et filtres <span class="fl">${masque?'▾':'▴'}</span></button>
 
       ${masque?`<input type="search" id="q-mini" placeholder="Patient ou médecin adresseur…" value="${esc(view.q)}" style="min-width:220px">
@@ -2865,7 +2925,7 @@ const ordrePC = () => { const o=((state.reglages||{}).pcOrdre||[]).filter(i=>PPC
 // la 1re colonne affichée s'étire, les autres gardent leur largeur
 const gabaritPC = (L=largeursPC()) => ordrePC().map((i,j)=>j===0?`minmax(${L[i]}px,1fr)`:`${L[i]}px`).join(' ');
 function cartesPPC(tous){
-  const q=norm(viewPPC.q), L=tous.filter(p=>!q || norm(p.nom+' '+p.prenom).includes(q) || norm(p.prenom+' '+p.nom).includes(q));
+  const q=norm(viewPPC.q), L=tous.filter(p=>siteOkA(p.analyse) && (!q || norm(p.nom+' '+p.prenom).includes(q) || norm(p.prenom+' '+p.nom).includes(q)));
   if(!L.length) return `<div class="card empty">${tous.length?'Aucun patient pour cette recherche.':'Aucun patient sous PPC. Choisissez « PPC » dans la colonne Traitement du tableau des consultations.'}</div>`;
   const init=new Map(); for(const c of state.consults){ const d=dateExamen(c); if(!estDate(d)) continue; const k=patientKey(c); if(!init.has(k) || d<init.get(k)) init.set(k,d); }
   const obsH=p=>parseObs(p.l.obs), alerte=p=>{ const h=obsH(p); return h!=null && h<4; };
@@ -3108,7 +3168,7 @@ function renderPPCList(){
   const tous=ppcPatients().map(p=>{ const s=suivis(p.key); return {...p, s, l:s[s.length-1]||{}, rv:(state.rdv||{})[p.key]||{}}; });
   const nb=p=>tous.filter(x=>p==='__none'?!x.prestataire:x.prestataire===p).length;
   const q=norm(viewPPC.q);
-  let pts=tous.filter(p=>(!viewPPC.presta || (viewPPC.presta==='__none'?!p.prestataire:p.prestataire===viewPPC.presta))
+  let pts=tous.filter(p=>siteOkA(p.analyse) && (!viewPPC.presta || (viewPPC.presta==='__none'?!p.prestataire:p.prestataire===viewPPC.presta))
     && (!q || norm(p.nom+' '+p.prenom).includes(q) || norm(p.prenom+' '+p.nom).includes(q)));
   const k=viewPPC.sortKey;
   const val=p=>({nom:p.nom, prenom:p.prenom, prestataire:p.prestataire, iah:num(p.iah), date:p.l.date, iahRes:num(p.l.iahRes), obs:parseObs(p.l.obs),
@@ -3134,11 +3194,11 @@ function renderPPCList(){
       ${nb('__none')?chip('__none','Non renseigné',COULEUR_PPC_SANS_PRESTA,nb('__none')):''}
     </div>
     <div class="tablewrap"><table id="t-ppc">
-      <thead><tr><th class="cell-sel"><input type="checkbox" id="sel-all-ppc" title="Cocher / décocher tous les patients affichés"></th>${th('nom','Nom',viewPPC)}${th('prenom','Prénom',viewPPC)}${th('prestataire','Prestataire',viewPPC)}${th('iah','IAH initial',viewPPC)}${th('analyse','Analyse',viewPPC)}${th('install','Début d\'installation',viewPPC)}${th('suivi4','Suivi à 4 mois',viewPPC)}${th('suiviAn','Suivi annuel (dernier)',viewPPC)}${th('finPrescr','Fin de prescr.',viewPPC)}${th('date','Dernier rapport PPC',viewPPC)}
+      <thead><tr><th class="cell-sel"><input type="checkbox" id="sel-all-ppc" title="Cocher / décocher tous les patients affichés"></th>${th('nom','Patient',viewPPC)}${th('prestataire','Prestataire',viewPPC)}${th('iah','IAH initial',viewPPC)}${th('analyse','Analyse',viewPPC)}${th('install','Début d\'installation',viewPPC)}${th('suivi4','Suivi à 4 mois',viewPPC)}${th('suiviAn','Suivi annuel (dernier)',viewPPC)}${th('finPrescr','Fin de prescr.',viewPPC)}${th('date','Dernier rapport PPC',viewPPC)}
         ${th('iahRes','IAH résiduel',viewPPC)}${th('obs','Observance',viewPPC)}${th('p95','P95',viewPPC)}${th('fuites','Fuites moy./méd.',viewPPC)}${th('fuitesP95','Fuites 95e c.',viewPPC)}${th('n','Suivis',viewPPC)}<th>Téléphone · N° de sécurité sociale</th><th></th></tr></thead>
       <tbody>${pts.length?pts.map(({key,nom,prenom,prestataire,iah,analyse,s,l,rv})=>{ const pv=suivisPrevus(key, rv); return `<tr class="row-presta${viewPPC.sel.has(key)?' row-sel':''}" data-k="${esc(key)}" data-sel="${esc(key)}" style="--pc:${couleurPresta(prestataire)}">
           <td class="cell-sel" title="Cliquer pour cocher · glisser pour cocher plusieurs lignes · Maj+clic pour une plage"><input type="checkbox" ${viewPPC.sel.has(key)?'checked':''}></td>
-          <td class="ppc-ouvrir" title="Ouvrir la fiche complète du patient"><b style="font-size:15px">${esc(nom)}</b></td><td class="ppc-ouvrir" title="Ouvrir la fiche complète du patient" style="font-size:15px">${esc(prenom)}</td><td>${chipPresta(prestataire)}${rv.appareil?`<div class="hint" title="Appareil">${esc(rv.appareil)}</div>`:''}</td>
+          <td class="ppc-ouvrir nom-patient" title="Ouvrir la fiche complète du patient"><b style="font-size:15px">${esc(nom)}</b> <span class="nom-pn" style="font-size:15px">${esc(prenom)}</span></td><td>${chipPresta(prestataire)}${rv.appareil?`<div class="hint" title="Appareil">${esc(rv.appareil)}</div>`:''}</td>
           <td>${esc(iah)||'—'}</td>
           <td>${selAnalyse(analyse,'data-an')}</td>
           <td class="inst-cell" data-inst title="${rv.install?esc(rv.install)+'\n\n(cliquer pour modifier)':'Cliquer pour noter le retour de début d\'installation'}">${rv.install?`<div class="inst-txt">${esc(rv.install)}</div>`:'<span class="muted">—</span>'}</td>
@@ -3152,7 +3212,7 @@ function renderPPCList(){
           <td style="white-space:nowrap"><a class="btn small" href="#fiche/${esc(encodeURIComponent(key))}">Ouvrir →</a>
             <button class="small" data-dap title="Demande d'accord préalable PPC : copie les informations du patient (nom, n° SS, IAH…) et ouvre Ameli Pro">📝 DAP</button>
             <button class="small" data-mail title="Préparer le mail au prestataire (informations du patient, compte rendu, DAP)">✉️ Prestataire</button></td>
-        </tr>`; }).join(''):`<tr><td colspan="19" class="empty">${tous.length?'Aucun patient pour ce filtre.':'Aucun patient sous PPC. Choisissez « PPC » dans la colonne Traitement du tableau des consultations.'}</td></tr>`}
+        </tr>`; }).join(''):`<tr><td colspan="18" class="empty">${tous.length?'Aucun patient pour ce filtre.':'Aucun patient sous PPC. Choisissez « PPC » dans la colonne Traitement du tableau des consultations.'}</td></tr>`}
       </tbody></table></div>
     <div id="bulk-ppc" class="bulk" hidden></div>
     <p class="hint">Suivi à 4 mois et suivi annuel : dates prévues calculées à partir de l'analyse initiale + 15 jours (début estimé de la PPC), indiquées au mois près. <b>✓</b> pour noter « fait » sans date, <b>📅</b> (ou clic sur la case) pour choisir la date, × pour revenir à « pas fait ».
@@ -3826,7 +3886,7 @@ function renderSuivi(){
   L.sort((a,b)=>(b.d||'').localeCompare(a.d||''));
   const vis=L.slice(0,viewSuivi.nb);
   const chip=(v,t,n)=>`<button class="chip${viewSuivi.filtre===v?' on':''}" data-sf="${v}">${t}${n!=null?`<span class="n">${n}</span>`:''}</button>`;
-  app.innerHTML=`<div class="toolbar"><h2 style="margin:0">📞 Suivi des patients</h2>${basculeSiteHTML()}
+  app.innerHTML=`<div class="toolbar"><h2 style="margin:0">📞 Suivi des patients</h2>${basculeSiteHTML('multi')}
       <input type="search" id="q-suivi" placeholder="Rechercher un patient…" value="${esc(viewSuivi.q)}" style="min-width:200px">
       <span class="hint">${L.length} patient${L.length>1?'s':''}</span></div>
     <div class="chips">${chip('','Tous')}${chip('rappeler','📞 À appeler / rappeler',nF.rappeler)}${chip('rdv4','🗓️ RDV 4 mois à prendre',nF.rdv4)}${chip('prevus','📅 RDV prévus',nF.prevus)}</div>
@@ -4425,7 +4485,7 @@ function libPeriode(k, g){ if(g==='jour') return new Date(k+'T12:00').toLocaleDa
   if(g==='mois') return nomMois(k); if(g==='trimestre') return k.replace(/(\d{4})-T(\d)/,'$2e trimestre $1').replace(/^1e/,'1er'); if(g==='semestre') return k.replace(/(\d{4})-S(\d)/,'$2e semestre $1').replace(/^1e/,'1er'); return k; }
 function renderStatsCompta(){
   const app=document.getElementById('app'), site=siteActif(), R=(state.reglages||{}).statsCompta||{}, g=R.grain||'mois', choix=R.mesures||STAT_DEFAUT, M=statMesures();
-  const L=actesCompta().filter(a=>(viewCompta.ensemble||a.site===site) && !a.d.masque);
+  const L=actesCompta().filter(a=>(sitesTous()||a.site===site) && !a.d.masque);
   const groupes=new Map(); L.forEach(a=>{ const k=clePeriode(a.date,g); (groupes.get(k)||groupes.set(k,[]).get(k)).push(a); });
   const calc=(l,m)=>{ if(m==='n') return l.length; if(m==='patients') return new Set(l.map(a=>a.k)).size; if(m==='fact') return l.reduce((s,a)=>s+nbEuro(a.e.fact),0);
     if(m==='regl') return l.reduce((s,a)=>s+nbEuro(a.e.regl),0); if(m==='nonF') return l.filter(a=>!a.e.fact).length;
@@ -4485,7 +4545,7 @@ const courtPeriode=(k,g)=>g==='semaine'?'S'+semISO(new Date(k+'T12:00')):g==='mo
 function renderGraphCompta(){
   const app=document.getElementById('app'), site=siteActif(), RG=(state.reglages||{}).graphCompta||{}, gr=RG.grain||'mois', forme=RG.forme||'barres', NP=NOM_P[gr];
   const majRG=v=>{ state.reglages={...(state.reglages||{}), graphCompta:{grain:gr, forme, ...v}}; save(); renderGraphCompta(); };
-  const L=actesCompta().filter(a=>(viewCompta.ensemble||a.site===site) && !a.d.masque), cle=a=>clePeriode(a.date,gr);
+  const L=actesCompta().filter(a=>(sitesTous()||a.site===site) && !a.d.masque), cle=a=>clePeriode(a.date,gr);
   const moisDispo=[...new Set(L.map(cle))].sort().reverse();
   const voulu=viewCompta.periode&&viewCompta.periode.g===gr?viewCompta.periode.k:(viewCompta.mois&&viewCompta.mois!=='tout'?clePeriode(viewCompta.mois+'-01',gr):viewCompta.ref?clePeriode(viewCompta.ref,gr):'');
   const m=voulu&&moisDispo.includes(voulu)?voulu:(moisDispo[0]||clePeriode(today(),gr));
@@ -4621,7 +4681,7 @@ function renderOAM(){
   const tous=oamPatients().map(p=>({...p, o:(state.oam||{})[p.key]||{}}));
   const filtres={'':()=>true, nr:p=>!p.o.realise, oui:p=>p.o.realise==='Oui', non:p=>p.o.realise==='Non', cours:p=>p.o.realise==='En cours', ctrl:p=>controleAFaire(p.o), fait:p=>p.o.controle==='Faite'};
   const q=norm(viewOAM.q);
-  const pts=tous.filter(p=>filtres[viewOAM.filtre||''](p) && (!q || norm(p.nom+' '+p.prenom).includes(q) || norm(p.prenom+' '+p.nom).includes(q)));
+  const pts=tous.filter(p=>siteOkA(p.analyse) && filtres[viewOAM.filtre||''](p) && (!q || norm(p.nom+' '+p.prenom).includes(q) || norm(p.prenom+' '+p.nom).includes(q)));
   const val=p=>({nom:p.nom, prenom:p.prenom, iah:num(p.iah), dateTest:(p.poly&&p.poly.date)||p.date, realise:p.o.realise, medecin:p.o.medecin, datePose:p.o.datePose,
     controle:p.o.controle, dateControle:p.o.dateControle, iahControle:num(p.o.iahControle), commentaire:p.o.commentaire||p.commentaire})[viewOAM.sortKey];
   pts.sort((a,b)=>cmpVals(val(a),val(b),viewOAM.sortDir) || cmpVals(a.nom+' '+a.prenom,b.nom+' '+b.prenom,1));
@@ -4638,12 +4698,12 @@ function renderOAM(){
     </div>
     <datalist id="dl-medecins">${medecins.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
     <div class="tablewrap"><table class="oam-t">
-      <thead><tr>${th('nom','Nom',viewOAM)}${th('prenom','Prénom',viewOAM)}${th('iah','IAH initial',viewOAM)}${th('dateTest','Date du test',viewOAM)}
+      <thead><tr>${th('nom','Patient',viewOAM)}${th('iah','IAH initial',viewOAM)}${th('dateTest','Date du test',viewOAM)}
         ${th('realise','OAM réalisée ?',viewOAM)}${th('medecin','Médecin / dentiste',viewOAM)}${th('datePose','Date de pose',viewOAM)}
         ${th('controle','Consult. à 3 mois',viewOAM)}${th('dateControle','Date du contrôle',viewOAM)}${th('iahControle','IAH sous OAM',viewOAM)}${th('commentaire','Commentaire',viewOAM)}</tr></thead>
       <tbody>${pts.length?pts.map(p=>{ const o=p.o, sug=!o.medecin&&suggestionMedecin(p.commentaire);
         return `<tr data-k="${esc(p.key)}"${controleAFaire(o)?' class="row-ctrl"':''}>
-          <td><b style="font-size:14px">${esc(p.nom)}</b></td><td style="font-size:14px">${esc(p.prenom)}</td>
+          <td class="nom-patient"><b style="font-size:14px">${esc(p.nom)}</b> <span class="nom-pn" style="font-size:14px">${esc(p.prenom)}</span></td>
           <td>${esc(p.iah)||'—'}</td><td class="hint">${fmtDate((p.poly&&p.poly.date)||p.date)||'—'}</td>
           <td>${sel('realise',OAM_REALISEE,o.realise)}</td>
           <td><div class="iahcell"><input type="text" data-f="medecin" list="dl-medecins" value="${esc(o.medecin||'')}" placeholder="${esc(sug?sug+' ?':'')}" style="min-width:110px">${sug?`<button class="small" data-sug="${esc(sug)}" title="Reprendre « ${esc(sug)} » (trouvé dans le commentaire du tableau)">✓</button>`:''}</div></td>
@@ -4652,7 +4712,7 @@ function renderOAM(){
           <td><input type="date" class="date-sm" data-f="dateControle" value="${esc(o.dateControle||'')}">${o.datePose&&!o.dateControle?`<span class="pv">prévu vers le ${fmtDate(plus3mois(o.datePose))}</span>`:''}</td>
           <td>${(()=>{ const n=num(o.iahControle); return `<input type="text" class="num ${n==null?'':n<5?'val-ok':n<15?'val-warn':'val-bad'}" data-f="iahControle" value="${esc(o.iahControle||'')}" placeholder="—" style="width:56px">`; })()}</td>
           <td><input type="text" data-f="commentaire" value="${esc(o.commentaire||'')}" placeholder="${esc(p.commentaire)}" style="min-width:140px"></td>
-        </tr>`;}).join(''):`<tr><td colspan="11" class="empty">${tous.length?'Aucun patient pour ce filtre.':'Aucun patient sous OAM. Choisissez « OAM » dans la colonne Traitement du tableau des consultations.'}</td></tr>`}</tbody>
+        </tr>`;}).join(''):`<tr><td colspan="10" class="empty">${tous.length?'Aucun patient pour ce filtre.':'Aucun patient sous OAM. Choisissez « OAM » dans la colonne Traitement du tableau des consultations.'}</td></tr>`}</tbody>
     </table></div>
     <p class="hint">Lignes en jaune pâle : OAM réalisée mais consultation de contrôle à 3 mois pas encore faite. Le bouton « ✓ » à côté du médecin reprend le nom trouvé dans le commentaire du tableau (ex. « OAM Boudot »).
       La date du test est celle de la polygraphie importée, sinon celle de la consultation.</p>`;
@@ -5036,7 +5096,7 @@ function renderComplexes(){
       <td><textarea data-e="interpretation" rows="2" class="txt">${esc(e.interpretation)}</textarea></td>
       <td class="hint" style="max-width:150px;font-size:11px">${esc((e.sources||[]).join(', '))}</td>
       <td><button class="small danger" data-del-ex="${e.id}" title="Supprimer l'examen">✕</button></td></tr>`;
-  const detail=x=>`<tr class="cx-detail"><td colspan="12">
+  const detail=x=>`<tr class="cx-detail"><td colspan="11">
       <div class="toolbar" style="margin:0 0 6px"><b>Examens de ${esc(x.p.nom)} ${esc(x.p.prenom)}</b><div class="spacer"></div>
         <button class="small" data-add-fichier title="PDF ou captures d'écran (plusieurs à la fois) ; vous pouvez aussi faire Ctrl+V quand seul ce patient est ouvert">📥 Ajouter un compte-rendu</button>
         <button class="small" data-add-ex>+ Saisir un examen à la main</button></div>
@@ -5070,12 +5130,12 @@ function renderComplexes(){
     </div>
     <div class="chips">${chip('','Tous','#2c5fd4',tous.length)}${PRESTATAIRES.map(p=>chip(p,logoPresta(p)+esc(p),couleurPresta(p),nb(p))).join('')}${nb('__none')?chip('__none','Non renseigné',COULEUR_PPC_SANS_PRESTA,nb('__none')):''}</div>
     <div class="tablewrap"><table class="cx-table">
-      <thead><tr><th></th>${th('nom','Nom',viewCx)}${th('prenom','Prénom',viewCx)}${th('presta','Prestataire',viewCx)}${th('probleme','Problématique',viewCx)}${th('pec','Prise en charge',viewCx)}${th('date','Dernier examen',viewCx)}
+      <thead><tr><th></th>${th('nom','Patient',viewCx)}${th('presta','Prestataire',viewCx)}${th('probleme','Problématique',viewCx)}${th('pec','Prise en charge',viewCx)}${th('date','Dernier examen',viewCx)}
         ${th('ptco2Med','PtcCO₂ méd.',viewCx)}${th('ptco2Max','PtcCO₂ max',viewCx)}${th('spo2Med','SpO₂ méd.',viewCx)}${th('n','Examens',viewCx)}<th></th></tr></thead>
       <tbody>${pts.length?pts.map(x=>{ const o=!!viewCx.ouverts[x.p.key], d=x.der;
         return `<tr data-k="${esc(x.p.key)}" class="row-presta" style="--pc:${couleurPresta(x.presta)}">
           <td><button class="small" data-tog title="Examens d'oxymétrie / capnographie">${o?'▾':'▸'}</button></td>
-          <td><b style="font-size:14px">${esc(x.p.nom)}</b></td><td style="font-size:14px">${esc(x.p.prenom)}</td>
+          <td class="nom-patient"><b style="font-size:14px">${esc(x.p.nom)}</b> <span class="nom-pn" style="font-size:14px">${esc(x.p.prenom)}</span></td>
           <td>${selPresta(x.presta,'—')}</td>
           <td><textarea data-f="probleme" rows="2" class="txt" placeholder="Ce qui pose problème…">${esc(x.p.probleme)}</textarea></td>
           <td><textarea data-f="priseEnCharge" rows="2" class="txt" placeholder="Prise en charge…">${esc(x.p.priseEnCharge||'')}</textarea></td>
@@ -5085,7 +5145,7 @@ function renderComplexes(){
           <td><input type="text" class="num ${clsSpo2(d.spo2Med)}" data-d="spo2Med" value="${esc(d.spo2Med||'')}" placeholder="—" title="SpO₂ médiane (%) du dernier examen">${d.spo2Moy?'<span class="pv">moyenne</span>':''}</td>
           <td><button class="small" data-tog>${x.ex.length} ${o?'▴':'▾'}</button></td>
           <td><button class="small danger" data-retirer title="Retirer de la liste des patients compliqués">✕</button></td>
-        </tr>${o?detail(x):''}`;}).join(''):`<tr><td colspan="12" class="empty">${tous.length?'Aucun patient pour ce filtre.':'Aucun patient. Ajoutez-en un ci-dessus, ou cochez des lignes dans le tableau des consultations puis « ⚠️ Patients compliqués ».'}</td></tr>`}</tbody>
+        </tr>${o?detail(x):''}`;}).join(''):`<tr><td colspan="11" class="empty">${tous.length?'Aucun patient pour ce filtre.':'Aucun patient. Ajoutez-en un ci-dessus, ou cochez des lignes dans le tableau des consultations puis « ⚠️ Patients compliqués ».'}</td></tr>`}</tbody>
     </table></div>
     <p class="hint">Les valeurs PtcCO₂ / SpO₂ du tableau sont celles du dernier examen et se modifient directement (le détail de tous les examens s'ouvre avec ▸).
       Couleurs : PtcCO₂ max &gt; 50 mmHg ou médiane &gt; 45 mmHg en rouge ; SpO₂ &lt; 90 % en rouge. Les rapports d'une même nuit sont regroupés dans un seul examen.</p>`;
