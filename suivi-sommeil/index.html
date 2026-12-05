@@ -210,6 +210,23 @@ th{position:relative}
 .rz{position:absolute;right:0;top:0;bottom:0;width:7px;cursor:col-resize;border-right:2px solid transparent}
 .rz:hover{border-right-color:var(--accent)}
 /* Déplacement des colonnes */
+/* Patients sous PPC : statistiques des prestataires */
+.sp-filtres{gap:10px;flex-wrap:wrap}
+.sp-filtres .logo-an{height:14px;vertical-align:-2px}
+.sp-grille{grid-template-columns:minmax(0,1.7fr) minmax(0,1.1fr)}
+.sp-leg{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px}
+.sp-leg li{display:flex;align-items:center;gap:6px}
+.sp-et{display:inline-flex;align-items:center;gap:6px;min-width:0} .sp-et .logo-p{height:16px;width:auto}
+.sp-titre{margin:16px 0 12px;font-size:16px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:9px 14px}
+.sp-barres{display:grid;gap:9px;font-size:13px}
+.sp-barre{display:grid;grid-template-columns:minmax(110px,150px) 1fr auto 44px;gap:10px;align-items:center}
+.sp-barre .muted{font-size:11.5px;text-align:right}
+.sp-piste{position:relative;height:14px;background:color-mix(in srgb,var(--line) 60%,transparent);border-radius:0 4px 4px 0}
+.sp-val{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0}
+.sp-ref{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px solid var(--ink);opacity:.55}
+.sp-ref-ex{display:inline-block;width:0;height:12px;border-left:2px solid var(--ink);opacity:.55;vertical-align:-2px;margin-right:4px}
+.sp-reflib{margin:6px 0 0}
+.cal-pr.mois-presta{font-size:12px;padding:1px 8px;line-height:18px}
 /* Comptabilité : tableau de bord graphique */
 .gd-tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
 .gd-tuile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
@@ -1447,7 +1464,8 @@ function renderCalendrier(){
   // Appareillés (sous PPC) parmi les patients examinés : nombre et répartition par prestataire
   const statsPPC=(cles, nTot)=>{ const ap=[...cles].filter(k=>ppcDe.has(k)); if(!nTot) return '';
     const par={}; ap.forEach(k=>{ const p=ppcDe.get(k)||'__none'; par[p]=(par[p]||0)+1; });
-    const det=Object.entries(par).sort((a,b)=>b[1]-a[1]).map(([p,n])=>`<span class="cal-pr" title="${p==='__none'?'Prestataire non renseigné':esc(p)}">${p==='__none'?'<span class="muted">non renseigné</span>':logoPresta(p)||esc(p)} <b>${n}</b></span>`).join('');
+    const det=Object.entries(par).sort((a,b)=>b[1]-a[1]).map(([p,n])=>{ const pc=Math.round(n/ap.length*100);
+      return `<span class="presta mois-presta cal-pr" style="--pc:${p==='__none'?COULEUR_PPC_SANS_PRESTA:couleurPresta(p)}" title="${n} patient${n>1?'s':''} ${p==='__none'?'sans prestataire noté':esc(p)} sur ${ap.length} appareillé${ap.length>1?'s':''} (${pc} %)">${p==='__none'?'non renseigné ':logoPresta(p)||esc(p)+' '}<b class="mois-abs">${n}</b><span class="mois-sep" aria-hidden="true"></span><span class="mois-pct">${pc} %</span></span>`; }).join('');
     return `<div class="cal-stats"><span class="cal-ap">🫁 <b>${ap.length}</b> appareillé${ap.length>1?'s':''} sur ${nTot} patient${nTot>1?'s':''} (${Math.round(ap.length/nTot*100)} %)</span>${det}</div>`; };
   const clesPeriode=new Set();
   const aVerif=new Set(pmb?joursAVerifier().map(j=>j.date):[]), ok=(state.reglages||{}).joursOK||{}, absences=(state.reglages||{}).absences||{};
@@ -1740,7 +1758,8 @@ const somnumVisibles = () => !!view.voirSomnum || view.fAnalyse==='PSG' || !!vie
 const SITE_KEY='suiviSommeil_site';
 const siteActif = () => { try{ return localStorage.getItem(SITE_KEY)==='PSG'?'PSG':'PG'; }catch(e){ return 'PG'; } };
 const choisirSite = a => { try{ localStorage.setItem(SITE_KEY, a==='PSG'?'PSG':'PG'); }catch(e){} };
-const deSite = (c,a) => a==='PSG' ? c.analyse==='PSG' : c.analyse!=='PSG';
+// analyse '?' = lieu de l'examen inconnu (ex. patient importé d'un portail prestataire) : visible à PMB comme à Somnum
+const deSite = (c,a) => c.analyse==='?' ? true : a==='PSG' ? c.analyse==='PSG' : c.analyse!=='PSG';
 const duSite = c => deSite(c, siteActif());
 function basculeSiteHTML(){ const s=siteActif();
   return `<span class="site-bascule" role="group" aria-label="Lieu affiché">${['PG','PSG'].map(a=>`<button class="site-b${a===s?' on':''}" data-site="${a}" style="--fc:${COULEUR_ANALYSE[a]}" title="Afficher les patients ${LIB_ANALYSE[a]}">${logoAnalyse(a)}<span>${LIB_ANALYSE[a]}</span><b>${state.consults.filter(c=>c.nom&&deSite(c,a)).length}</b></button>`).join('')}</span>`; }
@@ -2147,11 +2166,11 @@ const couleurPresta = p => PRESTA_COULEURS[p] || COULEUR_PPC_SANS_PRESTA;
 const ANALYSES=['PG','PSG'];
 const COULEUR_ANALYSE={PG:'#1e63c6', PSG:'#d63384'};
 // Libellés affichés (codes enregistrés inchangés) : PG = PMB (cabinet), PSG = Somnum (centre du sommeil), avec leur logo
-const LIB_ANALYSE={PG:'PMB', PSG:'Somnum'};
+const LIB_ANALYSE={PG:'PMB', PSG:'Somnum', '?':'Lieu inconnu'};
 const LOGOS_ANALYSE={PG:'data:image/png;base64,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', PSG:'data:image/png;base64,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'};
 const logoAnalyse = a => LOGOS_ANALYSE[a] ? `<img class="logo-an" src="${LOGOS_ANALYSE[a]}" alt="" title="${LIB_ANALYSE[a]}">` : '';
 const selAnalyse = (v, attr='data-f="analyse"') => {
-  const s=`<select ${attr} class="sel-an an-${esc(v||'vide')}" title="Analyse : PMB (polygraphie) ou Somnum (polysomnographie)"><option value="">—</option>${ANALYSES.map(a=>`<option value="${a}" ${a===v?'selected':''}>${LIB_ANALYSE[a]}</option>`).join('')}</select>`;
+  const s=`<select ${attr} class="sel-an an-${esc(v||'vide')}" title="Analyse : PMB (polygraphie) ou Somnum (polysomnographie)"><option value="">—</option>${ANALYSES.map(a=>`<option value="${a}" ${a===v?'selected':''}>${LIB_ANALYSE[a]}</option>`).join('')}<option value="?" ${v==='?'?'selected':''}>Je ne sais pas</option></select>`;
   return LOGOS_ANALYSE[v] ? choixLogo(LOGOS_ANALYSE[v], LIB_ANALYSE[v], s) : `<div class="an-cell">${s}</div>`;
 };
 // Prestataire déjà choisi : son logo suffit (nom au survol) ; sans logo (Elivie, Isis) : pastille avec le nom
@@ -2389,7 +2408,7 @@ function fichePatient(c){
       ${champ('Prénom',`<input data-ff="prenom" value="${esc(c.prenom||'')}">`)}
       ${champ('Date de consultation',`<input type="date" data-ff="date" value="${esc(c.date||'')}">`)}
       ${champ('IAH'+(sev?` <span class="badge ${sev.cls}">${sev.label}</span>`:''),`<input data-ff="iah" class="${classeIAH(c.iah)}" value="${esc(c.iah||'')}" inputmode="decimal">`)}
-      ${champ('Analyse',`<select data-ff="analyse">${opt([['','—'],...ANALYSES.map(a=>[a,LIB_ANALYSE[a]])],c.analyse)}</select>`)}
+      ${champ('Analyse',`<select data-ff="analyse">${opt([['','—'],...ANALYSES.map(a=>[a,LIB_ANALYSE[a]]),['?','Je ne sais pas (PMB ou Somnum)']],c.analyse)}</select>`)}
       ${champ('Statut',`<select data-ff="statut" class="st-${st}">${opt(STATUTS.map(x=>[x.v,x.label]),st)}</select>`)}
       ${champ('Contact avec le patient',`<select data-ff="info">${opt([['','Pas encore informé'],['Doctolib','Doctolib'],['Appel','Téléphone']],c.info)}</select>`)}
       ${champ('Traitement',`<select data-ff="traitement">${opt(TRAITEMENTS,c.traitement)}</select>`)}
@@ -2685,7 +2704,7 @@ function cartesPPC(tous){
   const entetes=PPC_COLS.map((c,i)=>`<span class="pc-th${T.k===c.k?' on':''}" data-pctri="${c.k}" title="Trier par ${c.lib.toLowerCase()} (cliquer à nouveau pour inverser)">${c.lib}${T.k===c.k?(T.dir>0?' ▲':' ▼'):''}<i class="pc-grip" data-col="${i}" title="Glisser pour élargir ou rétrécir la colonne (double-clic : ajustée au contenu)"></i></span>`).join('');
   const ligne=p=>{ const h=obsH(p), al=alerte(p), d0=init.get(p.key);
     return `<button class="pc-row${al?' pc-alerte':''}" data-k="${esc(p.key)}" title="Ouvrir la fiche complète">
-      <span class="pc-nom">${p.analyse?`<span class="pc-an" title="Examen réalisé à ${esc(LIB_ANALYSE[p.analyse]||p.analyse)}">${logoAnalyse(p.analyse)}</span>`:'<span class="pc-an pc-an-vide" title="Lieu de l’examen non renseigné (PMB ou Somnum)">?</span>'}<b>${esc(p.nom)}</b> ${esc(p.prenom||'')}${p.rv.appareil?`<small>${esc(p.rv.appareil)}</small>`:''}</span>
+      <span class="pc-nom">${p.analyse&&p.analyse!=='?'?`<span class="pc-an" title="Examen réalisé à ${esc(LIB_ANALYSE[p.analyse]||p.analyse)}">${logoAnalyse(p.analyse)}</span>`:'<span class="pc-an pc-an-vide" title="Lieu de l’examen non renseigné (PMB ou Somnum)">?</span>'}<b>${esc(p.nom)}</b> ${esc(p.prenom||'')}${p.rv.appareil?`<small>${esc(p.rv.appareil)}</small>`:''}</span>
       <span class="pc-v ${classeIAH(p.iah)}">${esc(p.iah)||'—'}</span>
       <span class="pc-v pc-d">${d0?fmtDate(d0):'—'}</span>
       <span class="pc-v">${h==null?'<span class="muted">—</span>':`<span class="${al?'val-bad':'val-ok'}">${al?'⚠️ ':''}${fmtObs(h)}</span>`}</span>
@@ -2801,7 +2820,113 @@ function bindCartesPPC(app){
   app.querySelectorAll('.pc-tete img.logo-p,.pc-tete h3,.pc-tete .pc-sans').forEach(e=>{ e.style.cursor='pointer'; e.title='Statistiques et télésuivi du prestataire'; e.onclick=ev=>{ ev.stopPropagation(); fichePrestataire(e.closest('.pc-tete').querySelector('h3').textContent.trim()); }; });
   bindTelesuivi(app);
 }
+const vuesPPC = v => `<span class="pc-vues" role="group" aria-label="Affichage">${[['cartes','▦ Par prestataire','Un encadré par prestataire'],['tableau','☰ Tableau détaillé','Tableau détaillé (rendez-vous, fin de prescription, coordonnées, modifications groupées)'],['stats','📊 Statistiques prestataires','Répartition des patients appareillés par mois et par prestataire ; observance et IAH résiduel comparés entre prestataires']].map(([k,l,t])=>`<button class="small${v===k?' on':''}" data-vue="${k}" title="${t}">${l}</button>`).join('')}</span>`;
+
+/* ============ Patients sous PPC : statistiques des prestataires ============ */
+// Lieu : PMB, Somnum ou les deux ; période : 6, 12, 24 mois ou tout. Mois d'un patient = début d'installation
+// (sinon date de son examen). Comparaison des prestataires d'après le dernier rapport de télésuivi de chaque patient.
+let viewSP={lieu:'tous', nb:12, fin:''};
+function renderStatsPresta(){
+  const app=document.getElementById('app'), auj=today();
+  const lieuDe=p=>p.analyse==='PSG'?'PSG':p.analyse==='PG'?'PG':'';
+  const tous=ppcPatients().map(p=>{ const s=suivis(p.key), l=s[s.length-1]||{}, rv=(state.rdv||{})[p.key]||{};
+    const ex=state.consults.filter(c=>patientKey(c)===p.key).map(c=>dateExamen(c)||c.date).filter(estDate).sort()[0];
+    const debut=[rv.install, rv.installation, ex, p.date].find(estDate)||'';
+    return {...p, s, l, debut, obs:l.obs?parseObs(l.obs):null, iahRes:l.iahRes?num(l.iahRes):null, fuites:l.fuites?num(l.fuites):null}; });
+  const L=tous.filter(p=>viewSP.lieu==='tous' || lieuDe(p)===viewSP.lieu), nSansLieu=tous.filter(p=>!lieuDe(p)).length;
+  const prestas=[...PRESTATAIRES.filter(pr=>L.some(p=>p.prestataire===pr)), ...(L.some(p=>!p.prestataire)?['__none']:[])];
+  const coul=pr=>pr==='__none'?COULEUR_PPC_SANS_PRESTA:couleurPresta(pr), lib=pr=>pr==='__none'?'Non renseigné':pr;
+  const etiq=pr=>pr==='__none'?'<span class="muted">Non renseigné</span>':`${logoPresta(pr)}<span>${esc(pr)}</span>`;
+  const de=(l,pr)=>l.filter(p=>pr==='__none'?!p.prestataire:p.prestataire===pr);
+  const moy=(l,f)=>{ const v=l.map(p=>p[f]).filter(x=>x!=null && !isNaN(x)); return v.length?v.reduce((a,b)=>a+b,0)/v.length:null; };
+  const virg=(v,d=1)=>v==null?'—':v.toLocaleString('fr-FR',{minimumFractionDigits:d, maximumFractionDigits:d});
+  const pct=(n,t)=>t?Math.round(n/t*100):0;
+  // mois de la période
+  const fin=viewSP.fin||auj.slice(0,7), debuts=L.map(p=>p.debut.slice(0,7)).filter(Boolean).sort();
+  const nbM=viewSP.nb==='tout'?Math.min(72, Math.max(1, debuts.length?((+fin.slice(0,4)-+debuts[0].slice(0,4))*12 + (+fin.slice(5,7)-+debuts[0].slice(5,7)) + 1):12)):+viewSP.nb;
+  const moisL=[...Array(nbM)].map((_,i)=>moisDecale(fin, i-nbM+1)), P=L.filter(p=>moisL.includes(p.debut.slice(0,7)));
+  const nouvMois=(m,pr)=>de(L.filter(p=>p.debut.startsWith(m)),pr).length;
+
+  // --- colonnes empilées : patients appareillés par mois et par prestataire ---
+  const W=660, H=250, g=34, dr=8, b=28, haut=14, tots=moisL.map(m=>L.filter(p=>p.debut.startsWith(m)).length), mx=Math.max(4, maxRond(Math.max(...tots,1)));
+  const pas=(W-g-dr)/moisL.length, larg=Math.min(24, pas*0.6), y=v=>H-b-(v/mx)*(H-b-haut), gr=[0,1,2,3,4].map(i=>mx*i/4);
+  const colonnes=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Patients appareillés par mois et par prestataire">
+    ${gr.map(v=>`<line class="gd-grid" x1="${g}" x2="${W-dr}" y1="${y(v)}" y2="${y(v)}"/><text class="gd-axe" x="${g-6}" y="${y(v)+4}" text-anchor="end">${Number.isInteger(v)?v:''}</text>`).join('')}
+    ${moisL.map((m,i)=>{ const cx=g+pas*i+pas/2; let cum=0; const segs=prestas.map(pr=>({pr, n:nouvMois(m,pr)})).filter(x=>x.n);
+      const parts=segs.map((x,j)=>{ const y0=y(cum), y1=y(cum+x.n); cum+=x.n; const h=Math.max(0,y0-y1-(j<segs.length-1?2:0)), top=j===segs.length-1;
+        return top&&h>4?`<path d="M${cx-larg/2},${y0} V${y1+4} Q${cx-larg/2},${y1} ${cx-larg/2+4},${y1} H${cx+larg/2-4} Q${cx+larg/2},${y1} ${cx+larg/2},${y1+4} V${y0} Z" fill="${coul(x.pr)}"/>`
+          :`<rect x="${cx-larg/2}" y="${y0-h}" width="${larg}" height="${h}" fill="${coul(x.pr)}"/>`; }).join('');
+      const tip=`<b>${esc(nomMois(m))}</b> — ${tots[i]} patient${tots[i]>1?'s':''} appareillé${tots[i]>1?'s':''}${segs.map(x=>`<br>${esc(lib(x.pr))} : ${x.n} (${pct(x.n,tots[i])} %)`).join('')}`;
+      return `<g class="gd-cible" data-tip="${esc(tip)}"><rect x="${g+pas*i}" y="${haut}" width="${pas}" height="${H-b-haut}" fill="transparent"/>${parts}
+        <text class="gd-axe" x="${cx}" y="${H-8}" text-anchor="middle">${nbM>18?(i%3?'':moisCourt(m)):moisCourt(m)}${m.slice(5)==='01'&&nbM<=18?` ${m.slice(2,4)}`:''}</text>
+        ${tots[i]&&nbM<=12?`<text class="gd-etiq" x="${cx}" y="${y(tots[i])-5}" text-anchor="middle">${tots[i]}</text>`:''}</g>`; }).join('')}
+    <line class="gd-base" x1="${g}" x2="${W-dr}" y1="${H-b}" y2="${H-b}"/></svg>`;
+  const legende=`<ul class="sp-leg">${prestas.map(pr=>`<li><span class="gd-sw" style="--c:${coul(pr)}"></span>${etiq(pr)}</li>`).join('')}</ul>`;
+
+  // --- anneau : répartition des patients appareillés sur la période ---
+  const R0=P.length?P:L, parts=prestas.map(pr=>({pr, v:de(R0,pr).length})).filter(x=>x.v), som=parts.reduce((s,x)=>s+x.v,0);
+  const arc=(a0,a1,Ra,r)=>{ const pt=(a,rr)=>[110+rr*Math.sin(a),110-rr*Math.cos(a)], gg=a1-a0>Math.PI?1:0, [x0,y0]=pt(a0,Ra),[x1,y1]=pt(a1,Ra),[x2,y2]=pt(a1,r),[x3,y3]=pt(a0,r);
+    return `M${x0},${y0} A${Ra},${Ra} 0 ${gg} 1 ${x1},${y1} L${x2},${y2} A${r},${r} 0 ${gg} 0 ${x3},${y3} Z`; };
+  let a0=0; const ec=parts.length>1?0.025:0;
+  const anneau=som?`<svg viewBox="0 0 220 220" class="gd-anneau" role="img" aria-label="Répartition par prestataire">${parts.length===1?`<circle cx="110" cy="110" r="80" fill="none" stroke="${coul(parts[0].pr)}" stroke-width="40" data-tip="<b>${esc(lib(parts[0].pr))}</b><br>${parts[0].v} patient${parts[0].v>1?'s':''} · 100 %"/>`
+      :parts.map(x=>{ const a1=a0+x.v/som*2*Math.PI, d=arc(a0+ec/2,a1-ec/2,100,60); a0=a1; return `<path d="${d}" fill="${coul(x.pr)}" class="gd-part" data-tip="<b>${esc(lib(x.pr))}</b><br>${x.v} patient${x.v>1?'s':''} · ${pct(x.v,som)} %"/>`; }).join('')}
+      <text x="110" y="108" text-anchor="middle" class="gd-centre">${som}</text><text x="110" y="128" text-anchor="middle" class="gd-axe">patient${som>1?'s':''}</text></svg>
+    <ul class="gd-leg">${parts.sort((a,b)=>b.v-a.v).map(x=>`<li><span class="gd-sw" style="--c:${coul(x.pr)}"></span><span class="sp-et">${etiq(x.pr)}</span><b>${x.v}</b><span class="muted">${pct(x.v,som)} %</span></li>`).join('')}</ul>`:'<p class="muted">Aucun patient.</p>';
+
+  // --- comparaison des prestataires (dernier rapport de télésuivi de chaque patient) ---
+  const comp=prestas.map(pr=>{ const l=de(L,pr), av=l.filter(p=>p.obs!=null);
+    return {pr, n:l.length, obs:moy(l,'obs'), ok4:av.length?pct(av.filter(p=>p.obs>=4).length, av.length):null, nObs:av.length, iah:moy(l,'iahRes'), nIah:l.filter(p=>p.iahRes!=null).length, fu:moy(l,'fuites'), sans:l.filter(p=>!p.s.length).length}; });
+  const barres=(champ, fmt, ref, refLib, nChamp)=>{ const rows=comp.filter(c=>c[champ]!=null).sort((a,b)=>b[champ]-a[champ]);
+    if(!rows.length) return '<p class="muted">Pas encore de rapport de télésuivi.</p>';
+    const mxb=Math.max(...rows.map(r=>r[champ]), ref||0)*1.1;
+    return `<div class="sp-barres">${rows.map(r=>`<div class="sp-barre" data-tip="<b>${esc(lib(r.pr))}</b><br>${fmt(r[champ])} — ${r[nChamp]} patient${r[nChamp]>1?'s':''} avec un rapport">
+      <span class="sp-et">${etiq(r.pr)}</span><span class="sp-piste"><i class="sp-val" style="width:${Math.max(1.5,r[champ]/mxb*100)}%;background:${coul(r.pr)}"></i>${ref!=null?`<i class="sp-ref" style="left:${ref/mxb*100}%" title="${esc(refLib)}"></i>`:''}</span>
+      <b>${fmt(r[champ])}</b><span class="muted">n=${r[nChamp]}</span></div>`).join('')}</div>${ref!=null?`<p class="hint sp-reflib"><i class="sp-ref-ex"></i> ${esc(refLib)}</p>`:''}`; };
+  const obsG=moy(L,'obs'), avG=L.filter(p=>p.obs!=null), iahG=moy(L,'iahRes');
+  const tuile=(ico,libT,val,sous,cls='')=>`<div class="gd-tuile ${cls}"><span class="gd-ico" aria-hidden="true">${ico}</span><div><div class="gd-lib">${libT}</div><div class="gd-val">${val}</div><div class="gd-sous">${sous}</div></div></div>`;
+  const choixMois=[...Array(36)].map((_,i)=>moisDecale(auj.slice(0,7),-i));
+  app.innerHTML=`${importLogHTML()}
+    <div class="toolbar"><h2 style="margin:0">Patients traités par PPC</h2>${vuesPPC('stats')}</div>
+    <div class="toolbar sp-filtres">
+      <span class="cp-vues" role="group" aria-label="Lieu">${[['tous','Ensemble'],['PG','PMB'],['PSG','Somnum']].map(([v,l])=>`<button class="small${viewSP.lieu===v?' on':''}" data-splieu="${v}">${v==='tous'?'':logoAnalyse(v)+' '}${l}</button>`).join('')}</span>
+      <span class="cp-vues" role="group" aria-label="Période">${[[6,'6 mois'],[12,'12 mois'],[24,'24 mois'],['tout','Tout']].map(([v,l])=>`<button class="small${String(viewSP.nb)===String(v)?' on':''}" data-spnb="${v}">${l}</button>`).join('')}</span>
+      <label class="hint">jusqu’à <select id="sp-fin">${choixMois.map(m=>`<option value="${m}"${m===fin?' selected':''}>${esc(nomMois(m))}</option>`).join('')}</select></label>
+      ${nSansLieu&&viewSP.lieu!=='tous'?`<span class="hint">${nSansLieu} patient${nSansLieu>1?'s':''} sans lieu d’examen noté (comptés seulement dans « Ensemble »)</span>`:''}</div>
+    <div class="gd-tuiles">
+      ${tuile('🫁','Patients sous PPC',String(L.length),`${prestas.filter(x=>x!=='__none').length} prestataire${prestas.length>1?'s':''}`,'hero')}
+      ${tuile('🆕','Appareillés sur la période',String(P.length),`${esc(nomMois(moisL[0]).toLowerCase())} → ${esc(nomMois(fin).toLowerCase())}`)}
+      ${tuile('🌙','Observance moyenne',obsG==null?'—':fmtObs(obsG),avG.length?`${pct(avG.filter(p=>p.obs>=4).length,avG.length)} % des patients ≥ 4 h (${avG.length} avec rapport)`:'aucun rapport de télésuivi')}
+      ${tuile('📉','IAH résiduel moyen',virg(iahG),iahG==null?'aucun rapport de télésuivi':`${L.filter(p=>p.iahRes!=null&&p.iahRes>=5).length} patient${L.filter(p=>p.iahRes!=null&&p.iahRes>=5).length>1?'s':''} ≥ 5`)}
+    </div>
+    <div class="gd-grille sp-grille">
+      <section class="gd-carte"><h4>📊 Patients appareillés par mois et par prestataire</h4>${colonnes}${legende}</section>
+      <section class="gd-carte"><h4>🍩 Répartition par prestataire <span class="muted">(${P.length?'sur la période':'tous les patients'})</span></h4><div class="gd-rep">${anneau}</div></section>
+    </div>
+    <h3 class="sp-titre">⚖️ Comparaison des prestataires <span class="hint">d’après le dernier rapport de télésuivi de chaque patient${viewSP.lieu==='tous'?'':' · '+LIB_ANALYSE[viewSP.lieu]}</span></h3>
+    <div class="gd-grille gd-grille2">
+      <section class="gd-carte"><h4>🌙 Observance moyenne</h4>${barres('obs', v=>fmtObs(v), 4, 'Seuil de 4 h par nuit', 'nObs')}</section>
+      <section class="gd-carte"><h4>📉 IAH résiduel moyen</h4>${barres('iah', v=>virg(v), 5, 'Seuil de 5 / h', 'nIah')}</section>
+      <section class="gd-carte"><h4>✅ Patients observants (≥ 4 h)</h4>${barres('ok4', v=>v+' %', null, '', 'nObs')}</section>
+      <section class="gd-carte"><h4>💨 Fuites moyennes (l/min)</h4>${barres('fu', v=>virg(v), 24, 'Repère de 24 l/min', 'nObs')}</section>
+    </div>
+    <section class="gd-carte" style="margin-bottom:12px"><h4>🧮 Tableau comparatif</h4><div class="tablewrap"><table class="sp-comp"><thead><tr><th>Prestataire</th><th>Patients</th><th>Part</th><th>Observance moyenne</th><th>Patients ≥ 4 h</th><th>IAH résiduel moyen</th><th>Fuites moyennes</th><th>Sans télésuivi</th></tr></thead><tbody>
+      ${comp.map(c=>`<tr><td class="sp-et">${etiq(c.pr)}</td><td class="st-v">${c.n}</td><td class="st-v">${pct(c.n,L.length)} %</td><td class="st-v${c.obs!=null&&c.obs<4?' val-bad':''}">${c.obs==null?'—':fmtObs(c.obs)}</td><td class="st-v">${c.ok4==null?'—':c.ok4+' %'}</td><td class="st-v${c.iah!=null&&c.iah>=5?' val-bad':''}">${virg(c.iah)}</td><td class="st-v">${virg(c.fu)}</td><td class="st-v">${c.sans||''}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">Aucun patient sous PPC.</td></tr>'}
+    </tbody></table></div></section>
+    <section class="gd-carte"><h4>📅 Par mois <span class="muted">— nombre de patients appareillés et part de chaque prestataire</span></h4><div class="tablewrap"><table class="sp-mois"><thead><tr><th>Mois</th><th>Total</th>${prestas.map(pr=>`<th data-col="${esc(lib(pr))}">${pr==='__none'?'Non renseigné':esc(pr)}</th>`).join('')}</tr></thead><tbody>
+      ${moisL.slice().reverse().map((m,i)=>{ const t=tots[moisL.length-1-i]; return `<tr><td data-tri="${m}"><b>${esc(nomMois(m))}</b></td><td class="st-v">${t||'<span class="muted">0</span>'}</td>${prestas.map(pr=>{ const n=nouvMois(m,pr); return `<td class="st-v" data-tri="${n}">${n?`<b class="mois-abs">${n}</b><span class="mois-sep"></span><span class="muted">${pct(n,t)} %</span>`:'<span class="muted">—</span>'}</td>`; }).join('')}</tr>`; }).join('')}
+      <tr class="st-total"><td><b>Total</b></td><td class="st-v"><b>${P.length}</b></td>${prestas.map(pr=>{ const n=de(P,pr).length; return `<td class="st-v"><b>${n}</b>${n?`<span class="mois-sep"></span><span class="muted">${pct(n,P.length)} %</span>`:''}</td>`; }).join('')}</tr>
+    </tbody></table></div></section>`;
+  app.querySelectorAll('[data-vue]').forEach(b=>b.onclick=()=>{ state.reglages={...(state.reglages||{}), ppcVue:b.dataset.vue}; save(); renderPPCList(); });
+  app.querySelectorAll('[data-splieu]').forEach(b=>b.onclick=()=>{ viewSP.lieu=b.dataset.splieu; renderStatsPresta(); });
+  app.querySelectorAll('[data-spnb]').forEach(b=>b.onclick=()=>{ viewSP.nb=b.dataset.spnb==='tout'?'tout':+b.dataset.spnb; renderStatsPresta(); });
+  app.querySelector('#sp-fin').onchange=e=>{ viewSP.fin=e.target.value; renderStatsPresta(); };
+  bindImportLog && bindImportLog();
+  bulleGraph(app);
+  tableReglable(app.querySelector('.sp-comp'), 'stats-presta-comparaison', {fixes:['Prestataire']});
+  tableReglable(app.querySelector('.sp-mois'), 'stats-presta-mois', {fixes:['Mois']});
+}
 function renderPPCList(){
+  if((state.reglages||{}).ppcVue==='stats') return renderStatsPresta();
   const cartes=(state.reglages||{}).ppcVue!=='tableau';
   const tous=ppcPatients().map(p=>{ const s=suivis(p.key); return {...p, s, l:s[s.length-1]||{}, rv:(state.rdv||{})[p.key]||{}}; });
   const nb=p=>tous.filter(x=>p==='__none'?!x.prestataire:x.prestataire===p).length;
@@ -2816,7 +2941,7 @@ function renderPPCList(){
   document.getElementById('app').innerHTML=`
     ${importLogHTML()}
     <div class="toolbar"><h2 style="margin:0">Patients traités par PPC</h2>${cartes?'':`<span class="muted">(${pts.length}${pts.length!==tous.length?' sur '+tous.length:''})</span>`}
-      <span class="pc-vues" role="group" aria-label="Affichage"><button class="small${cartes?' on':''}" data-vue="cartes" title="Un encadré par prestataire">▦ Par prestataire</button><button class="small${cartes?'':' on'}" data-vue="tableau" title="Tableau détaillé (rendez-vous, fin de prescription, coordonnées, modifications groupées)">☰ Tableau détaillé</button></span>
+      ${vuesPPC(cartes?'cartes':'tableau')}
       <input type="search" id="q-ppc" placeholder="Rechercher un patient…" value="${esc(viewPPC.q)}" style="min-width:200px">
       <div class="spacer"></div>
       <a class="btn" href="${AMELI_PRO}" target="_blank" rel="noopener" title="Ouvrir Ameli Pro (connexion avec votre carte CPS ou e-CPS) dans un nouvel onglet">🔗 Ameli Pro</a>
@@ -3608,7 +3733,8 @@ const TYPE_COULEUR={PSG:'#7048e8', PG:'#1c7ed6', annonce:'#2f9e44', suivi:'#f08c
 function actesCompta(){
   const parK=new Map(); for(const c of state.consults){ if(!c.nom || estNonPatient(c.nom,c.prenom)) continue; const k=patientKey(c); (parK.get(k)||parK.set(k,[]).get(k)).push(c); }
   const L=[];
-  for(const [k,cs] of parK){
+  for(const [k,cs0] of parK){
+    const cs=cs0.filter(c=>c.analyse!=='?'); if(!cs.length) continue; // lieu inconnu : pas dans la comptabilité
     const o=(state.rdv||{})[k]||{}, ref=cs.slice().sort((a,b)=>((b.traitement==='PPC')-(a.traitement==='PPC'))||(b.date||'').localeCompare(a.date||''))[0];
     const site=cs.some(c=>c.analyse==='PSG')?'PSG':'PG';
     const ajout=(id,date,type,extra={})=>{ const d=(o.compta||{})[id]||{}, dt=d.date||date; if(estDate(dt)) L.push({k, id, date:dt, type:d.type||type, c:ref, site, d, ...extra}); };
@@ -5475,7 +5601,7 @@ function parseListeASD(mots){
 
 // Patients d'un portail prestataire -> lignes d'import (PPC, prestataire, « Terminé »)
 function lignesPresta(liste, presta){
-  return liste.map(p=>({nom:p.nom, prenom:p.prenom, iah:p.iahIni||'', date:presta==='Bastide'?(p.installation||''):'', statut:'termine', traitement:'PPC', prestataire:presta,
+  return liste.map(p=>({nom:p.nom, prenom:p.prenom, iah:p.iahIni||'', date:presta==='Bastide'?(p.installation||''):'', statut:'termine', traitement:'PPC', prestataire:presta, lieu:'?',
     info:'', commentaire:'', _ocr:true, _presta:{source:presta, iahRes:p.iahRes||'', obs:p.obs||'', fuites:p.fuites||'', pression:p.pression||'', imc:p.imc||'', installation:p.installation||'', finPrescr:p.finPrescr||'', derInter:p.derInter||'', absent:!!p.absent, nir:p.nir||'', tel:p.tel||'', ddn:p.ddn||'', telFixe:p.telFixe||'', ville:p.ville||'', age:p.age||''}}));
 }
 
@@ -5483,7 +5609,10 @@ function lignesPresta(liste, presta){
 function appliquerPresta(r){
   const p=r._presta, presta=r.prestataire||p.source;
   let c=rowsOf(r).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
-  if(!c){ c={id:uid(), date:r.date||'', nom:r.nom.toUpperCase(), prenom:r.prenom, iah:r.iah||'', info:'', statut:'termine', traitement:'PPC', prestataire:presta, commentaire:r.commentaire||''}; state.consults.push(c); }
+  // lieu de l'examen : PMB / Somnum si on le sait ; sinon « ? » (nouveau patient) ou inchangé (patient déjà connu)
+  const lieu=r.lieu==='PG'||r.lieu==='PSG'?r.lieu:'?';
+  if(!c){ c={id:uid(), date:r.date||'', nom:r.nom.toUpperCase(), prenom:r.prenom, iah:r.iah||'', analyse:lieu, info:'', statut:'termine', traitement:'PPC', prestataire:presta, commentaire:r.commentaire||''}; state.consults.push(c); }
+  else if(lieu!=='?') c.analyse=lieu;
   else {
     if(!c.date && r.date) c.date=r.date;           // date d'installation seulement si la consultation n'a pas de date
     if(r.iah) c.iah=r.iah;                           // IAH initial du prestataire
@@ -6573,7 +6702,8 @@ function renderImport(){
       if(!c.date && r.date) ch.push(`date ${fmtDate(r.date)}`);
       quoi=`patient trouvé (${fmtDate(c.date)||'sans date'})${ch.length?' → '+ch.join(', '):''}`; }
     else quoi='nouveau patient → ajouté (consultations + Patients PPC)';
-    return `<span class="badge" style="background:color-mix(in srgb,${couleurPresta(p.source)} 18%,transparent);color:var(--ink)">${logoPresta(p.source)}${esc(p.source)}</span> ${quoi}<br><span class="muted">${bits.join(' · ')}</span>`;
+    const lieuSel=`<label class="hint imp-lieu" title="Lieu de l’examen du patient : laissez « Je ne sais pas » si vous l’ignorez (rien n’est alors noté)">Examen : <select data-f="lieu">${[['?','Je ne sais pas'],['PG','PMB'],['PSG','Somnum']].map(([v,l])=>`<option value="${v}"${(r.lieu||'?')===v?' selected':''}>${l}</option>`).join('')}</select></label>`;
+    return `<span class="badge" style="background:color-mix(in srgb,${couleurPresta(p.source)} 18%,transparent);color:var(--ink)">${logoPresta(p.source)}${esc(p.source)}</span> ${quoi} ${lieuSel}<br><span class="muted">${bits.join(' · ')}</span>`;
   };
   const actionAdr=r=>{ const c=r.maj?cMaj(r):null;
     return `<span class="badge" style="background:var(--info-soft);color:var(--info)">🩺 adresseur</span> ${!r.nom?'<b style="color:var(--warn)">indiquez le nom du patient (à gauche)</b>':c?`patient trouvé (${fmtDate(c.date)||'sans date'})${c.adresseur&&c.adresseur!==formaterAdresseur(r.adresseur)?` : ${esc(c.adresseur)} → <b>${esc(formaterAdresseur(r.adresseur))}</b>`:` → <b>${esc(formaterAdresseur(r.adresseur))}</b>`}`:r._adr.lecture?`nouveau patient → <b>ajouté</b> en « ${r._adr.couleur==='bleu'?'Terminé (annonce, contact Doctolib)':'Rien de fait (test du sommeil)'} » avec son médecin adresseur`:'patient absent du tableau → ajouté'}${r._adr.detail?`<br><span class="muted">${esc(r._adr.detail)}</span>`:''}`; };
@@ -6646,7 +6776,8 @@ function renderImport(){
     </div>`:''}
     ${nouvelles.length?`
     <div class="card">
-      <div class="toolbar" style="margin-top:0"><b>${agenda?'Nouvelles consultations et mises à jour':'Nouvelles consultations'} (${nouvelles.length})</b>${agenda?'<span class="hint">la colonne de droite indique ce qui sera fait pour chaque patient</span>':''}</div>
+      <div class="toolbar" style="margin-top:0"><b>${agenda?'Nouvelles consultations et mises à jour':'Nouvelles consultations'} (${nouvelles.length})</b>${agenda?'<span class="hint">la colonne de droite indique ce qui sera fait pour chaque patient</span>':''}
+        ${R.some(r=>r._presta)?`<label class="hint" title="Lieu de l’examen pour tous les patients de la liste du prestataire (modifiable ensuite ligne par ligne)">Lieu de l’examen pour toute la liste : <select id="imp-lieu-tous"><option value="">— choisir —</option><option value="?">Je ne sais pas</option><option value="PG">PMB</option><option value="PSG">Somnum</option></select></label>`:''}</div>
       ${tableApercu(nouvelles,false)}
     </div>`:''}`:''}`;
   const drop=document.getElementById('imp-drop'), file=document.getElementById('imp-file');
@@ -6667,6 +6798,7 @@ function renderImport(){
   });
   app.querySelectorAll('tbody').forEach(tb=>selectionRapide(tb, 'import', i=>R[+i].sel, (i,on)=>R[+i].sel=on, renderImport));
   app.querySelectorAll('[data-col]').forEach(cb=>cb.onchange=()=>{ imp.majCols[cb.dataset.col]=cb.checked; renderImport(); });
+  const lt=document.getElementById('imp-lieu-tous'); if(lt) lt.onchange=()=>{ if(!lt.value) return; R.forEach(r=>{ if(r._presta) r.lieu=lt.value; }); renderImport(); };
   document.getElementById('imp-vider').onclick=()=>{ if(confirm('Vider l\'aperçu ? (rien n\'a encore été importé)')){ imp={rows:null, source:'', annee:imp.annee, msg:'', majCols:imp.majCols}; renderImport(); } };
   document.getElementById('imp-all').onclick=()=>{ const v=!R.every(r=>r.sel); R.forEach(r=>r.sel=v); renderImport(); };
   const ex=document.getElementById('dbl-exclure'), inc=document.getElementById('dbl-inclure');
