@@ -901,6 +901,10 @@ table.tc-large input,table.tc-large select{font-size:14px!important;padding:5px 
 .sous-nav{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}
 .sn-groupe{display:flex;gap:2px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:3px}
 .sous-nav a{font-size:12.5px!important;padding:5px 12px!important}
+.cp-t tr.cp-avalider>td{background:color-mix(in srgb,#ffd43b 30%,var(--card)) !important}
+.cp-t tr.cp-avalider>td:first-child{box-shadow:inset 4px 0 0 #f59f00}
+.cp-valider{padding:2px 8px;margin-right:4px}
+.cp-tout-valider{background:#fff3bf;border-color:#f59f00;color:#7a4d00;font-weight:600}
 .btn-verif{font-weight:600;display:inline-flex !important;align-items:center;gap:2px;border-color:var(--line-strong)}
 .btn-verif.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 .card-disc table{font-size:13px} .card-disc .toolbar{flex-wrap:wrap}
@@ -1770,9 +1774,11 @@ const choisirSite = a => { try{ localStorage.setItem(SITE_KEY, a==='PSG'?'PSG':'
 // analyse '?' = lieu de l'examen inconnu (ex. patient importé d'un portail prestataire) : visible à PMB comme à Somnum
 const deSite = (c,a) => c.analyse==='?' ? true : a==='PSG' ? c.analyse==='PSG' : c.analyse!=='PSG';
 const duSite = c => deSite(c, siteActif());
-function basculeSiteHTML(){ const s=siteActif();
-  return `<span class="site-bascule" role="group" aria-label="Lieu affiché">${['PG','PSG'].map(a=>`<button class="site-b${a===s?' on':''}" data-site="${a}" style="--fc:${COULEUR_ANALYSE[a]}" title="Afficher les patients ${LIB_ANALYSE[a]}">${logoAnalyse(a)}<span>${LIB_ANALYSE[a]}</span><b>${state.consults.filter(c=>c.nom&&deSite(c,a)).length}</b></button>`).join('')}</span>`; }
-function bindBasculeSite(app, apres){ app.querySelectorAll('[data-site]').forEach(b=>b.onclick=()=>{ choisirSite(b.dataset.site); (apres||render)(); }); }
+// ensemble = true : bouton « PMB + Somnum » en plus (visuels de la comptabilité pour le praticien : les deux lieux réunis)
+function basculeSiteHTML(ensemble){ const s=siteActif(), tous=ensemble&&typeof viewCompta!=='undefined'&&viewCompta.ensemble;
+  return `<span class="site-bascule" role="group" aria-label="Lieu affiché">${['PG','PSG'].map(a=>`<button class="site-b${a===s&&!tous?' on':''}" data-site="${a}" style="--fc:${COULEUR_ANALYSE[a]}" title="Afficher les patients ${LIB_ANALYSE[a]}">${logoAnalyse(a)}<span>${LIB_ANALYSE[a]}</span><b>${state.consults.filter(c=>c.nom&&deSite(c,a)).length}</b></button>`).join('')}${ensemble?`<button class="site-b site-ens${tous?' on':''}" data-ensemble style="--fc:#5b6475" title="PMB et Somnum réunis (vue du praticien) — la saisie reste séparée par lieu">${logoAnalyse('PG')}${logoAnalyse('PSG')}<span>PMB + Somnum</span></button>`:''}</span>`; }
+function bindEnsemble(app, apres){ const b=app.querySelector('[data-ensemble]'); if(b) b.onclick=()=>{ viewCompta.ensemble=true; apres(); }; }
+function bindBasculeSite(app, apres){ app.querySelectorAll('[data-site]').forEach(b=>b.onclick=()=>{ if(typeof viewCompta!=='undefined') viewCompta.ensemble=false; choisirSite(b.dataset.site); (apres||render)(); }); }
 // Médecins adresseurs : nombre de patients suivis (patients distincts, Somnum compris), du plus fréquent au moins fréquent
 // Lieu choisi dans le bloc « Médecins adresseurs » : '' = tous, 'PG' = PMB (polygraphies, et consultations sans analyse précisée), 'PSG' = Somnum
 const lieuAdrOk = c => !view.fAdrLieu || compteEn(c)===view.fAdrLieu;
@@ -2005,7 +2011,10 @@ function renderConsultations(){
   if(view.ajoutOuvert) basculerAjout(true);
   app.querySelector('#btn-dap').onclick=()=>document.getElementById('dap-import').click();
   bindDossier(app);
-  const bl=app.querySelector('#btn-lecture-doc'); if(bl) bl.onclick=fenetreLectureDoctolib;
+  const bl=app.querySelector('#btn-lecture-doc'); if(bl) bl.onclick=()=>siteActif()==='PSG'?fenetreLectureSomnum():fenetreLectureDoctolib();
+  if(siteActif()==='PSG'){ // Somnum : lecture des polysomnographies / annonces / suivis et messages Doctolib au choix
+    if(bl){ bl.innerHTML='📖 Lecture Doctolib Somnum<span class="sous">polysomnographies, annonces, suivis</span>'; bl.title='Lire l’agenda Doctolib de Somnum (favori « 📖 Lire Doctolib Somnum » à installer une fois)'; }
+    const bi=app.querySelector('#b-informer-doc'); if(bi){ bi.innerHTML='📨 Messages Doctolib Somnum<span class="sous">patients à cocher, message type au choix</span>'; bi.title='Envoyer un message type Doctolib aux patients Somnum cochés (favori « 📨 Informer Doctolib »)'; } }
   bindImportLog();
   app.querySelector('#f-alerte').onclick=()=>{
     view.fAlerte=!view.fAlerte;
@@ -2030,7 +2039,7 @@ function renderConsultations(){
   app.querySelectorAll('[data-import]').forEach(b=>b.onclick=()=>{ imp.analyse=b.dataset.import; location.hash='import'; });
   bindBasculeSite(app, renderConsultations);
   app.querySelector('#f-informer').onclick=()=>{ view.fInformer=!view.fInformer; renderConsultations(); };
-  app.querySelector('#b-informer-doc').onclick=fenetreInformerDoctolib;
+  app.querySelector('#b-informer-doc').onclick=()=>siteActif()==='PSG'?fenetreMessagesSomnum():fenetreInformerDoctolib();
   app.querySelectorAll('[data-adr]').forEach(b=>b.onclick=()=>{ view.fAdr=norm(view.fAdr||'')===norm(b.dataset.adr)?'':b.dataset.adr; renderConsultations(); });
   const fa=app.querySelector('#f-adr'); if(fa) fa.onchange=()=>{ view.fAdr=fa.value; renderConsultations(); };
   const ar=app.querySelector('#adr-raz'); if(ar) ar.onclick=()=>{ view.fAdr=''; renderConsultations(); };
@@ -3718,10 +3727,34 @@ const POLY_COULEURS={bleu:'#1c7ed6', rose:'#e64980', jaune:'#f2c200', orange:'#f
 const polyDe = v => { const n=normText(String(v||'')); return Object.keys(POLY_COULEURS).find(k=>n.startsWith(k.slice(0,3)))||''; };
 // Compte rendu de PSG importé : ligne de comptabilité Somnum remplie d'emblée (PSG, AMQP014, 254,79 €, 32 €, CB) — sans écraser ce qui est déjà noté
 function comptaPSGAuto(c){
-  if(!c || c.analyse!=='PSG') return; const o=rdvInfo(patientKey(c)), id='ex:'+c.id; o.compta=o.compta||{};
-  const d=o.compta[id]||{}, v=valeursCode('AMQP014', d), n={...d};
-  for(const ch of ['code','fact','regl','mode']) if(!n[ch]) n[ch]=v[ch];
-  o.compta[id]=n;
+  if(!c || c.analyse!=='PSG') return; comptaAutoActe(patientKey(c), 'ex:'+c.id, 'AMQP014');
+}
+// Tarification mise automatiquement (cases vides seulement) : ligne surlignée « à valider » jusqu'à sa validation
+function comptaAutoActe(k, id, code){
+  const o=rdvInfo(k); o.compta=o.compta||{}; const d=o.compta[id]||{}, v=valeursCode(code, d), n={...d}; let fait=false;
+  for(const ch of ['code','fact','regl','mode']) if(!n[ch] && v[ch]){ n[ch]=v[ch]; fait=true; }
+  if(fait) n.aValider=true; o.compta[id]=n; return fait;
+}
+// Rendez-vous lu dans l'agenda Doctolib de Somnum → fiche du patient + comptabilité (à valider)
+function appliquerSomnum(r){
+  if(r.choix==='nouveau') noterDistincts(r);
+  const base=r.proche&&r.choix!=='nouveau'?state.consults.find(x=>x.id===r.proche):null;
+  const lst=(base?rowsOf(base):rowsOf(r)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const ident=lst[0]||{nom:r.nom.toUpperCase(), prenom:r.prenom||''};
+  const nouvelle=x=>{ const c={id:uid(), date:'', nom:ident.nom, prenom:ident.prenom||'', iah:'', analyse:'PSG', info:'Appel', statut:'termine', traitement:'', prestataire:'', commentaire:'', ...(r.adresseur?{adresseur:formaterAdresseur(r.adresseur)}:{}), ...x}; state.consults.push(c); return c; };
+  let c;
+  if(r._somnum==='psg'){
+    c=r.choix==='ligne'?null:(lst.find(x=>x.date===r.date)||lst.find(x=>!x.date)); // même date que le compte rendu : même ligne
+    if(c){ if(!c.date) c.date=r.date; c.analyse='PSG'; if(r.adresseur && !c.adresseur) c.adresseur=formaterAdresseur(r.adresseur); }
+    else c=nouvelle({date:r.date});
+    comptaPSGAuto(c);
+  } else {
+    c=lst[0]||nouvelle({}); const k=patientKey(c);
+    if(r._somnum==='annonce'){ noterRdv(k,'annonce',r.date); comptaAutoActe(k,'annonce','APC'); }
+    else { const t=r.suiviType||suiviParDefaut(k,r.date); noterSuivi(k,{date:r.date, suiviType:t}); comptaAutoActe(k, t==='ponctuel'?'ponct:'+r.date:t, 'G'); }
+  }
+  const o=rdvInfo(patientKey(c)), dc=r._doc||{}; if(dc.tel && !o.tel) o.tel=dc.tel; if(dc.ddn && !o.ddn) o.ddn=dc.ddn;
+  return c;
 }
 // Propositions d'emblée : PSG → 254,79 € / 32 € · annonce → 60 € / 18 € · consultation de renouvellement → 30 € / 9 € · dépression → 69,12 €
 function propositionActe(type, nature){
@@ -3791,6 +3824,7 @@ function renderComptaOnglet(){
       <input type="search" id="q-compta" placeholder="Rechercher un patient…" value="${esc(viewCompta.q)}" style="min-width:170px">
       ${site==='PG'?`<label class="hint" title="Tarif de base d’une PV, proposé et compté automatiquement pour chaque patient PMB">Tarif PV <input data-tarif-pv class="num" value="${esc(String(tarif('PG')).replace('.',','))}" style="width:58px"> €</label>`:'<span class="hint" title="À Somnum, seules les valeurs notées sont comptées">✍️ saisie manuelle</span>'}
       <div class="spacer"></div>${nMasques?`<label class="hint"><input type="checkbox" id="cp-masques" ${viewCompta.voirMasques?'checked':''}> lignes supprimées (${nMasques})</label>`:''}
+      ${(()=>{ const n=L.filter(a=>a.d.aValider&&!a.d.masque).length; return n?`<button class="small cp-tout-valider" id="cp-valider-tout" title="Valider toutes les tarifications mises automatiquement (lignes surlignées)">✓ Tout valider (${n})</button>`:''; })()}
       <button class="small primary" id="cp-ajout" title="Ajouter une ligne : patient existant ou nouveau patient">➕ Ajouter une ligne</button>
       <button class="small" id="cp-import" title="Importer un fichier Excel (.xlsx) ou CSV de comptabilité : les colonnes sont reconnues d’après leur titre">📥 Importer Excel</button>
       ${((state.reglages||{}).modelesCompta||{})[site]?`<button class="small" id="cp-modele" title="Exporter ce tableau sur le modèle du fichier importé (« ${esc(state.reglages.modelesCompta[site].fichier)} »)">📊 Export au modèle</button>`:''}
@@ -3801,7 +3835,7 @@ function renderComptaOnglet(){
     <datalist id="dl-code">${[...new Set(CODES_ACTES.map(c=>c[1]).concat(['AMQP015']))].map(v=>`<option value="${v}">`).join('')}</datalist>
     ${Object.keys(COMPTA_TYPES).map(t=>`<datalist id="dl-nat-${t}">${[...new Set([...(NATURES_TYPE[t]||[]), ...(natUtil[t]||[])])].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('')}
     <div class="tablewrap"><table class="cp-t"><thead><tr><th data-col="" title="Glisser pour changer l’ordre des lignes"></th>${site==='PSG'?'<th title="Polysomnographe prêté (couleur)">Poly.</th>':''}<th>Date</th><th>Nom</th><th>Prénom</th><th>Examen / acte</th><th>Nature</th><th>Code</th><th>Facturation (€)</th><th>Règlement patient (€)</th><th>Mode</th><th>Prestataire</th><th>IAH</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Médecin adresseur</th><th data-col=""></th></tr></thead><tbody>
-    ${L.map(a=>{ const r=(state.rdv||{})[a.k]||{}, sug=(v)=>v?'':' cp-sug'; return `<tr data-k="${esc(a.k)}" data-id="${esc(a.id)}"${a.d.masque?' class="cp-masque"':''}>
+    ${L.map(a=>{ const r=(state.rdv||{})[a.k]||{}, sug=(v)=>v?'':' cp-sug'; return `<tr data-k="${esc(a.k)}" data-id="${esc(a.id)}"${a.d.masque?' class="cp-masque"':a.d.aValider?' class="cp-avalider" title="Tarification mise automatiquement : à valider"':''}>
       <td class="cp-poignee" title="Glisser pour déplacer la ligne">⋮⋮</td>${site==='PSG'?`<td class="cp-polyc"><button class="cp-pastille${a.d.poly?'':' vide'}" data-poly style="--pc:${POLY_COULEURS[a.d.poly]||'transparent'}" title="Polysomnographe prêté : ${esc(a.d.poly||'non noté')} (cliquer pour choisir)"></button></td>`:''}
       <td><input type="date" data-cf="date" value="${esc(a.date)}"></td>
       <td class="cp-nomc"><button class="cp-fiche" data-fiche title="Ouvrir la fiche du patient">👤</button><input data-cf="nom" value="${esc(a.e.nom)}">${a.visite>1?`<sup class="cp-vis" title="${a.visite}e passage de ce patient">${a.visite}</sup>`:''}</td>
@@ -3816,7 +3850,7 @@ function renderComptaOnglet(){
       <td><input class="cp-c ${classeIAH(a.e.iah)}" data-cf="iah" value="${esc(a.e.iah)}" inputmode="decimal"></td>
       <td><input data-cf="com" value="${esc(a.d.com||'')}" placeholder="—"></td>
       <td class="hint">${estDate(r.ddn)?fmtDate(r.ddn):'—'}</td><td class="hint">${r.nir?esc(fmtNir(r.nir)):'—'}</td><td class="hint">${esc(a.c.adresseur||'')||'—'}</td>
-      <td>${a.d.masque?'<button class="small" data-restaurer title="Remettre cette ligne">↺</button>':'<button class="small cp-x" data-suppr title="Supprimer cette ligne">✕</button>'}</td></tr>`; }).join('')||`<tr><td colspan="${site==='PSG'?18:17}" class="empty">Aucun acte sur cette période.</td></tr>`}
+      <td>${a.d.masque?'<button class="small" data-restaurer title="Remettre cette ligne">↺</button>':(a.d.aValider?'<button class="small primary cp-valider" data-valider title="Tarification mise automatiquement : cliquer pour la valider">✓ Valider</button>':'')+'<button class="small cp-x" data-suppr title="Supprimer cette ligne">✕</button>'}</td></tr>`; }).join('')||`<tr><td colspan="${site==='PSG'?18:17}" class="empty">Aucun acte sur cette période.</td></tr>`}
     </tbody></table></div>
     <p class="hint">Toutes les cases sont modifiables ; ⋮⋮ pour déplacer une ligne ; ✕ pour la supprimer (« lignes supprimées » pour la retrouver). Le petit chiffre après le nom = n° de passage du patient. ${site==='PG'?`PMB est automatique : en gris, les montants proposés (PV ${esc(String(tarif('PG')).replace('.',','))} € · annonce 60 € / 18 € · consultation de renouvellement 30 € / 9 € · dépression 69,12 € ; mode CB), comptés dans les totaux tant que vous ne les changez pas.`:'Somnum : seules les valeurs notées sont comptées (pas de montant automatique) ; la liste de chaque case propose les montants habituels (PSG 254,79 € / 32 €, annonce 60 € / 18 €, renouvellement 30 € / 9 €).'} Noter un code remplit d’emblée la facturation et le règlement patient (mode CB, modifiable) : AMQP014 = 254,79 € / 32 € · APC = 60 € / 18 € · G = 30 € / 9 € · ALQP003 = 69,12 € / 20,74 €. Un compte rendu de PSG importé crée sa ligne remplie (PSG, AMQP014, 254,79 €, 32 €, CB). Pastille = polysomnographe prêté (bleu, rose, jaune, orange).</p>`;
   bindBasculeSite(app, renderComptaOnglet);
@@ -3831,7 +3865,7 @@ function renderComptaOnglet(){
     tr.querySelector('[data-fiche]').onclick=()=>{ if(a) fichePatient(a.c); };
     tr.querySelectorAll('[data-cf]').forEach(el=>el.onchange=()=>{ const cf=el.dataset.cf, v=el.value.trim();
       // code noté → facturation + règlement patient correspondants, mode CB si rien de noté
-      majActe(k, id, cf==='code'?valeursCode(v, (((state.rdv||{})[k]||{}).compta||{})[id]||{}):{[cf]:v}); if(cf!=='com') renderComptaOnglet(); });
+      majActe(k, id, {...(cf==='code'?valeursCode(v, (((state.rdv||{})[k]||{}).compta||{})[id]||{}):{[cf]:v}), ...(['code','fact','regl','mode'].includes(cf)?{aValider:false}:{})}); if(cf!=='com') renderComptaOnglet(); });
     const bp=tr.querySelector('[data-poly]'); if(bp) bp.onclick=e=>{ e.stopPropagation(); document.querySelectorAll('.cp-polymenu').forEach(x=>x.remove());
       const m=document.createElement('div'); m.className='cp-polymenu';
       m.innerHTML=Object.entries(POLY_COULEURS).map(([n,c])=>`<button data-pc="${n}" style="--pc:${c}" title="${n}"><span class="cp-pastille"></span>${n}</button>`).join('')+`<button data-pc="">✕ aucun</button>`;
@@ -3843,6 +3877,7 @@ function renderComptaOnglet(){
       else { majActe(k, id, {masque:true}); toast('Ligne retirée du tableau (case « lignes supprimées » pour la retrouver)'); }
       renderComptaOnglet(); };
     const rs=tr.querySelector('[data-restaurer]'); if(rs) rs.onclick=()=>{ majActe(k, id, {masque:false}); renderComptaOnglet(); };
+    const vd=tr.querySelector('[data-valider]'); if(vd) vd.onclick=()=>{ majActe(k, id, {aValider:false}); toast('Ligne validée ✔'); renderComptaOnglet(); };
     // déplacer la ligne : glisser la poignée ⋮⋮
     const pg=tr.querySelector('.cp-poignee');
     pg.onmousedown=()=>{ tr.draggable=true; }; tr.onmouseup=()=>{ tr.draggable=false; };
@@ -3855,6 +3890,7 @@ function renderComptaOnglet(){
       majActe(src.k, src.id, {rang:(r1+r2)/2}); renderComptaOnglet(); };
   });
   app.querySelector('#cp-ajout').onclick=()=>ajouterActe(site);
+  const tv=app.querySelector('#cp-valider-tout'); if(tv) tv.onclick=()=>{ const A=L.filter(a=>a.d.aValider&&!a.d.masque); A.forEach(a=>{ const o=rdvInfo(a.k); o.compta[a.id]={...o.compta[a.id], aValider:false}; }); save(); toast(`${A.length} ligne(s) validée(s) ✔`); renderComptaOnglet(); };
   app.querySelector('#cp-import').onclick=()=>fenetreImportCompta(site);
   const cmod=app.querySelector('#cp-modele'); if(cmod) cmod.onclick=()=>exporterModeleCompta(site, actifs.slice().sort((a,b)=>a.date.localeCompare(b.date)));
   app.querySelector('#cp-csv').onclick=()=>{ const lig=[['Date','Nom','Prénom','Passage','Examen / acte','Nature','Code','Facturation','Règlement patient','Mode','Prestataire','IAH','Commentaire','Polysomnographe'],
@@ -4090,7 +4126,7 @@ function libPeriode(k, g){ if(g==='jour') return new Date(k+'T12:00').toLocaleDa
   if(g==='mois') return nomMois(k); if(g==='trimestre') return k.replace(/(\d{4})-T(\d)/,'$2e trimestre $1').replace(/^1e/,'1er'); if(g==='semestre') return k.replace(/(\d{4})-S(\d)/,'$2e semestre $1').replace(/^1e/,'1er'); return k; }
 function renderStatsCompta(){
   const app=document.getElementById('app'), site=siteActif(), R=(state.reglages||{}).statsCompta||{}, g=R.grain||'mois', choix=R.mesures||STAT_DEFAUT, M=statMesures();
-  const L=actesCompta().filter(a=>a.site===site && !a.d.masque);
+  const L=actesCompta().filter(a=>(viewCompta.ensemble||a.site===site) && !a.d.masque);
   const groupes=new Map(); L.forEach(a=>{ const k=clePeriode(a.date,g); (groupes.get(k)||groupes.set(k,[]).get(k)).push(a); });
   const calc=(l,m)=>{ if(m==='n') return l.length; if(m==='patients') return new Set(l.map(a=>a.k)).size; if(m==='fact') return l.reduce((s,a)=>s+nbEuro(a.e.fact),0);
     if(m==='regl') return l.reduce((s,a)=>s+nbEuro(a.e.regl),0); if(m==='nonF') return l.filter(a=>!a.e.fact).length;
@@ -4100,7 +4136,7 @@ function renderStatsCompta(){
   const euro=m=>m==='fact'||m==='regl'||m.startsWith('mode:'), fmt=(m,v)=>euro(m)?fmtEuro(v):String(v);
   const cles=[...groupes.keys()].sort().reverse(), cols=M.filter(([k])=>choix.includes(k));
   const majR=v=>{ state.reglages={...(state.reglages||{}), statsCompta:{grain:g, mesures:choix, ...v}}; save(); renderStatsCompta(); };
-  app.innerHTML=`<div class="toolbar"><h2 style="margin:0">💶 Comptabilité</h2>${basculeSiteHTML()}
+  app.innerHTML=`<div class="toolbar"><h2 style="margin:0">💶 Comptabilité</h2>${basculeSiteHTML(true)}
       ${vuesCompta('stats')}
       <span class="cp-vues" role="group" aria-label="Tranche de temps">${STAT_GRAINS.map(([v,l])=>`<button class="small${v===g?' on':''}" data-grain="${v}">${l}</button>`).join('')}</span>
       <button class="small" id="st-mesures">☑ Statistiques affichées (${cols.length})</button></div>
@@ -4110,7 +4146,7 @@ function renderStatsCompta(){
       ${cles.length>1?`<tr class="st-total"><td><b>Total</b></td>${cols.map(([m])=>`<td class="st-v"><b>${fmt(m,calc(L,m))}</b></td>`).join('')}</tr>`:''}
     </tbody></table></div>
     <p class="hint">${LIB_ANALYSE[site]} · lignes supprimées exclues · montants effectifs (saisis, sinon proposés). « Réglé en CB » = somme des règlements patients payés par CB, etc.</p>`;
-  bindBasculeSite(app, renderStatsCompta);
+  bindBasculeSite(app, renderStatsCompta); bindEnsemble(app, renderStatsCompta);
   app.querySelectorAll('[data-cvue]').forEach(b=>b.onclick=()=>{ viewCompta.vue=b.dataset.cvue; renderComptaOnglet(); });
   app.querySelectorAll('[data-grain]').forEach(b=>b.onclick=()=>majR({grain:b.dataset.grain}));
   app.querySelector('#st-mesures').onclick=()=>{ const c=app.querySelector('#st-choix'); c.hidden=!c.hidden; };
@@ -4141,7 +4177,7 @@ function bulleGraph(zone){
 }
 function renderGraphCompta(){
   const app=document.getElementById('app'), site=siteActif();
-  const L=actesCompta().filter(a=>a.site===site && !a.d.masque);
+  const L=actesCompta().filter(a=>(viewCompta.ensemble||a.site===site) && !a.d.masque);
   const moisDispo=[...new Set(L.map(a=>a.date.slice(0,7)))].sort().reverse();
   const m=viewCompta.mois && viewCompta.mois!=='tout' && moisDispo.includes(viewCompta.mois) ? viewCompta.mois : (moisDispo[0]||today().slice(0,7));
   const duMois=x=>L.filter(a=>a.date.startsWith(x)), tot=(l,f)=>l.reduce((s,a)=>s+nbEuro(a.e[f]),0);
@@ -4195,7 +4231,7 @@ function renderGraphCompta(){
   const codes=Object.entries(cur.reduce((o,a)=>{ if(a.e.code) o[a.e.code]=(o[a.e.code]||0)+1; return o; },{})).map(([c,n])=>({lib:c, v:n})).sort((a,b)=>b.v-a.v);
 
   const lignesMois=cur.slice().sort((a,b)=>b.date.localeCompare(a.date)||norm(a.e.nom).localeCompare(norm(b.e.nom)));
-  app.innerHTML=`<div class="toolbar"><h2 style="margin:0">💶 Comptabilité</h2>${basculeSiteHTML()}${vuesCompta('graph')}
+  app.innerHTML=`<div class="toolbar"><h2 style="margin:0">💶 Comptabilité</h2>${basculeSiteHTML(true)}${vuesCompta('graph')}
       <label class="hint">Mois <select id="gd-mois">${(moisDispo.length?moisDispo:[m]).map(x=>`<option value="${x}"${x===m?' selected':''}>${esc(nomMois(x))}</option>`).join('')}</select></label>
       <span class="hint">${LIB_ANALYSE[site]}${site==='PSG'?' · seules les valeurs notées comptent':' · montants proposés comptés d’office'}</span></div>
     <div class="gd-tuiles">
@@ -4226,7 +4262,7 @@ function renderGraphCompta(){
         <td>${esc(a.e.code||'')}</td><td class="st-v">${a.e.fact?fmtEuro(nbEuro(a.e.fact)):'—'}</td><td class="st-v">${a.e.regl?fmtEuro(nbEuro(a.e.regl)):'—'}</td><td>${esc(a.e.mode||'')}</td>
         <td class="${cl}">${ic} ${lb}</td></tr>`; }).join('')||'<tr><td colspan="8" class="empty">Aucun acte ce mois-ci.</td></tr>'}
       </tbody></table></div></section>`;
-  bindBasculeSite(app, renderGraphCompta);
+  bindBasculeSite(app, renderGraphCompta); bindEnsemble(app, renderGraphCompta);
   app.querySelectorAll('[data-cvue]').forEach(b=>b.onclick=()=>{ viewCompta.vue=b.dataset.cvue; viewCompta.mois=m; renderComptaOnglet(); });
   app.querySelector('#gd-mois').onchange=e=>{ viewCompta.mois=e.target.value; renderGraphCompta(); };
   app.querySelectorAll('[data-mois]').forEach(el=>el.onclick=()=>{ if(!duMois(el.dataset.mois).length) return toast('Aucun acte ce mois-là'); viewCompta.mois=el.dataset.mois; renderGraphCompta(); });
@@ -5952,7 +5988,7 @@ function lireAdressageDoctolib(texte){
 // Ce code n'est PAS exécuté ici : il devient un favori que l'on clique quand Doctolib est ouvert.
 // Il lit la page affichée (fiche de rendez-vous, ou agenda : survol de chaque rendez-vous pour lire « RDV adressé par… »),
 // puis copie le résultat dans le presse-papiers. Aucune donnée n'est envoyée : on la colle ensuite dans Suivi sommeil.
-async function lectureDoctolib(){
+async function lectureDoctolib(site){
   const att=ms=>new Promise(r=>setTimeout(r,ms));
   const vis=e=>{ const b=e.getBoundingClientRect(); return b.width>2 && b.height>2 && getComputedStyle(e).visibility!=='hidden'; };
   const txt=e=>(e.innerText||'').replace(/[ \t]+/g,' ').trim();
@@ -5960,7 +5996,7 @@ async function lectureDoctolib(){
   pan.style.cssText='position:fixed;z-index:2147483647;top:14px;right:14px;width:340px;background:#fff;color:#1d2330;border:2px solid #3b5bdb;border-radius:12px;padding:12px 14px;font:13px/1.4 system-ui,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.25)';
   const dire=h=>{ pan.innerHTML='<b>📖 Suivi sommeil — lecture Doctolib</b><br>'+h; };
   document.body.appendChild(pan); dire('Lecture en cours…');
-  const res={suiviSommeil:'doctolib-v1', v:'2026-11-12', type:'', page:location.pathname, lu:new Date().toISOString(), items:[]};
+  const res={suiviSommeil:'doctolib-v1', v:'2026-12-05', site:site||'', type:'', page:location.pathname, lu:new Date().toISOString(), items:[]};
   // 1) Fiche de rendez-vous ouverte : on prend son texte (le fichier Suivi sommeil y retrouve patient, date et adressage)
   const dialogues=[...document.querySelectorAll('[role="dialog"],[aria-modal="true"],.modal,[class*="modal"],[class*="Modal"]')].filter(vis);
   const fiche=dialogues.map(d=>txt(d)).find(t=>/\bAdressage\b/i.test(t)) || (/\bAdressage\b/.test(document.body.innerText)&&/\bHoraire\b/.test(document.body.innerText)?document.body.innerText:'');
@@ -5982,6 +6018,7 @@ async function lectureDoctolib(){
       if(h>=205 && h<=235 && s>0.25 && l>=0.78 && l<0.97) return 'bleu';
       if(h>=55 && h<=105 && s>0.4 && l>=0.55 && l<0.93) return 'vert';        // consultation de suivi (vert clair)
       if(h>=150 && h<=190 && s>0.35 && l>=0.45 && l<0.9) return 'turquoise';  // récupère polygraphe
+      if((h<=52 || h>=340) && s>0.4 && l>=0.5 && l<0.95) return 'orange';   // Somnum : polysomnographie (orange, jaune, rose-orange)
       return null; };
     // couleur du rendez-vous : fond du bloc (ou d'un parent proche), sinon la barre de couleur à gauche.
     // On retient aussi ce bloc coloré : c'est lui qui contient le nom du patient (l'heure est souvent dans un élément à part)
@@ -5997,8 +6034,8 @@ async function lectureDoctolib(){
     res.nbAffiches=tous.length; res.filtreCouleur=uniques.length>0;
     if(!uniques.length) uniques=tous; // couleurs non reconnues : on lit tout (comme avant)
     // colonnes de jours (« lun. 5 », « mar. 6 ») et mois/année affichés
-    const entetes=[...document.querySelectorAll('div,span,button,th,h2,h3,p')].filter(e=>vis(e) && /^(lun|mar|mer|jeu|ven|sam|dim)\.?\s*\d{1,2}$/i.test(txt(e).replace(/\s+/g,' '))).map(e=>{ const b=e.getBoundingClientRect(); return {x:b.left+b.width/2, g:b.left, j:+txt(e).match(/\d{1,2}/)[0]}; });
-    const pm=document.body.innerText.match(/(\d{1,2})(?:\s*(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre))?\s*[-–]\s*\d{1,2}\s+(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\s+(\d{4})/i);
+    const entetes=[...document.querySelectorAll('div,span,button,th,h2,h3,p')].filter(e=>vis(e) && /^(lun|mar|mer|jeu|ven|sam|dim)\.?\s*\d{1,2}(?:\/\d{1,2})?$/i.test(txt(e).replace(/\s+/g,' '))).map(e=>{ const b=e.getBoundingClientRect(); return {x:b.left+b.width/2, g:b.left, j:+txt(e).match(/\d{1,2}/)[0]}; });
+    const pm=document.body.innerText.match(/(\d{1,2})(?:\s*([a-zéû]{3,})\.?)?\s*[-–]\s*\d{1,2}\s+([a-zéû]{3,})\.?\s+(\d{4})/i) || document.body.innerText.match(/(\d{1,2})(?:\s*(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre))?\s*[-–]\s*\d{1,2}\s+(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\s+(\d{4})/i);
     res.periode=pm?pm[0]:'';
     let n=0;
     for(const c of uniques){
@@ -6007,7 +6044,7 @@ async function lectureDoctolib(){
       document.querySelectorAll('[role="tooltip"],[class*="ooltip"],[class*="opover"],[class*="opper"]').forEach(e=>avant.add(e));
       // panneau du rendez-vous : « adressé par », ou le motif avec son horaire (« Test du sommeil - Polygraphie. lun. 2 nov. 16:00 → 16:15 ») ;
       // jamais la légende des motifs (cases à cocher) ni l'agenda lui-même
-      const RXP=/adress[ée]e?\s+par|test du sommeil|annonce de r[ée]sultat|consultation de suivi|r[ée]cup[eè]re\s+polygraphe|\d{1,2}[:h]\d{2}\s*(?:→|->)\s*\d{1,2}[:h]\d{2}/i;
+      const RXP=/adress[ée]e?\s+par|test du sommeil|polysomnographie|premi[eè]re consultation|suivi de r[ée]sultat|annonce de r[ée]sultat|consultation de suivi|r[ée]cup[eè]re\s+polygraphe|\d{1,2}[:h]\d{2}\s*(?:→|->)\s*\d{1,2}[:h]\d{2}/i;
       const panneau=()=>[...document.querySelectorAll('body *')].filter(e=>!c.contains(e) && !e.contains(c) && vis(e) && !e.closest('label') && !e.querySelector('input[type="checkbox"]')
           && RXP.test(e.innerText||'') && (/adress/i.test(e.innerText||'') || /\d{1,2}[:h]\d{2}/.test(e.innerText||'')) && (e.innerText||'').length<1500)
         .sort((a,b)=>(a.innerText||'').length-(b.innerText||'').length)[0];
@@ -6031,7 +6068,7 @@ async function lectureDoctolib(){
       }
       for(const ty of ['pointerout','pointerleave','mouseout','mouseleave']) c.dispatchEvent(new MouseEvent(ty,{bubbles:true,clientX:x,clientY:y,view:window}));
       // motif du rendez-vous et date affichée dans le panneau (« lun. 2 nov. »)
-      motif=(bulle.split('\n').find(s=>/test du sommeil|annonce de r[ée]sultat|consultation de suivi|suivi pour apn|r[ée]cup[eè]re\s+polygraphe/i.test(s))||'').trim().slice(0,120);
+      motif=(bulle.split('\n').find(s=>/test du sommeil|polysomnographie|premi[eè]re consultation|suivi de r[ée]sultat|annonce de r[ée]sultat|consultation de suivi|suivi pour apn|r[ée]cup[eè]re\s+polygraphe/i.test(s))||'').trim().slice(0,120);
       const dm=bulle.match(/\b(lun|mar|mer|jeu|ven|sam|dim)[a-z]*\.?\s+(\d{1,2})(?:er)?\s+([a-zéû]{3,})\.?/i); dateTxt=dm?dm[0]:'';
       const col=entetes.filter(e=>e.g<=x+4).sort((a,b)=>b.g-a.g)[0];
       // texte du bloc (complet, même s'il est coupé à l'écran) + attributs d'accessibilité, qui contiennent souvent le nom entier
@@ -6045,7 +6082,7 @@ async function lectureDoctolib(){
   }
   const json=JSON.stringify(res), nAdr=res.items.filter(i=>/adress/i.test((i.bulle||'')+(i.texte||''))).length;
   let copie=false; try{ await navigator.clipboard.writeText(json); copie=true; }catch(e){}
-  dire(`${res.type==='fiche'?'Fiche de rendez-vous lue.':`${res.filtreCouleur?`<b>${res.items.length}</b> rendez-vous sommeil lus (test du sommeil, récupère polygraphe, annonce, suivi) sur ${res.nbAffiches} affichés`:`${res.items.length} rendez-vous lus (couleurs sommeil non reconnues : tout a été lu)`}, dont <b>${nAdr}</b> avec un médecin adresseur.`}<br>
+  dire(`${res.type==='fiche'?'Fiche de rendez-vous lue.':`${res.filtreCouleur?`<b>${res.items.length}</b> rendez-vous sommeil lus (${site==='PSG'?'Somnum : polysomnographie, 1re consultation + résultats, suivi':'test du sommeil, récupère polygraphe, annonce, suivi'}) sur ${res.nbAffiches} affichés`:`${res.items.length} rendez-vous lus (couleurs sommeil non reconnues : tout a été lu)`}, dont <b>${nAdr}</b> avec un médecin adresseur.`}<br>
     ${copie?'✅ Résultat copié. Ouvrez <b>Suivi sommeil</b> → « Importer des consultations » et collez (Ctrl+V).':'Copiez le texte ci-dessous (Ctrl+C), puis collez-le dans Suivi sommeil :<textarea style="width:100%;height:70px;margin-top:6px">'+json.replace(/</g,'&lt;')+'</textarea>'}
     <br><span style="color:#6b7385">Rien n'a été envoyé : les données restent dans votre presse-papiers.</span>
     ${res.items.length && res.type==='agenda'?`<details style="margin-top:6px"><summary style="cursor:pointer;color:#6b7385">Exemple masqué (pour le support, sans aucun nom)</summary><pre style="white-space:pre-wrap;font-size:11px;background:#f5f6f8;padding:6px;border-radius:6px;max-height:160px;overflow:auto">${(()=>{ const i=res.items.find(x=>/adress/i.test(x.bulle||''))||res.items[0]; const m=s=>(s||'').replace(/\p{Lu}/gu,'X').replace(/\p{Ll}/gu,'x').replace(/</g,'&lt;'); return 'BLOC : '+m(i.carte)+'\nATTR : '+m(i.attr)+'\nBULLE : '+m(i.bulle); })()}</pre></details>`:''}
@@ -6053,7 +6090,25 @@ async function lectureDoctolib(){
   const ta=pan.querySelector('textarea'); if(ta){ ta.focus(); ta.select(); }
   pan.querySelector('button').onclick=()=>pan.remove();
 }
-const lienLectureDoctolib = () => 'javascript:'+encodeURIComponent('('+lectureDoctolib.toString()+')()');
+const lienLectureDoctolib = site => 'javascript:'+encodeURIComponent('('+lectureDoctolib.toString()+')('+JSON.stringify(site==='PSG'?'PSG':'')+')');
+// Fenêtre du favori Somnum : polysomnographies (orange / jaune / rose-orange), 1re consultation + résultats (bleu / violet), consultations de suivi (vert)
+function fenetreLectureSomnum(){
+  const fond=document.createElement('div'); fond.className='cr-modal';
+  fond.innerHTML=`<div class="cr-boite" style="width:min(660px,100%)">
+    <div class="toolbar" style="margin:0 0 8px">${logoAnalyse('PSG')}<b>📖 Lecture Doctolib — Somnum</b><div class="spacer"></div><button class="small" id="ls-fermer">✕ Fermer</button></div>
+    <p><b>1. Une seule fois :</b> glissez ce bouton dans la barre de favoris de Chrome (Ctrl+Maj+B si elle est masquée).</p>
+    <p style="text-align:center"><a class="lien-favori" style="background:#e8590c" href="${lienLectureDoctolib('PSG')}" title="Glissez-moi dans la barre de favoris" onclick="event.preventDefault(); toast('Glissez ce bouton dans la barre de favoris (ne cliquez pas ici)')">📖 Lire Doctolib Somnum</a></p>
+    <p><b>2. Dans Doctolib</b>, agenda de Somnum en vue <b>Semaine</b> (les deux agendas affichés côte à côte) : cliquez sur le favori. Chaque rendez-vous est survolé pour lire le patient et le motif (ne bougez pas la souris pendant la lecture). Recommencez semaine par semaine.</p>
+    <ul class="hint" style="margin-top:0">
+      <li><b style="color:#e8590c">Orange, jaune, rose-orange</b> — « …polysomnographie… » : ligne PSG du patient (fusionnée avec la ligne du compte rendu du même jour s'il est déjà importé) + comptabilité AMQP014 · 254,79 € · 32 € · CB.</li>
+      <li><b style="color:#7048e8">Bleu, violet</b> — « Première consultation + suivi de résultats » : date d'annonce dans la fiche + comptabilité APC · 60 € · 18 € · CB.</li>
+      <li><b style="color:#2f9e44">Vert</b> — « Consultation de suivi » : suivi à 3 mois ou annuel dans la fiche + comptabilité G · 30 € · 9 € · CB.</li>
+      <li>Les autres rendez-vous (entretien des locaux…) sont ignorés.</li></ul>
+    <p><b>3. Revenez ici</b> et collez (Ctrl+V) : l'aperçu demande, pour chaque patient reconnu, s'il faut l'intégrer à sa fiche. Les lignes de comptabilité remplies automatiquement sont <b>surlignées jusqu'à validation</b>. Après l'import, la liste des patients de polysomnographie est proposée pour l'envoi d'un message Doctolib.</p>
+    <p class="hint" style="margin-bottom:0">🔒 La lecture se fait dans votre navigateur ; le résultat passe uniquement par votre presse-papiers.</p></div>`;
+  document.body.appendChild(fond);
+  const fermer=()=>fond.remove(); fond.onclick=e=>{ if(e.target===fond) fermer(); }; fond.querySelector('#ls-fermer').onclick=fermer;
+}
 function fenetreLectureDoctolib(){
   const fond=document.createElement('div'); fond.className='cr-modal';
   fond.innerHTML=`<div class="cr-boite" style="width:min(640px,100%)">
@@ -6315,6 +6370,57 @@ function patientsAInformer(){
     m.set(k,{k, nom:c.nom, prenom:c.prenom||'', ddn, date:dateExamen(c)||c.date||''}); }
   return [...m.values()].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
 }
+// Somnum : message type Doctolib au choix, envoyé aux patients cochés (même favori « 📨 Informer Doctolib »)
+// ks = patients qu'on vient d'importer (polysomnographies lues dans Doctolib) : proposés et cochés d'emblée
+let viewMsgS={periode:''};
+function fenetreMessagesSomnum(ks=[]){
+  const R=state.reglages||{}, sel=new Set(ks), m=new Map();
+  for(const c of state.consults){ if(c.analyse!=='PSG' || !c.nom || estNonPatient(c.nom,c.prenom)) continue;
+    const k=patientKey(c), d=dateExamen(c)||c.date||'', p=m.get(k);
+    if(!p || d>p.date){ const o=(state.rdv||{})[k]||{}; m.set(k,{k, nom:c.nom, prenom:c.prenom||'', ddn:/^\d{4}-\d{2}-\d{2}$/.test(o.ddn||'')?o.ddn.split('-').reverse().join('/'):'', date:d, msgs:o.messages||[]}); } }
+  const tous=[...m.values()].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  viewMsgS.periode=ks.length?'import':(viewMsgS.periode&&viewMsgS.periode!=='import'?viewMsgS.periode:'30');
+  const fond=document.createElement('div'); fond.className='cr-modal';
+  document.body.appendChild(fond);
+  const fermer=()=>fond.remove(); fond.onclick=e=>{ if(e.target===fond) fermer(); };
+  const liste=()=>{ const per=viewMsgS.periode; if(per==='import') return tous.filter(p=>sel.has(p.k));
+    const depuis=per==='tout'?'':new Date(Date.now()-(+per)*864e5).toISOString().slice(0,10); return tous.filter(p=>!depuis || (p.date||'')>=depuis); };
+  const dessiner=()=>{ const L=liste(), modeles=R.modelesSomnum||[];
+    fond.innerHTML=`<div class="cr-boite" style="width:min(760px,100%)">
+      <div class="toolbar" style="margin:0 0 8px">${logoAnalyse('PSG')}<b>📨 Messages Doctolib — Somnum</b><div class="spacer"></div><button class="small" id="ms-fermer">✕ Fermer</button></div>
+      <div class="toolbar" style="margin:0 0 6px;flex-wrap:wrap"><label class="hint">Patients : <select id="ms-per">${[...(ks.length?[['import',`de l'import (${ks.length})`]]:[]),['7','PSG des 7 derniers jours'],['30','PSG des 30 derniers jours'],['90','PSG des 3 derniers mois'],['tout','tous les patients Somnum']].map(([v,l])=>`<option value="${v}"${v===viewMsgS.periode?' selected':''}>${l}</option>`).join('')}</select></label>
+        <span class="hint">Cochez les patients à qui envoyer le message.</span></div>
+      ${L.length?`<div class="tablewrap" style="max-height:260px;overflow:auto"><table class="table-af"><thead><tr><th><input type="checkbox" id="ms-tous" ${L.every(p=>sel.has(p.k))?'checked':''}></th><th>Patient</th><th>Né(e) le</th><th>Polysomnographie</th><th>Messages déjà envoyés</th></tr></thead><tbody>
+        ${L.map(p=>`<tr><td><input type="checkbox" class="ms-cb" data-k="${esc(p.k)}" ${sel.has(p.k)?'checked':''}></td><td><b>${esc(p.nom)}</b> ${esc(p.prenom)}</td><td>${p.ddn?esc(p.ddn):'<span class="muted">—</span>'}</td><td class="hint">${fmtDate(p.date)||'—'}</td><td class="hint">${p.msgs.length?p.msgs.slice(-2).map(x=>`${fmtDate(x.date)} « ${esc(x.modele)} »`).join('<br>'):'—'}</td></tr>`).join('')}
+      </tbody></table></div>`:'<p class="muted">Aucun patient Somnum sur cette période.</p>'}
+      <div class="toolbar" style="margin:10px 0 0;gap:12px;flex-wrap:wrap">
+        <label>Message type Doctolib : <input type="text" id="ms-modele" list="ms-modeles" value="${esc(R.modeleSomnum||'')}" placeholder="nom exact du modèle dans Doctolib" style="width:260px"></label>
+        <datalist id="ms-modeles">${modeles.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+        <label class="hint" title="Sinon, le favori s'arrête avant chaque envoi pour que vous vérifiiez le message"><input type="checkbox" id="ms-auto"> Envoyer sans me demander à chaque patient</label></div>
+      <ol style="margin:12px 0 0 0;padding-left:20px;line-height:1.6">
+        <li><b>Une seule fois :</b> glissez ce bouton dans la barre de favoris (c'est le même favori que pour PMB) :
+          <a class="lien-favori" style="margin-left:6px;padding:5px 14px;background:#107aca" href="${lienInformerDoctolib()}" title="Glissez-moi dans la barre de favoris" onclick="event.preventDefault(); toast('Glissez ce bouton dans la barre de favoris (ne cliquez pas ici)')">📨 Informer Doctolib</a></li>
+        <li><button class="primary" id="ms-copier">📋 Copier la liste (<span id="ms-n">${L.filter(p=>sel.has(p.k)).length}</span> patient(s))</button></li>
+        <li>Dans l'onglet <b>Doctolib</b>, cliquez sur le favori « 📨 Informer Doctolib » : pour chaque patient, il ouvre sa fiche, « Envoyer un message », choisit le message type ci-dessus et l'envoie.</li>
+        <li>Revenez ici et collez (Ctrl+V) : le bilan s'affiche et l'envoi est noté dans la fiche de chaque patient prévenu.</li></ol>
+      <p class="hint" style="margin-bottom:0">🔒 La liste passe uniquement par votre presse-papiers ; le favori travaille dans votre onglet Doctolib, comme si vous cliquiez vous-même.</p></div>`;
+    const q=x=>fond.querySelector(x);
+    q('#ms-fermer').onclick=fermer;
+    q('#ms-per').onchange=e=>{ viewMsgS.periode=e.target.value; dessiner(); };
+    const compte=()=>{ q('#ms-n').textContent=liste().filter(p=>sel.has(p.k)).length; };
+    fond.querySelectorAll('.ms-cb').forEach(x=>x.onchange=()=>{ x.checked?sel.add(x.dataset.k):sel.delete(x.dataset.k); compte(); });
+    const tt=q('#ms-tous'); if(tt) tt.onchange=()=>{ L.forEach(p=>tt.checked?sel.add(p.k):sel.delete(p.k)); dessiner(); };
+    q('#ms-copier').onclick=async()=>{
+      const P=liste().filter(p=>sel.has(p.k)); if(!P.length){ toast('Cochez au moins un patient'); return; }
+      const modele=q('#ms-modele').value.trim(); if(!modele){ toast('Indiquez le nom du message type Doctolib'); q('#ms-modele').focus(); return; }
+      state.reglages={...(state.reglages||{}), modeleSomnum:modele, modelesSomnum:[modele,...(R.modelesSomnum||[]).filter(x=>x!==modele)].slice(0,8)}; save();
+      const id=Date.now().toString(36);
+      const json=JSON.stringify({suiviSommeil:'doctolib-informer-v1', id, site:'PSG', modele, auto:q('#ms-auto').checked, patients:P.map(({k,nom,prenom,ddn})=>({k,nom,prenom,ddn}))});
+      try{ await navigator.clipboard.writeText(json); majAttente({id, t:Date.now()}); toast(`Liste copiée (${P.length} patient(s)) : cliquez maintenant sur le favori dans Doctolib`); }
+      catch(e){ toast('Copie impossible : réessayez'); } };
+  };
+  dessiner();
+}
 // opts.mois ('2026-10') : seulement les patients à informer dont l'examen est de ce mois-là
 function fenetreInformerDoctolib(opts={}){
   const mois=opts.mois&&opts.mois!=='sans'?opts.mois:'', R=state.reglages||{};
@@ -6377,6 +6483,8 @@ function appliquerInformeDoctolib(json, automatique=false){
   const sig=`${d.id}|${(d.envoyes||[]).length}|${(d.passes||[]).length}|${d.fini?1:0}`;
   if(automatique && a && a.vu===sig) return; // déjà pris en compte
   const ks=new Set((d.envoyes||[]).map(x=>x.k)); let n=0;
+  // historique des messages dans la fiche du patient (date + modèle), sans doublon
+  for(const k of ks){ if(!k) continue; const o=rdvInfo(k), m={date:today(), modele:d.modele||''}; o.messages=o.messages||[]; if(!o.messages.some(x=>x.date===m.date&&x.modele===m.modele)) o.messages.push(m); }
   for(const c of state.consults) if(ks.has(patientKey(c)) && aInformer(c)){ c.info='Doctolib'; n++; }
   const bilan={date:new Date().toISOString(), modele:d.modele||'', total:d.total||((d.envoyes||[]).length+(d.passes||[]).length), fini:!!d.fini, arrete:!!d.arrete,
     envoyes:(d.envoyes||[]).map(x=>({nom:x.nom, prenom:x.prenom})), passes:(d.passes||[]).map(x=>({nom:x.nom, prenom:x.prenom, raison:x.raison}))};
@@ -6423,6 +6531,7 @@ function lignesLectureDoctolib(json){
   const pm=(d.periode||'').match(/(\d{1,2})(?:\s*(\p{L}+))?\s*[-–]\s*\d{1,2}\s+(\p{L}+)\s+(\d{4})/u);
   const moisN=s=>MOIS[normText(s||'')]||null;
   // Agenda lu avec le motif de chaque rendez-vous (favori à partir de nov. 2026) : test / récupère polygraphe / annonce / suivi
+  if(d.type==='agenda' && d.site==='PSG') return lignesMotifsDoctolib(d, true); // favori « Lire Doctolib Somnum »
   if(d.type==='agenda' && (d.items||[]).some(it=>'motif' in it)) return lignesMotifsDoctolib(d);
   for(const it of d.items||[]){
     if(d.type==='fiche'){ const a=lireAdressageDoctolib(it.texte||''); if(a && a.adresseur) rows.push({nom:a.nom||'', prenom:a.prenom||'', date:a.date||'', adresseur:a.adresseur, detail:a.detail||''}); continue; }
@@ -6453,11 +6562,18 @@ function motifSommeil(it){
   return {violet:'test', bleu:'annonce', vert:'suivi', turquoise:'recup'}[it.couleur]||null;
 }
 const MOIS_COURT={janv:1,jan:1,fevr:2,fev:2,mars:3,mar:3,avr:4,mai:5,juin:6,juil:7,aout:8,sept:9,sep:9,oct:10,nov:11,dec:12};
-function lignesMotifsDoctolib(d){
+// Somnum : « …polysomnographie… » (orange / jaune / rose-orange) · « Première consultation + suivi de résultats » (bleu / violet) · « Consultation de suivi » (vert)
+function motifSomnum(it){
+  const m=normText(it.motif||'');
+  if(m){ if(/polysomno/.test(m)) return 'psg'; if(/premiere consultation|resultat|annonce/.test(m)) return 'annonce'; if(/suivi/.test(m)) return 'suivi'; return null; }
+  if(/\d{1,2}[:h]\d{2}\s*(?:→|->)\s*\d{1,2}[:h]\d{2}/.test(it.bulle||'')) return null; // motif lu, sans rapport : ignoré
+  return {orange:'psg', violet:'annonce', bleu:'annonce', vert:'suivi'}[it.couleur]||null;
+}
+function lignesMotifsDoctolib(d, somnum){
   const pm=(d.periode||'').match(/(\d{1,2})(?:\s*(\p{L}+))?\s*[-–]\s*\d{1,2}\s+(\p{L}+)\s+(\d{4})/u), lu=d.lu?new Date(d.lu):new Date();
-  const moisN=s=>MOIS[normText(s||'')]||null, rows=[];
+  const moisN=s=>{ const n=normText(s||'').replace(/\.$/,''); return MOIS[n]||MOIS_COURT[n]||MOIS_COURT[n.slice(0,4)]||MOIS_COURT[n.slice(0,3)]||null; }, rows=[];
   for(const it of d.items||[]){
-    const type=motifSommeil(it); if(!type) continue;
+    const type=somnum?motifSomnum(it):motifSommeil(it); if(!type) continue;
     // date : celle du panneau (« lun. 2 nov. »), l'année la plus proche du jour de lecture ; sinon la colonne du jour
     let date='';
     const dt=normText(it.dateTxt||'').match(/(\d{1,2})(?:er)?\s+([a-z]+)/);
@@ -6471,6 +6587,7 @@ function lignesMotifsDoctolib(d){
     const tels=[...(it.bulle||'').matchAll(/(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}/g)].map(x=>x[0].replace(/\D/g,'').replace(/^33/,'0'));
     const tel=(tels.find(x=>/^0[67]/.test(x))||tels[0]||'').replace(/(\d{2})(?=\d)/g,'$1 ');
     const dn=(it.bulle||'').match(/(\d{2})\/(\d{2})\/(\d{4})\s*\(\s*\d{1,3}\s*ans?\s*\)/), ddn=dn?`${dn[3]}-${dn[2]}-${dn[1]}`:'';
+    if(somnum){ rows.push({nom:pat.nom, prenom:pat.prenom, date, iah:'', statut:'termine', traitement:'', prestataire:'', commentaire:'', info:'', adresseur:a&&a.adresseur?a.adresseur:'', _somnum:type, _doc:{tel, ddn, detail:a&&a.detail||''}}); continue; }
     const ag=type==='annonce'?'bleu':type==='suivi'?'suivi':'violet';
     rows.push({nom:pat.nom, prenom:pat.prenom, date, iah:'', statut:ag==='violet'?'rien':'termine', traitement:'', prestataire:'', commentaire:type==='recup'?'Récupère polygraphe':'',
       info:ag==='bleu'?'Doctolib':'', adresseur:a&&a.adresseur?a.adresseur:'', _agenda:ag, _motif:type, _analyse:ag==='violet'?'PG':'', _doc:{tel, ddn, detail:a&&a.detail||''}});
@@ -6604,6 +6721,15 @@ function marquerDoublons(R){
       r.dupImp=R.findIndex((o,j)=>j<i && o._presta && samePatient(r,o));
       if(r.dupImp>=0 && r.selAuto!==false){ r.sel=false; r.selAuto=false; } // même patient sur deux captures
       return; }
+    if(r._somnum){ // agenda Doctolib de Somnum : patient reconnu → sa fiche (PSG du même jour fusionnée) ; ressemblance → même patient ?
+      const l=r.nom?rowsOf(r).sort((a,b)=>(b.date||'').localeCompare(a.date||'')):[], c=r._somnum==='psg'?(l.find(x=>x.date===r.date)||l.find(x=>!x.date)):l[0];
+      r.maj=c?c.id:null; r.ex=null; r.connu=l.length>0; r.doublon=false;
+      const pp=l.length||!r.nom?null:patientProche(r); r.proche=pp?pp.id:null;
+      r.dupImp=R.findIndex((o,j)=>j<i && o._somnum===r._somnum && o.date===r.date && samePatient(r,o));
+      if(r.dupImp>=0 && r.selAuto!==false){ r.sel=false; r.selAuto=false; }
+      const ok=l.length?(r._somnum==='psg'?['fiche','ligne']:['fiche']):r.proche?['nouveau','ligne','fiche']:[];
+      if(!ok.length) r.choix=''; else if(r._choixAuto!==false || !ok.includes(r.choix)){ r.choix=l.length?(r._somnum==='psg'&&!c?'ligne':'fiche'):'nouveau'; r._choixAuto=true; }
+      return; }
     if(r._agenda==='bleu' || r._agenda==='suivi'){ const c=rowsOf(r).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0]; r.maj=c?c.id:null; r.ex=null; r.connu=false; r.dupImp=-1; r.doublon=false;
       if(r._agenda==='suivi' && !c && r.selAuto!==false){ r.sel=false; r.selAuto=false; } // suivi d'un patient inconnu : pas ajouté sauf si on le coche
       return; }
@@ -6631,6 +6757,8 @@ async function lireSourceImport(src, setP){
     // résultat du favori « 📖 Lire Doctolib » collé (Ctrl+V)
     if(/^\s*\{"suiviSommeil":"doctolib-v1"/.test(src)){
       try{ const rows=lignesLectureDoctolib(src.trim());
+        if(/"site":"PSG"/.test(src)){ imp.analyse='PSG'; const n=t=>rows.filter(r=>r._somnum===t).length;
+          return {rows, msg:`📖 Lecture Doctolib Somnum : ${n('psg')} polysomnographie(s) → ligne PSG (fusionnée avec le compte rendu du même jour) + comptabilité AMQP014 ; ${n('annonce')} 1re(s) consultation(s) + résultats → date d'annonce + APC ; ${n('suivi')} consultation(s) de suivi → 3 mois / annuel + comptabilité. Les lignes de comptabilité ajoutées sont surlignées jusqu'à leur validation.`}; }
         if(rows.some(r=>r._motif)){ const n=t=>rows.filter(r=>r._motif===t).length;
           return {rows, msg:`📖 Lecture Doctolib (motifs sommeil) : ${n('test')} test(s) du sommeil → « Rien de fait » ; ${n('recup')} récupère polygraphe → comme un test ; ${n('annonce')} annonce(s) de résultats → « Terminé » + date d'annonce ; ${n('suivi')} consultation(s) de suivi → choisissez 4 mois / annuelle / ponctuelle. Les autres motifs sont ignorés.`}; }
         return {rows, msg:rows.length?`📖 Lecture Doctolib : ${rows.length} médecin(s) adresseur(s) trouvé(s) ; seuls les patients déjà dans votre tableau sont cochés.`:'📖 Lecture Doctolib : aucun « adressé par » trouvé sur la page lue.'}; }
@@ -6789,13 +6917,23 @@ function renderImport(){
     return `<b>En double dans cet import</b> (voir ${esc(R[r.dupImp].prenom)} ${esc(R[r.dupImp].nom)}, ${fmtDate(R[r.dupImp].date)||'sans date'})`;
   };
   // patient reconnu : intégrer à sa fiche (compléter), nouvelle ligne de consultation, ou autre patient (ressemblance seulement)
-  const selChoix=r=>{ if(!r.choix) return '';
+  const selChoix=r=>{ if(!r.choix) return ''; if(r._somnum && r._somnum!=='psg' && r.connu) return '';
     const proche=r.proche && !(r.ex||r.connu||(r._presta&&r.maj));
     const opts=proche?[['nouveau','Non, autre patient (nouvelle fiche)'],['ligne','Oui, même patient : nouvelle ligne de consultation'],['fiche','Oui, même patient : compléter sa consultation']]
       :[['fiche','Intégrer à la fiche : compléter la consultation existante'],['ligne','Nouvelle ligne de consultation (même fiche patient)']];
     const c0=proche?state.consults.find(c=>c.id===r.proche):null;
     return `${c0?`<br><span class="imp-proche">❓ Ressemble à <b>${esc(c0.nom)} ${esc(c0.prenom||'')}</b> (${rowsOf(c0).map(c=>fmtDate(c.date)||'sans date').join(', ')}) — même patient ?</span>`:''}<br><label class="imp-choix" title="Une seule fiche par patient ; plusieurs lignes de consultation possibles (examens, annonce, suivis…)">→ <select data-f="choix">${opts.map(([v,l])=>`<option value="${v}"${r.choix===v?' selected':''}>${l}</option>`).join('')}</select></label>`; };
-  const agenda=R&&R.some(r=>r._agenda||r._presta||r._adr), plusieurs=R&&new Set(R.map(r=>r._src)).size>1;
+  const SUIVI_SOMNUM=[['suivi4','suivi à 3 mois'],['suiviAn','suivi annuel'],['ponctuel','suivi ponctuel']];
+  const actionSomnum=r=>{ const c=r.maj?state.consults.find(x=>x.id===r.maj):null, l=r.connu?rowsOf(r):[];
+    const [coul,lib]={psg:['#e8590c','polysomnographie'], annonce:['#7048e8','1re consultation + résultats'], suivi:['#2f9e44','consultation de suivi']}[r._somnum];
+    const qui=l.length?'patient trouvé':r.proche?'':'nouveau patient (fiche créée)', av=' <span class="muted">(à valider)</span>';
+    let quoi;
+    if(r.dupImp>=0) quoi='<span class="muted">déjà plus haut dans cet import (ignoré par défaut)</span>';
+    else if(r._somnum==='psg') quoi=(c&&r.choix==='fiche'?(c.date===r.date?`ligne du ${fmtDate(c.date)} trouvée (IAH ${esc(c.iah)||'—'}) → <b>fusionnée</b>`:'ligne sans date trouvée → <b>date de la PSG ajoutée</b>'):l.length?'patient connu → <b>nouvelle ligne PSG</b> sur sa fiche':r.proche?'':'nouveau patient → ligne PSG ajoutée')+' · 💶 AMQP014 · 254,79 € · 32 € · CB'+av;
+    else if(r._somnum==='annonce') quoi=`${qui} → <b>date d'annonce</b> ${fmtDate(r.date)||'?'} · 💶 APC · 60 € · 18 € · CB${av}`;
+    else quoi=`${qui} → <select data-f="suiviType">${SUIVI_SOMNUM.map(([v,t])=>`<option value="${v}"${v===(r.suiviType||suiviParDefaut(l.length?patientKey(l[0]):'',r.date))?' selected':''}>${t}</option>`).join('')}</select> le ${fmtDate(r.date)||'?'} · 💶 G · 30 € · 9 € · CB${av}`;
+    return `<span class="badge" style="background:${coul};color:#fff">${lib}</span> ${quoi}${selChoix(r)}`; };
+  const agenda=R&&R.some(r=>r._agenda||r._presta||r._adr||r._somnum), plusieurs=R&&new Set(R.map(r=>r._src)).size>1;
   const cMaj=r=>state.consults.find(c=>c.id===r.maj)||{};
   const actionSuivi=r=>{
     if(!r.date) return '<span class="muted">date du jour non lue : indiquez-la à gauche</span>';
@@ -6828,7 +6966,7 @@ function renderImport(){
   };
   const actionAdr=r=>{ const c=r.maj?cMaj(r):null;
     return `<span class="badge" style="background:var(--info-soft);color:var(--info)">🩺 adresseur</span> ${!r.nom?'<b style="color:var(--warn)">indiquez le nom du patient (à gauche)</b>':c?`patient trouvé (${fmtDate(c.date)||'sans date'})${c.adresseur&&c.adresseur!==formaterAdresseur(r.adresseur)?` : ${esc(c.adresseur)} → <b>${esc(formaterAdresseur(r.adresseur))}</b>`:` → <b>${esc(formaterAdresseur(r.adresseur))}</b>`}`:r._adr.lecture?`nouveau patient → <b>ajouté</b> en « ${r._adr.couleur==='bleu'?'Terminé (annonce, contact Doctolib)':'Rien de fait (test du sommeil)'} » avec son médecin adresseur`:'patient absent du tableau → ajouté'}${r._adr.detail?`<br><span class="muted">${esc(r._adr.detail)}</span>`:''}`; };
-  const actionAgenda=r=>r._adr?actionAdr(r):r._presta?actionPresta(r):r._agenda==='suivi'
+  const actionAgenda=r=>r._somnum?actionSomnum(r):r._adr?actionAdr(r):r._presta?actionPresta(r):r._agenda==='suivi'
     ? `<span class="badge" style="background:#e3ecd9;color:#3d6a1e">consultation de suivi</span> ${r.maj?'patient trouvé':'<span class="muted">patient introuvable dans le tableau : non ajouté (cochez pour l\'ajouter)</span>'}
        → <select data-f="suiviType">${SUIVI_TYPES.map(([v,l])=>`<option value="${v}"${v===(r.suiviType||suiviParDefaut(r.maj?patientKey(cMaj(r)):'',r.date))?' selected':''}>${l}</option>`).join('')}</select>${r.date?` le ${fmtDate(r.date)}`:' <span class="muted">(date à indiquer à gauche)</span>'}`
     : r._agenda==='bleu'
@@ -6849,7 +6987,7 @@ function renderImport(){
       <td><input type="text" data-f="adresseur" value="${esc(r.adresseur||'')}" style="min-width:150px" placeholder="—"></td>
       <td><input type="text" data-f="commentaire" value="${esc(r.commentaire)}" style="min-width:140px"></td>
       ${plusieurs?`<td class="hint" style="max-width:140px;font-size:11px" title="${esc(r._src||'')}">${esc(r._src||'')}</td>`:''}
-      ${agenda?`<td class="hint" style="min-width:220px">${r._agenda||r._presta||r._adr?actionAgenda(r):''}</td>`:''}
+      ${agenda?`<td class="hint" style="min-width:220px">${r._agenda||r._presta||r._adr||r._somnum?actionAgenda(r):''}</td>`:''}
     </tr>`;}).join('')}</tbody>
   </table></div>`;
   app.innerHTML=`
@@ -6929,10 +7067,10 @@ function renderImport(){
   document.getElementById('imp-go').onclick=async()=>{
     if(!imp.analyse){ const a=await demanderLieu('Ces consultations ont eu lieu à :'); if(!a) return; imp.analyse=a; }
     let nN=0,nM=0;
-    let nU=0, nC=0, nS=0, nP=0, nA=0;
+    let nU=0, nC=0, nS=0, nP=0, nA=0, nSo=0; const ksSomnum=[];
     const an=imp.analyse||''; // import « PMB » ou « Somnum » : analyse notée sur les consultations ajoutées ou complétées
     // Lignes NON cochées mais correspondant à une consultation déjà présente : on complète quand même ses cases vides
-    for(const r of R.filter(r=>!r.sel && r.nom && !(r._nox&&r.maj) && r._agenda!=='suivi' && !r._presta)){
+    for(const r of R.filter(r=>!r.sel && r.nom && !(r._nox&&r.maj) && r._agenda!=='suivi' && !r._presta && !r._somnum)){
       const ex=r._agenda==='bleu'?null:existante(r);
       const cible=ex || (r.connu && rowsOf(r).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0]);
       if(!cible) continue;
@@ -6948,6 +7086,7 @@ function renderImport(){
         if(fait) nU++; continue;
       }
       if(r._presta){ nP++; appliquerPresta(r); continue; }
+      if(r._somnum){ nSo++; const c=appliquerSomnum(r); if(r._somnum==='psg' && c) ksSomnum.push(patientKey(c)); continue; }
       // fiche de rendez-vous Doctolib : médecin adresseur noté sur la consultation du patient (celle du jour si possible)
       if(r._adr){
         // téléphone et date de naissance lus dans Doctolib -> fiche du patient (sans écraser ce qui existe)
@@ -6988,9 +7127,10 @@ function renderImport(){
       }
     }
     save();
-    importLog={done:true, lines:[`✅ ${nN} consultation(s) ajoutée(s), ${nM} complétée(s)${nU?`, ${nU} mise(s) à jour`:''}${nS?`, ${nS} date(s) de suivi notée(s) (page Patients PPC)`:''}${nP?`, ${nP} patient(s) PPC du prestataire ajouté(s) ou mis à jour`:''}${nA?`, ${nA} médecin(s) adresseur(s) noté(s)`:''}${nC?`, ${nC} doublon(s) non importé(s) mais complété(s) (date, IAH… manquants)`:''} depuis « ${esc(imp.source)} ».`]};
+    importLog={done:true, lines:[`✅ ${nN} consultation(s) ajoutée(s), ${nM} complétée(s)${nU?`, ${nU} mise(s) à jour`:''}${nS?`, ${nS} date(s) de suivi notée(s) (page Patients PPC)`:''}${nSo?`, ${nSo} rendez-vous Somnum intégré(s) (lignes de comptabilité à valider)`:''}${nP?`, ${nP} patient(s) PPC du prestataire ajouté(s) ou mis à jour`:''}${nA?`, ${nA} médecin(s) adresseur(s) noté(s)`:''}${nC?`, ${nC} doublon(s) non importé(s) mais complété(s) (date, IAH… manquants)`:''} depuis « ${esc(imp.source)} ».`]};
     imp={rows:null, source:'', annee:imp.annee, msg:'', analyse:''};
     location.hash='consultations';
+    if(ksSomnum.length) setTimeout(()=>fenetreMessagesSomnum([...new Set(ksSomnum)]), 400); // patients de polysomnographie : message Doctolib à envoyer ?
   };
 }
 
