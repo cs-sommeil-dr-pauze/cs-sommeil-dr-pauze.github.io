@@ -936,6 +936,22 @@ table.tc-large input,table.tc-large select{font-size:14px!important;padding:5px 
 .cp-t tr.cp-ban-mois>td{padding:9px 10px 7px !important;font-size:13.5px;background:color-mix(in srgb,var(--accent) 10%,var(--card)) !important;border-top:3px solid color-mix(in srgb,var(--accent) 75%,transparent) !important}
 .cp-t tr.cp-ban-mois .cp-ban-t{font-size:15px;color:var(--ink);text-transform:capitalize}
 .cp-t tr.cp-ban-sem>td{background:color-mix(in srgb,var(--ink) 4%,transparent) !important;border-top:2px solid color-mix(in srgb,var(--ink) 45%,transparent) !important}
+.cp-synth{flex:1;min-width:0;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:10px 14px}
+.cp-synth-tete{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.cp-synth-mini{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:13.5px}
+.cp-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}
+.cp-kpi{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.cp-kpi .gd-ico{width:36px;height:36px;font-size:17px}
+.cp-kpi-l{font-size:12px;color:var(--muted)}.cp-kpi-v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.cp-kpi-s{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.cp-kpi.warn .cp-kpi-v{color:var(--warn)}.cp-kpi.ok .cp-kpi-v{color:var(--ok)}
+.cp-jauge{display:inline-block;width:64px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}.cp-jauge i{display:block;height:100%;background:#2f9e44;border-radius:3px}
+.cp-rep{margin-top:10px}.cp-rep-barre{display:flex;gap:2px;height:9px;border-radius:5px;overflow:hidden}.cp-rep-barre i{display:block;min-width:4px}
+.cp-rep-leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;font-size:12.5px;align-items:center}.cp-rep-leg>span{display:inline-flex;align-items:center;gap:5px}
+.cp-modes{margin-left:auto;color:var(--muted)}
+.cp-ajout-fort{font-size:14px;padding:6px 16px;font-weight:700}
+.cp-ajout-barre{display:block;width:100%;margin:2px 0 6px;padding:9px;border:2px dashed color-mix(in srgb,var(--accent) 55%,transparent);border-radius:12px;background:color-mix(in srgb,var(--accent) 6%,transparent);color:var(--accent);font-weight:700;font-size:14px;cursor:pointer;text-align:center}
+.cp-ajout-barre span{font-weight:400;color:var(--muted)}.cp-ajout-barre:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .cp-haut{display:flex;gap:12px;align-items:flex-start;margin:6px 0 10px}.cp-haut .cp-totaux{margin:0;flex:1}
 .cp-mc{width:236px;flex:none;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card)}
 .mc-mois{all:unset;flex:1;text-align:center;font-size:14px;font-weight:700;cursor:pointer;border-radius:6px;text-transform:capitalize}.mc-mois:hover{background:color-mix(in srgb,#1971c2 12%,transparent)}
@@ -3828,6 +3844,27 @@ function miniCalCompta(actes, po, ref){
   }
   return h+`</div><button class="small mc-auj" data-cpauj>Aujourd’hui</button></div>`;
 }
+// Totaux de la liste de saisie : tuiles, jauge « réglé / facturé », répartition par type d'acte ; repliables (une ligne de résumé)
+function totauxCompta(actifs, site, portee, ref, nonF){
+  const tot=f=>actifs.reduce((s,a)=>s+nbEuro(a.e[f]),0), totF=tot('fact'), totR=tot('regl'), pl=(n,m)=>n>1?m+'s':m;
+  if((state.reglages||{}).comptaTotauxMasques)
+    return `<div class="cp-synth cp-synth-mini"><span>📊 <b>${actifs.length}</b> ${pl(actifs.length,'acte')} · facturé <b>${fmtEuro(totF)}</b> · réglé <b>${fmtEuro(totR)}</b>${nonF?` · <b class="val-warn">${nonF} à compléter</b>`:''}</span><div class="spacer"></div><button class="small" id="cp-tot-bascule" title="Afficher les totaux détaillés">▾ Afficher les totaux</button></div>`;
+  const nPat=new Set(actifs.map(a=>a.k)).size, pctR=totF?Math.min(100,Math.round(totR/totF*100)):0;
+  const types=CAT_COMPTA.map(([c,,coul])=>{ const l=actifs.filter(a=>CAT_COMPTA.find(k=>k[1](a))[0]===c); return {c, coul, n:l.length, f:l.reduce((s,a)=>s+nbEuro(a.e.fact),0)}; }).filter(x=>x.n);
+  const modes=Object.entries(actifs.reduce((o,a)=>{ const v=nbEuro(a.e.regl); if(a.e.mode&&v) o[a.e.mode]=(o[a.e.mode]||0)+v; return o; },{})).sort((x,y)=>y[1]-x[1]);
+  const kpi=(ico,lib,val,sous,cls='')=>`<div class="cp-kpi ${cls}"><span class="gd-ico" aria-hidden="true">${ico}</span><div><div class="cp-kpi-l">${lib}</div><div class="cp-kpi-v">${val}</div><div class="cp-kpi-s">${sous}</div></div></div>`;
+  return `<div class="cp-synth"><div class="cp-synth-tete"><b>📊 Totaux</b><span class="muted">${esc(libPortee(portee,ref))}</span><div class="spacer"></div><button class="small" id="cp-tot-bascule" title="Masquer les totaux (une ligne de résumé reste affichée)">▴ Masquer</button></div>
+    <div class="cp-kpis">
+      ${kpi('🧾','Actes',actifs.length,`${nPat} ${pl(nPat,'patient')}`)}
+      ${kpi('💶','Facturé',fmtEuro(totF),site==='PSG'?'valeurs notées seulement':'propositions comprises')}
+      ${kpi('💳','Réglé par les patients',fmtEuro(totR),`<span class="cp-jauge" title="${pctR} % du facturé"><i style="width:${pctR}%"></i></span>${pctR} % du facturé`)}
+      ${kpi(nonF?'⏳':'✅',site==='PSG'?'À compléter':'Sans facturation',nonF,nonF?'facturation non notée':'tout est noté',nonF?'warn':'ok')}
+    </div>
+    ${types.length?`<div class="cp-rep"><div class="cp-rep-barre" role="img" aria-label="Répartition des actes par type">${types.map(t=>`<i style="flex:${t.n};background:${t.coul}" title="${esc(libCatCompta(t.c,site))} : ${t.n} ${pl(t.n,'acte')} · ${fmtEuro(t.f)}"></i>`).join('')}</div>
+      <div class="cp-rep-leg">${types.map(t=>`<span><span class="gd-sw" style="--c:${t.coul}"></span>${esc(libCatCompta(t.c,site))} <b>${t.n}</b><span class="muted">${fmtEuro(t.f)}</span></span>`).join('')}
+        ${modes.length?`<span class="cp-modes">💳 ${modes.map(([m,v])=>`${esc(m)} <b>${fmtEuro(v)}</b>`).join(' · ')}</span>`:''}</div></div>`:''}
+  </div>`;
+}
 // mêmes couleurs que les graphiques (CAT_COMPTA) : examen bleu, annonce violet, suivi orange, consultation vert, autre gris
 const TYPE_COULEUR={PSG:'#1c7ed6', PG:'#1c7ed6', annonce:'#ae3ec9', suivi:'#e8590c', consult:'#2f9e44', autre:'#868e96'};
 const couleurActe = a => TYPE_COULEUR[a.type]||'#868e96';
@@ -3902,16 +3939,16 @@ function renderComptaOnglet(){
       ${site==='PG'?`<label class="hint" title="Tarif de base d’une PV, proposé et compté automatiquement pour chaque patient PMB">Tarif PV <input data-tarif-pv class="num" value="${esc(String(tarif('PG')).replace('.',','))}" style="width:58px"> €</label>`:'<span class="hint" title="À Somnum, seules les valeurs notées sont comptées">✍️ saisie manuelle</span>'}
       <div class="spacer"></div>${nMasques?`<label class="hint"><input type="checkbox" id="cp-masques" ${viewCompta.voirMasques?'checked':''}> lignes supprimées (${nMasques})</label>`:''}
       ${(()=>{ const n=L.filter(a=>a.d.aValider&&!a.d.masque).length; return n?`<button class="small cp-tout-valider" id="cp-valider-tout" title="Valider toutes les tarifications mises automatiquement (lignes surlignées)">✓ Tout valider (${n})</button>`:''; })()}
-      <button class="small primary" id="cp-ajout" title="Ajouter une ligne : patient existant ou nouveau patient">➕ Ajouter une ligne</button>
+      <button class="primary cp-ajout-fort" id="cp-ajout" title="Ajouter une ligne : patient existant ou nouveau patient">➕ Ajouter une ligne</button>
       <span class="cp-vues" role="group" aria-label="Couleurs des lignes" title="Couleur des lignes selon le type d’acte">${[['sobre','Sobre'],['discret','Discret'],['marque','Marqué']].map(([v,l])=>`<button class="small${teinteCompta()===v?' on':''}" data-teinte="${v}">${l}</button>`).join('')}</span>
       <button class="small" id="cp-import" title="Importer un fichier Excel (.xlsx) ou CSV de comptabilité : les colonnes sont reconnues d’après leur titre">📥 Importer Excel</button>
       ${((state.reglages||{}).modelesCompta||{})[site]?`<button class="small" id="cp-modele" title="Exporter ce tableau sur le modèle du fichier importé (« ${esc(state.reglages.modelesCompta[site].fichier)} »)">📊 Export au modèle</button>`:''}
       <button class="small" id="cp-csv" title="Télécharger ce tableau (Excel / CSV)">⬇️ Export</button></div>
-    <div class="cp-haut">${miniCalCompta(tous, portee, ref)}<div class="cp-totaux"><div><b>${actifs.length}</b><span>acte${actifs.length>1?'s':''}</span></div><div><b>${fmtEuro(totF)}</b><span>facturé</span></div><div><b>${fmtEuro(totR)}</b><span>réglé par les patients</span></div>
-      <div><b class="${nonF?'val-warn':'val-ok'}">${nonF}</b><span>${site==='PSG'?'à compléter (facturation non notée)':'sans facturation'}</span></div>${Object.keys(parMode).length?`<div><b style="font-size:13px">${Object.entries(parMode).map(([m,n])=>`${esc(m)} ${n}`).join(' · ')}</b><span>modes de règlement</span></div>`:''}</div></div>
+    <div class="cp-haut">${miniCalCompta(tous, portee, ref)}${totauxCompta(actifs, site, portee, ref, nonF)}</div>
     <datalist id="dl-fact">${FACT_PRESETS.map(v=>`<option value="${v}">${codeDe(v)}</option>`).join('')}</datalist><datalist id="dl-regl">${REGL_PRESETS.map(v=>`<option value="${v}">`).join('')}</datalist>
     <datalist id="dl-code">${[...new Set(CODES_ACTES.map(c=>c[1]).concat(['AMQP015']))].map(v=>`<option value="${v}">`).join('')}</datalist>
     ${Object.keys(COMPTA_TYPES).map(t=>`<datalist id="dl-nat-${t}">${[...new Set([...(NATURES_TYPE[t]||[]), ...(natUtil[t]||[])])].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('')}
+    <button class="cp-ajout-barre" id="cp-ajout2" title="Nouvelle ligne de comptabilité : patient déjà connu (l’acte s’ajoute à son dossier) ou nouveau patient">➕ Ajouter une ligne dans la comptabilité ${esc(LIB_ANALYSE[site])} <span>— patient existant ou nouveau patient</span></button>
     <div class="tablewrap"><table class="cp-t cp-teinte-${teinteCompta()}"><thead><tr><th data-col="" title="Glisser pour changer l’ordre des lignes"></th>${site==='PSG'?'<th title="Polysomnographe prêté (couleur)">Poly.</th>':''}<th>Date</th><th>Patient</th><th>Examen / acte</th><th>Nature</th><th>Code</th><th>Facturation (€)</th><th>Règlement patient (€)</th><th>Mode</th><th>Prestataire</th><th>IAH</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Médecin adresseur</th><th data-col=""></th></tr></thead><tbody>
     ${L.map((a,ia)=>{ const r=(state.rdv||{})[a.k]||{}, sug=(v)=>v?'':' cp-sug'; return bandeauCompta(L, ia, site==='PSG'?17:16)+`<tr data-k="${esc(a.k)}" data-id="${esc(a.id)}" style="--tc:${couleurActe(a)}"${a.d.masque?' class="cp-masque"':a.d.aValider?' class="cp-avalider" title="Tarification mise automatiquement : à valider"':''}>
       <td class="cp-poignee" title="Glisser pour déplacer la ligne">⋮⋮</td>${site==='PSG'?`<td class="cp-polyc"><button class="cp-pastille${a.d.poly?'':' vide'}" data-poly style="--pc:${POLY_COULEURS[a.d.poly]||'transparent'}" title="Polysomnographe prêté : ${esc(a.d.poly||'non noté')} (cliquer pour choisir)"></button></td>`:''}
@@ -3975,6 +4012,8 @@ function renderComptaOnglet(){
       majActe(src.k, src.id, {rang:(r1+r2)/2}); renderComptaOnglet(); };
   });
   app.querySelector('#cp-ajout').onclick=()=>ajouterActe(site);
+  app.querySelector('#cp-ajout2').onclick=()=>ajouterActe(site);
+  app.querySelector('#cp-tot-bascule').onclick=()=>{ state.reglages={...(state.reglages||{}), comptaTotauxMasques:!(state.reglages||{}).comptaTotauxMasques}; save(); renderComptaOnglet(); };
   app.querySelectorAll('[data-teinte]').forEach(b=>b.onclick=()=>{ state.reglages={...(state.reglages||{}), comptaTeinte:b.dataset.teinte}; save(); renderComptaOnglet(); });
   const tv=app.querySelector('#cp-valider-tout'); if(tv) tv.onclick=()=>{ const A=L.filter(a=>a.d.aValider&&!a.d.masque); A.forEach(a=>{ const o=rdvInfo(a.k); o.compta[a.id]={...o.compta[a.id], aValider:false}; }); save(); toast(`${A.length} ligne(s) validée(s) ✔`); renderComptaOnglet(); };
   app.querySelector('#cp-import').onclick=()=>fenetreImportCompta(site);
