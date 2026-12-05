@@ -555,6 +555,7 @@ tr.id-ancien td{opacity:.75}
 .mois-informer{background:#e8590c;color:#fff;border-radius:8px;padding:0 7px;font-weight:600}
 button.mois-informer{border:0;font:inherit;font-weight:600;line-height:inherit;cursor:pointer;min-height:0}
 button.mois-informer:hover{background:#c2410c;text-decoration:underline}
+button.mois-informer.mois-msg{background:#107aca}button.mois-informer.mois-msg:hover{background:#0b5d9c}
 .ic-informer[data-informer-mois]{cursor:pointer}
 /* sélection au rectangle */
 .lasso{position:fixed;z-index:70;border:1.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:3px;pointer-events:none}
@@ -2375,14 +2376,15 @@ function fillConsultRows(){
       const ferme=!!view.moisFermes[g.m], nA=g.rows.filter(alerte).length, nP=g.rows.filter(c=>c.traitement==='PPC').length;
       const prestas=PRESTATAIRES.map(p=>[p,g.rows.filter(c=>c.traitement==='PPC'&&c.prestataire===p).length]).filter(x=>x[1]);
       return `<tr class="mois" data-m="${g.m}"><td colspan="${NC}"><div class="mois-ligne"><input type="checkbox" class="sel-mois" title="Cocher tout le mois" ${g.rows.every(c=>view.sel.has(c.id))?'checked':''}> <span class="fl">${ferme?'▸':'▾'}</span> <span class="mois-titre">${g.m==='sans'?'Sans date':nomMois(g.m)}</span>
-        <span class="mois-droite"><span class="mois-n">${g.rows.length} consultation${g.rows.length>1?'s':''}${nP?` · ${nP} sous PPC`:''}${(n=>n?` · <button class="mois-informer" data-informer-mois="${g.m}" title="Choisir les patients à prévenir et copier la liste pour « Informer via Doctolib »">📣 ${n} à informer</button>`:'')(g.rows.filter(aInformer).length)}</span>
+        <span class="mois-droite"><span class="mois-n">${g.rows.length} consultation${g.rows.length>1?'s':''}${nP?` · ${nP} sous PPC`:''}${(n=>n?` · <button class="mois-informer" data-informer-mois="${g.m}" title="Choisir les patients à prévenir et copier la liste pour « Informer via Doctolib »">📣 ${n} à informer</button>`:'')(g.rows.filter(aInformer).length)}${(n=>n?` · <button class="mois-informer mois-msg" data-msg-mois="${g.m}" title="Patients Somnum pas encore joints (ni message Doctolib, ni appel) : envoyer le message type via Doctolib">📨 ${n} sans message</button>`:'')(siteActif()==='PSG'?new Set(g.rows.filter(c=>c.analyse==='PSG'&&c.nom&&sansContactSomnum(patientKey(c))).map(patientKey)).size:0)}</span>
         ${prestas.map(([p,n])=>{ const pc=Math.round(n/nP*100); return `<span class="presta mois-presta" style="--pc:${couleurPresta(p)}" title="${n} patient${n>1?'s':''} ${esc(p)} sur ${nP} sous PPC ce mois-ci (${pc} %)">${LOGOS_PRESTA[p]?logoPresta(p):`${esc(p)} `}<b class="mois-abs">${n}</b><span class="mois-sep" aria-hidden="true"></span><span class="mois-pct">${pc} %</span></span>`; }).join('')}
         ${nA?`<span class="mois-alerte" title="${nA} patient${nA>1?'s':''} avec IAH &gt; 30 dont le dossier n'est pas terminé">⚠ ${nA}</span>`:''}</span>
         </div></td></tr>`
         + (ferme?'':lignes(g.rows, k==='date'));
     }).join('');
     tb.querySelectorAll('tr.mois').forEach(tr=>tr.onclick=e=>{ if(e.target.matches('.sel-mois')) return;
-      const inf=e.target.closest('[data-informer-mois]'); if(inf){ fenetreInformerDoctolib({mois:inf.dataset.informerMois}); return; } const m=tr.dataset.m; view.moisFermes[m]=!view.moisFermes[m]; fillConsultRows(); });
+      const inf=e.target.closest('[data-informer-mois]'); if(inf){ fenetreInformerDoctolib({mois:inf.dataset.informerMois}); return; }
+      const msm=e.target.closest('[data-msg-mois]'); if(msm){ const g=groupes.find(x=>x.m===msm.dataset.msgMois); fenetreMessagesSomnum([...new Set(g.rows.filter(c=>c.analyse==='PSG'&&c.nom&&sansContactSomnum(patientKey(c))).map(patientKey))], {lib:`pas encore joints — ${g.m==='sans'?'sans date':nomMois(g.m).toLowerCase()}`}); return; } const m=tr.dataset.m; view.moisFermes[m]=!view.moisFermes[m]; fillConsultRows(); });
     tb.querySelectorAll('.sel-mois').forEach(cb=>cb.onchange=()=>{
       const g=groupes.find(g=>g.m===cb.closest('tr').dataset.m);
       g.rows.forEach(c=>cb.checked?view.sel.add(c.id):view.sel.delete(c.id)); fillConsultRows();
@@ -3884,6 +3886,7 @@ function appliquerSomnum(r){
   if(r.choix==='nouveau') noterDistincts(r);
   const base=r.proche&&r.choix!=='nouveau'?state.consults.find(x=>x.id===r.proche):null;
   const lst=(base?rowsOf(base):rowsOf(r)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  r._nouveau=!lst.length; // nom ajouté au tableau par cet import
   const ident=lst[0]||{nom:r.nom.toUpperCase(), prenom:r.prenom||''};
   const nouvelle=x=>{ const c={id:uid(), date:'', nom:ident.nom, prenom:ident.prenom||'', iah:'', analyse:'PSG', info:'Appel', statut:'termine', traitement:'', prestataire:'', commentaire:'', ...(r.adresseur?{adresseur:formaterAdresseur(r.adresseur)}:{}), ...x}; state.consults.push(c); return c; };
   let c;
@@ -3893,7 +3896,7 @@ function appliquerSomnum(r){
     else c=nouvelle({date:r.date});
     comptaPSGAuto(c);
   } else {
-    c=lst[0]||nouvelle({}); const k=patientKey(c);
+    c=lst[0]||nouvelle({date:r.date}); const k=patientKey(c); // nouveau patient : daté du rendez-vous
     if(r._somnum==='annonce'){ noterRdv(k,'annonce',r.date); comptaAutoActe(k,'annonce','APC', premiereVenue(k, r.date, 'annonce')?'Première consultation':''); }
     else { const t=r.suiviType||suiviParDefaut(k,r.date); noterSuivi(k,{date:r.date, suiviType:t}); } // suivi : APC, Hamilton ou G selon la consultation → cotation laissée vide
   }
@@ -6713,7 +6716,9 @@ function patientsAInformer(){
 // Somnum : message type Doctolib au choix, envoyé aux patients cochés (même favori « 📨 Informer Doctolib »)
 // ks = patients qu'on vient d'importer (polysomnographies lues dans Doctolib) : proposés et cochés d'emblée
 let viewMsgS={periode:''};
-function fenetreMessagesSomnum(ks=[]){
+// Somnum : patient pas encore joint (ni message Doctolib, ni appel noté)
+const sansContactSomnum = k => !((((state.rdv||{})[k]||{}).messages)||[]).length;
+function fenetreMessagesSomnum(ks=[], opts={}){
   const R=state.reglages||{}, sel=new Set(ks), m=new Map();
   for(const c of state.consults){ if(c.analyse!=='PSG' || !c.nom || estNonPatient(c.nom,c.prenom)) continue;
     const k=patientKey(c), d=dateExamen(c)||c.date||'', p=m.get(k);
@@ -6723,20 +6728,20 @@ function fenetreMessagesSomnum(ks=[]){
   const fond=document.createElement('div'); fond.className='cr-modal';
   document.body.appendChild(fond);
   const fermer=()=>fond.remove(); fond.onclick=e=>{ if(e.target===fond) fermer(); };
-  const liste=()=>{ const per=viewMsgS.periode; if(per==='import') return tous.filter(p=>sel.has(p.k));
+  const liste=()=>{ const per=viewMsgS.periode; if(per==='import') return tous.filter(p=>sel.has(p.k)); if(per==='sans') return tous.filter(p=>!p.msgs.length);
     const depuis=per==='tout'?'':new Date(Date.now()-(+per)*864e5).toISOString().slice(0,10); return tous.filter(p=>!depuis || (p.date||'')>=depuis); };
   const dessiner=()=>{ const L=liste(), modeles=R.modelesSomnum||[];
     fond.innerHTML=`<div class="cr-boite" style="width:min(760px,100%)">
       <div class="toolbar" style="margin:0 0 8px">${logoAnalyse('PSG')}<b>📨 Messages Doctolib — Somnum</b><div class="spacer"></div><button class="small" id="ms-fermer">✕ Fermer</button></div>
-      <div class="toolbar" style="margin:0 0 6px;flex-wrap:wrap"><label class="hint">Patients : <select id="ms-per">${[...(ks.length?[['import',`de l'import (${ks.length})`]]:[]),['7','PSG des 7 derniers jours'],['30','PSG des 30 derniers jours'],['90','PSG des 3 derniers mois'],['tout','tous les patients Somnum']].map(([v,l])=>`<option value="${v}"${v===viewMsgS.periode?' selected':''}>${l}</option>`).join('')}</select></label>
+      <div class="toolbar" style="margin:0 0 6px;flex-wrap:wrap"><label class="hint">Patients : <select id="ms-per">${[...(ks.length?[['import',`${esc(opts.lib||'de l’import')} (${ks.length})`]]:[]),['sans',`pas encore joints (${tous.filter(p=>!p.msgs.length).length})`],['7','PSG des 7 derniers jours'],['30','PSG des 30 derniers jours'],['90','PSG des 3 derniers mois'],['tout','tous les patients Somnum']].map(([v,l])=>`<option value="${v}"${v===viewMsgS.periode?' selected':''}>${l}</option>`).join('')}</select></label>
         <span class="hint">Cochez les patients à qui envoyer le message.</span></div>
-      ${L.length?`<div class="tablewrap" style="max-height:260px;overflow:auto"><table class="table-af"><thead><tr><th><input type="checkbox" id="ms-tous" ${L.every(p=>sel.has(p.k))?'checked':''}></th><th>Patient</th><th>Né(e) le</th><th>Polysomnographie</th><th>Messages déjà envoyés</th></tr></thead><tbody>
-        ${L.map(p=>`<tr><td><input type="checkbox" class="ms-cb" data-k="${esc(p.k)}" ${sel.has(p.k)?'checked':''}></td><td><b>${esc(p.nom)}</b> ${esc(p.prenom)}</td><td>${p.ddn?esc(p.ddn):'<span class="muted">—</span>'}</td><td class="hint">${fmtDate(p.date)||'—'}</td><td class="hint">${p.msgs.length?p.msgs.slice(-2).map(x=>`${fmtDate(x.date)} « ${esc(x.modele)} »`).join('<br>'):'—'}</td></tr>`).join('')}
+      ${L.length?`<div class="tablewrap" style="max-height:260px;overflow:auto"><table class="table-af"><thead><tr><th><input type="checkbox" id="ms-tous" ${L.every(p=>sel.has(p.k))?'checked':''}></th><th>Patient</th><th>Né(e) le</th><th>Polysomnographie</th><th>Messages / appels</th><th></th></tr></thead><tbody>
+        ${L.map(p=>`<tr><td><input type="checkbox" class="ms-cb" data-k="${esc(p.k)}" ${sel.has(p.k)?'checked':''}></td><td><b>${esc(p.nom)}</b> ${esc(p.prenom)}</td><td>${p.ddn?esc(p.ddn):'<span class="muted">—</span>'}</td><td class="hint">${fmtDate(p.date)||'—'}</td><td class="hint">${p.msgs.length?p.msgs.slice(-2).map(x=>x.appel?`${fmtDate(x.date)} 📞 appelé`:`${fmtDate(x.date)} « ${esc(x.modele)} »`).join('<br>'):'<span class="val-warn">pas encore joint</span>'}</td><td><button class="small" data-appel="${esc(p.k)}" title="Noter que le patient a été joint par téléphone (il ne sera plus proposé)">📞 Appelé</button></td></tr>`).join('')}
       </tbody></table></div>`:'<p class="muted">Aucun patient Somnum sur cette période.</p>'}
       <div class="toolbar" style="margin:10px 0 0;gap:12px;flex-wrap:wrap">
         <label>Message type Doctolib : <input type="text" id="ms-modele" list="ms-modeles" value="${esc(R.modeleSomnum||'')}" placeholder="nom exact du modèle dans Doctolib" style="width:260px"></label>
         <datalist id="ms-modeles">${modeles.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
-        <label class="hint" title="Sinon, le favori s'arrête avant chaque envoi pour que vous vérifiiez le message"><input type="checkbox" id="ms-auto"> Envoyer sans me demander à chaque patient</label></div>
+        <label class="hint" title="Sinon, le favori s'arrête avant chaque envoi pour que vous vérifiiez le message"><input type="checkbox" id="ms-auto" ${R.msAutoSomnum?'checked':''}> Envoyer automatiquement (sans me demander à chaque patient)</label></div>
       <ol style="margin:12px 0 0 0;padding-left:20px;line-height:1.6">
         <li><b>Une seule fois :</b> glissez ce bouton dans la barre de favoris (c'est le même favori que pour PMB) :
           <a class="lien-favori" style="margin-left:6px;padding:5px 14px;background:#107aca" href="${lienInformerDoctolib()}" title="Glissez-moi dans la barre de favoris" onclick="event.preventDefault(); toast('Glissez ce bouton dans la barre de favoris (ne cliquez pas ici)')">📨 Informer Doctolib</a></li>
@@ -6747,6 +6752,9 @@ function fenetreMessagesSomnum(ks=[]){
     const q=x=>fond.querySelector(x);
     q('#ms-fermer').onclick=fermer;
     q('#ms-per').onchange=e=>{ viewMsgS.periode=e.target.value; dessiner(); };
+    q('#ms-auto').onchange=e=>{ state.reglages={...(state.reglages||{}), msAutoSomnum:e.target.checked}; save(); };
+    fond.querySelectorAll('[data-appel]').forEach(b=>b.onclick=()=>{ const k=b.dataset.appel, o=rdvInfo(k); o.messages=[...(o.messages||[]), {date:today(), modele:'Appel téléphonique', appel:true}]; save();
+      const pp=tous.find(x=>x.k===k); if(pp) pp.msgs=o.messages; sel.delete(k); toast('Appel noté ✔'); dessiner(); if(location.hash.startsWith('#consultations')) fillConsultRows(); });
     const compte=()=>{ q('#ms-n').textContent=liste().filter(p=>sel.has(p.k)).length; };
     fond.querySelectorAll('.ms-cb').forEach(x=>x.onchange=()=>{ x.checked?sel.add(x.dataset.k):sel.delete(x.dataset.k); compte(); });
     const tt=q('#ms-tous'); if(tt) tt.onchange=()=>{ L.forEach(p=>tt.checked?sel.add(p.k):sel.delete(p.k)); dessiner(); };
@@ -7485,7 +7493,7 @@ function renderImport(){
         if(fait) nU++; continue;
       }
       if(r._presta){ nP++; appliquerPresta(r); continue; }
-      if(r._somnum){ nSo++; const c=appliquerSomnum(r); if(r._somnum==='psg' && c) ksSomnum.push(patientKey(c)); continue; }
+      if(r._somnum){ nSo++; const c=appliquerSomnum(r); if(c && (r._nouveau || r._somnum==='psg') && sansContactSomnum(patientKey(c))) ksSomnum.push(patientKey(c)); continue; }
       // fiche de rendez-vous Doctolib : médecin adresseur noté sur la consultation du patient (celle du jour si possible)
       if(r._adr){
         // téléphone et date de naissance lus dans Doctolib -> fiche du patient (sans écraser ce qui existe)
@@ -7530,7 +7538,7 @@ function renderImport(){
     if(garde.length){ garde.forEach(r=>{ r.sel=r._selAvant; delete r._selAvant; delete r._garde; }); imp.rows=garde; marquerDoublons(imp.rows);
       imp.msg=`✅ Lignes sûres importées. Il reste ${garde.length} ligne(s) à vérifier ci-dessous : corrigez-les, puis importez-les (ou videz l'aperçu).`; renderImport(); window.scrollTo(0,0); }
     else { imp={rows:null, source:'', annee:imp.annee, msg:'', analyse:''}; location.hash='consultations'; }
-    if(ksSomnum.length) setTimeout(()=>fenetreMessagesSomnum([...new Set(ksSomnum)]), 400); // patients de polysomnographie : message Doctolib à envoyer ?
+    if(ksSomnum.length) setTimeout(()=>fenetreMessagesSomnum([...new Set(ksSomnum)], {lib:'nouveaux patients de l’import'}), 400); // noms ajoutés : message Doctolib à envoyer (ou appel)
   };
   document.getElementById('imp-go').onclick=()=>lancerImport(false);
   const bs=document.getElementById('imp-surs'); if(bs) bs.onclick=()=>lancerImport(true);
