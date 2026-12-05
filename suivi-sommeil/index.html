@@ -530,6 +530,9 @@ td.td-informer .ct{opacity:.5}
 .somnum-masques{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);border:1px dashed color-mix(in srgb,#d63384 45%,var(--line));border-radius:8px;padding:3px 8px;cursor:pointer}
 .somnum-masques img.logo-an,.voir-somnum img.logo-an{height:14px;margin-right:2px}
 .voir-somnum{display:inline-flex;align-items:center;gap:4px}
+.id-bandeau{margin:0 0 8px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,#2f9e44 12%,var(--card));border:1px solid color-mix(in srgb,#2f9e44 35%,transparent)}
+tr.id-gr td{font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--ink) 4%,transparent);padding-top:5px;padding-bottom:5px}
+tr.id-ancien td{opacity:.75}
 .mois-informer{background:#e8590c;color:#fff;border-radius:8px;padding:0 7px;font-weight:600}
 button.mois-informer{border:0;font:inherit;font-weight:600;line-height:inherit;cursor:pointer;min-height:0}
 button.mois-informer:hover{background:#c2410c;text-decoration:underline}
@@ -1382,7 +1385,7 @@ function renderAFaire(){
     <div class="card af-bloc" style="--fc:#7a55c9"><h3>⏳ Compte rendu fait depuis plus de ${JOURS_ATTENTE} jours, pas encore « Terminé » <span class="nb-af">${enAttente.length}</span></h3>
       <p class="hint">Examen de plus de ${JOURS_ATTENTE} jours au statut « CR fait » : passez-le en « Terminé » une fois la prise en charge décidée.</p>
       ${table(enAttente,'Aucun compte rendu en attente.')}</div>`;
-  const bid=app.querySelector('#af-informer-doc'); if(bid) bid.onclick=fenetreInformerDoctolib;
+  const bid=app.querySelector('#af-informer-doc'); if(bid) bid.onclick=()=>fenetreInformerDoctolib();
   app.querySelectorAll('tr[data-jour]').forEach(tr=>{ const d=tr.dataset.jour;
     tr.querySelector('[data-jour-ok]').onclick=()=>marquerJoursOK([d]);
     tr.querySelector('[data-semaine-ok]').onclick=()=>marquerJoursOK(semaineDe(d));
@@ -6617,16 +6620,37 @@ function fenetreMessagesSomnum(ks=[]){
   dessiner();
 }
 // opts.mois ('2026-10') : seulement les patients à informer dont l'examen est de ce mois-là
+// opts.ks : patients dont le compte rendu vient d'être importé (cochés d'emblée, en tête de liste)
+// Sans mois : seuls les examens récents (réglage reglages.informerJours, 60 jours par défaut) sont cochés ;
+// les patients plus anciens sont repliés et décochés (jamais proposés d'emblée)
+const INFORMER_JOURS=[[30,'1 mois'],[60,'2 mois'],[90,'3 mois'],[180,'6 mois']];
 function fenetreInformerDoctolib(opts={}){
-  const mois=opts.mois&&opts.mois!=='sans'?opts.mois:'', R=state.reglages||{};
+  const mois=opts.mois&&opts.mois!=='sans'?opts.mois:'', R=state.reglages||{}, ks=new Set(Array.isArray(opts.ks)?opts.ks:[]);
   const duMois=mois?new Set(state.consults.filter(c=>aInformer(c)&&(c.date||'').startsWith(mois)).map(patientKey)):null;
-  const L=patientsAInformer().filter(p=>!duMois||duMois.has(p.k));
+  const L=patientsAInformer().filter(p=>!duMois||duMois.has(p.k)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  let jours=+(R.informerJours||60), voirAnciens=false;
+  const limite=()=>new Date(Date.now()-jours*864e5).toISOString().slice(0,10);
+  const groupe=p=>mois?'recent':ks.has(p.k)?'import':(p.date&&p.date>=limite())?'recent':'ancien';
+  const sel=new Set(L.filter(p=>ks.size?ks.has(p.k):groupe(p)==='recent').map(p=>p.k));
   const fond=document.createElement('div'); fond.className='cr-modal';
-  fond.innerHTML=`<div class="cr-boite" style="width:min(720px,100%)">
-    <div class="toolbar" style="margin:0 0 8px"><b>📨 Informer les patients via Doctolib${mois?' — '+esc(nomMois(mois)):''}</b>${mois?'<button class="small" id="id-tous-mois" title="Afficher tous les patients à informer, tous mois confondus">Tous les mois</button>':''}<div class="spacer"></div><button class="small" id="id-fermer">✕ Fermer</button></div>
+  document.body.appendChild(fond);
+  const fermer=()=>fond.remove(); fond.onclick=e=>{ if(e.target===fond) fermer(); };
+  const ligne=p=>`<tr class="${groupe(p)==='ancien'?'id-ancien':''}"><td><input type="checkbox" class="id-cb" data-k="${esc(p.k)}" ${sel.has(p.k)?'checked':''}></td><td><b>${esc(p.nom)}</b> ${esc(p.prenom)}</td><td>${p.ddn?esc(p.ddn):'<span class="muted" title="Date de naissance inconnue : en cas d\'homonymes, le favori vous demandera de choisir">—</span>'}</td><td class="hint">${fmtDate(p.date)||'—'}</td></tr>`;
+  const titreG=(t,n)=>`<tr class="id-gr"><td colspan="4">${t} <b>${n}</b></td></tr>`;
+  const dessiner=()=>{
+    const G={import:[],recent:[],ancien:[]}; L.forEach(p=>G[groupe(p)].push(p));
+    const vis=L.filter(p=>voirAnciens||groupe(p)!=='ancien'), nSel=L.filter(p=>sel.has(p.k)).length;
+    fond.innerHTML=`<div class="cr-boite" style="width:min(720px,100%)">
+    <div class="toolbar" style="margin:0 0 8px"><b>📨 Informer les patients via Doctolib${mois?' — '+esc(nomMois(mois)):ks.size?' — comptes rendus importés':''}</b>${mois?'<button class="small" id="id-tous-mois" title="Afficher tous les patients à informer, tous mois confondus">Tous les mois</button>':''}<div class="spacer"></div><button class="small" id="id-fermer">✕ Fermer</button></div>
+    ${ks.size?`<p class="id-bandeau">✅ ${ks.size} compte${ks.size>1?'s':''} rendu${ks.size>1?'s':''} de polygraphie ${ks.size>1?'viennent':'vient'} d'être intégré${ks.size>1?'s':''} : ${ks.size>1?'ces patients sont cochés':'ce patient est coché'} pour être prévenu${ks.size>1?'s':''} que la lecture est terminée.</p>`:''}
     ${L.length?`<p class="hint" style="margin-top:0">Pour chaque patient coché, le favori recherche son nom dans Doctolib, ouvre sa fiche, clique sur « Envoyer un message », choisit le modèle ci-dessous puis envoie. Le destinataire est vérifié (nom, et date de naissance quand elle est connue) avant chaque envoi.</p>
-    <div class="tablewrap" style="max-height:240px;overflow:auto"><table class="table-af"><thead><tr><th><input type="checkbox" id="id-tous" checked></th><th>Patient</th><th>Né(e) le</th><th>Examen</th></tr></thead><tbody>
-      ${L.map(p=>`<tr><td><input type="checkbox" class="id-cb" data-k="${esc(p.k)}" checked></td><td><b>${esc(p.nom)}</b> ${esc(p.prenom)}</td><td>${p.ddn?esc(p.ddn):'<span class="muted" title="Date de naissance inconnue : en cas d\'homonymes, le favori vous demandera de choisir">—</span>'}</td><td class="hint">${fmtDate(p.date)||'—'}</td></tr>`).join('')}
+    ${mois?'':`<div class="toolbar" style="margin:0 0 6px;gap:10px;flex-wrap:wrap"><label class="hint">Proposer les examens de moins de <select id="id-jours">${INFORMER_JOURS.map(([v,l])=>`<option value="${v}"${v===jours?' selected':''}>${l}</option>`).join('')}</select></label>${G.ancien.length?`<button class="small" id="id-anciens" title="Patients à informer dont l'examen est plus ancien : jamais cochés d'emblée">${voirAnciens?'▴ Masquer':'▾ Afficher'} les ${G.ancien.length} plus ancien${G.ancien.length>1?'s':''}</button>`:''}</div>`}
+    <div class="tablewrap" style="max-height:300px;overflow:auto"><table class="table-af"><thead><tr><th><input type="checkbox" id="id-tous" ${vis.length&&vis.every(p=>sel.has(p.k))?'checked':''}></th><th>Patient</th><th>Né(e) le</th><th>Examen</th></tr></thead><tbody>
+      ${mois?L.map(ligne).join(''):[
+        G.import.length?titreG('📥 Compte rendu qui vient d\'être importé',G.import.length)+G.import.map(ligne).join(''):'',
+        G.recent.length?(G.import.length?titreG(`Autres examens de moins de ${INFORMER_JOURS.find(x=>x[0]===jours)[1]}`,G.recent.length):'')+G.recent.map(ligne).join(''):'',
+        !G.import.length&&!G.recent.length?`<tr><td colspan="4" class="muted">Aucun examen de moins de ${INFORMER_JOURS.find(x=>x[0]===jours)[1]} à annoncer.</td></tr>`:'',
+        voirAnciens&&G.ancien.length?titreG('🕰 Plus anciens (non cochés d\'emblée)',G.ancien.length)+G.ancien.map(ligne).join(''):''].join('')}
     </tbody></table></div>
     <div class="toolbar" style="margin:10px 0 0;gap:12px;flex-wrap:wrap">
       <label>Modèle Doctolib : <input type="text" id="id-modele" value="${esc(modeleInformer())}" style="width:220px"></label>
@@ -6635,33 +6659,54 @@ function fenetreInformerDoctolib(opts={}){
     <ol style="margin:12px 0 0 0;padding-left:20px;line-height:1.6">
       <li><b>Une seule fois :</b> glissez ce bouton dans la barre de favoris de Chrome (Ctrl+Maj+B si elle est masquée) :
         <a class="lien-favori" style="margin-left:6px;padding:5px 14px;background:#107aca" href="${lienInformerDoctolib()}" title="Glissez-moi dans la barre de favoris" onclick="event.preventDefault(); toast('Glissez ce bouton dans la barre de favoris (ne cliquez pas ici)')">📨 Informer Doctolib</a></li>
-      <li><button class="primary" id="id-copier">📋 Copier la liste (<span id="id-n">${L.length}</span> patient${L.length>1?'s':''})</button></li>
+      <li><button class="primary" id="id-copier">📋 Copier la liste (<span id="id-n">${nSel}</span> patient${nSel>1?'s':''})</button></li>
       <li>Dans l'onglet <b>Doctolib</b> (agenda ouvert), cliquez sur le favori « 📨 Informer Doctolib ». Chrome peut demander d'autoriser la lecture du presse-papiers : acceptez. Un petit panneau en bas à gauche suit l'avancement.</li>
       <li>À la fin, <b>revenez simplement sur cet onglet</b> : et collez (Ctrl+V) : Suivi sommeil affiche le bilan (il le lit même tout seul si Chrome a déjà autorisé le presse-papiers pour cette page). Seuls les patients réellement prévenus passent en contact « Doctolib » ; les autres restent « à informer ».</li>
-    </ol>`:`<p class="muted">✔ Aucun patient à informer.</p>`}
+    </ol>${ks.size?'<p class="hint" style="margin:8px 0 0">Plus tard : bouton « 📨 Informer via Doctolib » (Consultations ou page À faire).</p>':''}`:`<p class="muted">✔ Aucun patient à informer.</p>`}
     ${R.dernierInformer?`<p style="margin:10px 0 0"><button class="small" id="id-bilan">📋 Dernier bilan (${new Date(R.dernierInformer.date).toLocaleDateString('fr-FR')} : ${R.dernierInformer.envoyes.length} / ${R.dernierInformer.total} prévenus)</button></p>`:''}
     <p class="hint" style="margin-bottom:0">🔒 La liste passe uniquement par votre presse-papiers ; le favori travaille dans votre onglet Doctolib, comme si vous cliquiez vous-même. Rien n'est envoyé ailleurs.</p>
   </div>`;
-  document.body.appendChild(fond);
-  const q=s=>fond.querySelector(s), fermer=()=>fond.remove();
-  fond.onclick=e=>{ if(e.target===fond) fermer(); }; q('#id-fermer').onclick=fermer;
-  const tm=q('#id-tous-mois'); if(tm) tm.onclick=()=>{ fermer(); fenetreInformerDoctolib(); };
-  const bb=q('#id-bilan'); if(bb) bb.onclick=()=>{ fermer(); fenetreBilanInformer(R.dernierInformer, null); };
-  if(!L.length) return;
-  const coches=()=>[...fond.querySelectorAll('.id-cb')].filter(x=>x.checked).map(x=>x.dataset.k);
-  const maj=()=>{ q('#id-n').textContent=coches().length; };
-  fond.querySelectorAll('.id-cb').forEach(x=>x.onchange=maj);
-  q('#id-tous').onchange=e=>{ fond.querySelectorAll('.id-cb').forEach(x=>x.checked=e.target.checked); maj(); };
-  q('#id-copier').onclick=async()=>{
-    const ks=coches(); if(!ks.length){ toast('Cochez au moins un patient'); return; }
-    const modele=q('#id-modele').value.trim()||MODELE_INFORMER;
-    if(modele!==R.modeleInformer){ state.reglages={...(state.reglages||{}), modeleInformer:modele}; save(); }
-    const id=Date.now().toString(36);
-    const json=JSON.stringify({suiviSommeil:'doctolib-informer-v1', id, modele, auto:q('#id-auto').checked,
-      patients:L.filter(p=>ks.includes(p.k)).map(({k,nom,prenom,ddn})=>({k,nom,prenom,ddn}))});
-    try{ await navigator.clipboard.writeText(json); majAttente({id, t:Date.now()}); toast(`Liste copiée (${ks.length} patient${ks.length>1?'s':''}) : cliquez maintenant sur le favori dans Doctolib`); }
-    catch(e){ toast('Copie impossible : réessayez'); }
+    const q=x=>fond.querySelector(x);
+    q('#id-fermer').onclick=fermer;
+    const tm=q('#id-tous-mois'); if(tm) tm.onclick=()=>{ fermer(); fenetreInformerDoctolib(); };
+    const bb=q('#id-bilan'); if(bb) bb.onclick=()=>{ fermer(); fenetreBilanInformer(R.dernierInformer, null); };
+    if(!L.length) return;
+    const maj=()=>{ const n=L.filter(p=>sel.has(p.k)).length; q('#id-n').textContent=n; };
+    fond.querySelectorAll('.id-cb').forEach(x=>x.onchange=()=>{ x.checked?sel.add(x.dataset.k):sel.delete(x.dataset.k); maj(); });
+    q('#id-tous').onchange=e=>{ vis.forEach(p=>e.target.checked?sel.add(p.k):sel.delete(p.k)); dessiner(); };
+    const sj=q('#id-jours'); if(sj) sj.onchange=()=>{ const avant=new Set(L.filter(p=>groupe(p)==='recent').map(p=>p.k)); jours=+sj.value;
+      state.reglages={...(state.reglages||{}), informerJours:jours}; save();
+      L.forEach(p=>{ const g=groupe(p); if(g==='ancien') sel.delete(p.k); else if(g==='recent' && !avant.has(p.k) && !ks.size) sel.add(p.k); }); dessiner(); };
+    const ba=q('#id-anciens'); if(ba) ba.onclick=()=>{ voirAnciens=!voirAnciens; dessiner(); };
+    q('#id-copier').onclick=async()=>{
+      const P=L.filter(p=>sel.has(p.k)); if(!P.length){ toast('Cochez au moins un patient'); return; }
+      const modele=q('#id-modele').value.trim()||MODELE_INFORMER;
+      if(modele!==R.modeleInformer){ state.reglages={...(state.reglages||{}), modeleInformer:modele}; save(); }
+      const id=Date.now().toString(36);
+      const json=JSON.stringify({suiviSommeil:'doctolib-informer-v1', id, modele, auto:q('#id-auto').checked,
+        patients:P.map(({k,nom,prenom,ddn})=>({k,nom,prenom,ddn}))});
+      try{ await navigator.clipboard.writeText(json); majAttente({id, t:Date.now()}); toast(`Liste copiée (${P.length} patient${P.length>1?'s':''}) : cliquez maintenant sur le favori dans Doctolib`); }
+      catch(e){ toast('Copie impossible : réessayez'); }
+    };
   };
+  dessiner();
+}
+// Après l'intégration de comptes rendus de polygraphie (PMB) : proposer d'emblée de prévenir ces patients.
+// importerPoly note les patients concernés ; la fenêtre s'ouvre une fois l'import terminé (quel que soit le chemin :
+// fichiers déposés, dossier des comptes rendus, page d'import, pièce jointe d'un mail).
+const ksInformerImport=new Set(); let tInformerImport=0, dernierImportInformer=[];
+function noterInformerImport(c){
+  if(!c || c.analyse==='PSG' || !c.nom || !aInformer(c)) return;
+  ksInformerImport.add(patientKey(c)); clearTimeout(tInformerImport); tInformerImport=setTimeout(proposerInformerImport, 1200);
+}
+function proposerInformerImport(){
+  if(importLog && !importLog.done){ tInformerImport=setTimeout(proposerInformerImport, 1000); return; }
+  if(document.querySelector('.cr-modal')){ tInformerImport=setTimeout(proposerInformerImport, 1500); return; } // une autre fenêtre est ouverte : on attend
+  const aInf=new Set(patientsAInformer().map(p=>p.k)), ks=[...ksInformerImport].filter(k=>aInf.has(k)); ksInformerImport.clear();
+  if(!ks.length) return;
+  dernierImportInformer=ks;
+  if(importLog && importLog.done){ importLog.lines.push(`📣 ${ks.length} patient${ks.length>1?'s':''} à prévenir (lecture terminée) <button class="small mois-informer" id="log-informer">📨 Informer ${ks.length>1?'ces patients':'ce patient'} via Doctolib</button>`); refreshLog(); bindImportLog(); }
+  fenetreInformerDoctolib({ks});
 }
 // Résultat collé : les patients prévenus par Doctolib ne sont plus « à informer »
 // Retour du favori : lu tout seul dans le presse-papiers quand on revient sur Suivi sommeil (ou collé avec Ctrl+V).
@@ -7357,7 +7402,8 @@ function importLogHTML(){
     ${importLog.done?'':`<div class="progress" style="display:block"><div style="width:${Math.round(importLog.p*100)}%"></div></div><div class="hint">${esc(importLog.label||'')}</div>`}
     <ul>${importLog.lines.map(l=>`<li>${l}</li>`).join('')}</ul></div>`;
 }
-function bindImportLog(){ const b=document.getElementById('log-close'); if(b) b.onclick=()=>{ importLog=null; render(); }; }
+function bindImportLog(){ const b=document.getElementById('log-close'); if(b) b.onclick=()=>{ importLog=null; render(); };
+  const bi=document.getElementById('log-informer'); if(bi) bi.onclick=()=>fenetreInformerDoctolib({ks:dernierImportInformer}); }
 function refreshLog(){ const el=document.querySelector('.importlog'); if(el) el.outerHTML=importLogHTML(); }
 
 // Lieu des documents importés (PMB ou Somnum), demandé quand il n'a pas été précisé avant l'import
@@ -7633,6 +7679,7 @@ async function importerPoly(text, f, lien){
   if(an==='PSG') msg=msg.replace(/Polygraphie de/,'Polysomnographie de');
   if(r.cid && (r.nir||r.ddn)){ const c=state.consults.find(x=>x.id===r.cid), o=rdvInfo(patientKey(c)); if(r.nir && !o.nir) o.nir=r.nir; if(r.ddn && !o.ddn) o.ddn=r.ddn; }
   save();
+  if(r.cid) noterInformerImport(state.consults.find(x=>x.id===r.cid)); // fin de lecture : proposer de prévenir le patient
   if(r.cid && isPdf(f)){
     const c=state.consults.find(x=>x.id===r.cid);
     if(c && await attacherCR(c, f, lien)) msg+=' 📄 compte rendu attaché';
