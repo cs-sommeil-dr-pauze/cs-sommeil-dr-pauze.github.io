@@ -264,7 +264,10 @@ th{position:relative}
 .vg-ppc-txt{font-size:11px;font-weight:700;color:var(--pc)}
 .vg.vg-ppc{border-color:color-mix(in srgb,var(--pc) 55%,var(--line));background:color-mix(in srgb,var(--pc) 7%,var(--card));box-shadow:0 2px 8px color-mix(in srgb,var(--pc) 22%,transparent)}
 .vg-iah30{background:var(--bad-soft);color:var(--bad);border-radius:5px;padding:1px 6px;font-weight:600}
-.mois-pct{font-weight:700;margin-left:2px}
+.mois-abs{color:#111;font-weight:800;margin-left:3px}
+:root[data-theme="dark"] .mois-abs{color:#fff}
+.mois-sep{display:inline-block;width:1px;height:12px;background:currentColor;opacity:.45;margin:0 6px;vertical-align:-1px}
+.mois-pct{font-weight:600;font-size:.92em;opacity:.9}
 .vg-nom{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
 .vg-iah{font-size:12.5px}
 th.tc-triable{cursor:pointer;user-select:none}
@@ -2241,7 +2244,7 @@ function fillConsultRows(){
       const prestas=PRESTATAIRES.map(p=>[p,g.rows.filter(c=>c.traitement==='PPC'&&c.prestataire===p).length]).filter(x=>x[1]);
       return `<tr class="mois" data-m="${g.m}"><td colspan="${NC}"><div class="mois-ligne"><input type="checkbox" class="sel-mois" title="Cocher tout le mois" ${g.rows.every(c=>view.sel.has(c.id))?'checked':''}> <span class="fl">${ferme?'▸':'▾'}</span> ${g.m==='sans'?'Sans date':nomMois(g.m)}
         <span class="mois-n">${g.rows.length} consultation${g.rows.length>1?'s':''}${nP?` · ${nP} sous PPC`:''}${nA?` · <span class="mois-alerte">${nA} IAH &gt; 30 non terminé${nA>1?'s':''}</span>`:''}${(n=>n?` · <button class="mois-informer" data-informer-mois="${g.m}" title="Choisir les patients à prévenir et copier la liste pour « Informer via Doctolib »">📣 ${n} à informer</button>`:'')(g.rows.filter(aInformer).length)}</span>
-        ${prestas.map(([p,n])=>{ const pc=Math.round(n/nP*100); return `<span class="presta mois-presta" style="--pc:${couleurPresta(p)}" title="${n} patient${n>1?'s':''} ${esc(p)} sur ${nP} sous PPC ce mois-ci (${pc} %)">${LOGOS_PRESTA[p]?logoPresta(p)+n:`${n} ${esc(p)}`} <b class="mois-pct">${pc} %</b></span>`; }).join('')}
+        ${prestas.map(([p,n])=>{ const pc=Math.round(n/nP*100); return `<span class="presta mois-presta" style="--pc:${couleurPresta(p)}" title="${n} patient${n>1?'s':''} ${esc(p)} sur ${nP} sous PPC ce mois-ci (${pc} %)">${LOGOS_PRESTA[p]?logoPresta(p):`${esc(p)} `}<b class="mois-abs">${n}</b><span class="mois-sep" aria-hidden="true"></span><span class="mois-pct">${pc} %</span></span>`; }).join('')}
         </div></td></tr>`
         + (ferme?'':lignes(g.rows));
     }).join('');
