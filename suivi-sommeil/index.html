@@ -924,8 +924,21 @@ table.tc-large input,table.tc-large select{font-size:14px!important;padding:5px 
 .dp-titre:first-child{margin-top:0}
 .cp-vues{display:inline-flex}.cp-vues button{border-radius:0}.cp-vues button:first-child{border-radius:8px 0 0 8px}.cp-vues button:last-child{border-radius:0 8px 8px 0}.cp-vues button+button{margin-left:-1px}
 .cp-vues button.on{background:#1971c2;color:#fff;border-color:#1971c2}
-.cp-t td.cp-type{background:color-mix(in srgb,var(--tc) 13%,transparent);box-shadow:inset 3px 0 0 color-mix(in srgb,var(--tc) 55%,transparent)}
-.cp-t td.cp-type select{font-weight:700;color:color-mix(in srgb,var(--tc) 75%,var(--ink));background:transparent;border-color:color-mix(in srgb,var(--tc) 35%,transparent)}
+/* Comptabilité : teinte très légère de toute la ligne selon le type d'acte (Sobre / Discret / Marqué) */
+.cp-t{--cp-t:5%;--cp-b:40%}.cp-t.cp-teinte-sobre{--cp-t:0%;--cp-b:0%}.cp-t.cp-teinte-marque{--cp-t:11%;--cp-b:70%}
+.cp-t tbody tr[data-id]>td{background:color-mix(in srgb,var(--tc,#868e96) var(--cp-t),transparent)}
+.cp-t tbody tr[data-id]>td:first-child{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--tc,#868e96) var(--cp-b),transparent)}
+.cp-t td.cp-type{background:color-mix(in srgb,var(--tc) calc(var(--cp-t) + 4%),transparent) !important}
+.cp-t.cp-teinte-sobre td.cp-type{background:transparent !important}
+.cp-nomc .cp-nom{font-weight:700;text-transform:uppercase;flex:1 1 auto}.cp-nomc .cp-prenom{flex:1 1 auto;margin-left:3px}
+.cp-t tr.cp-ban>td{padding:5px 10px !important;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line)}
+.cp-t tr.cp-ban>td>span{margin-left:14px}.cp-t tr.cp-ban b{color:var(--ink)}
+.cp-t tr.cp-ban-mois>td{padding:9px 10px 7px !important;font-size:13.5px;background:color-mix(in srgb,var(--accent) 8%,var(--card)) !important;border-top:2px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.cp-t tr.cp-ban-mois .cp-ban-t{font-size:15px;color:var(--ink);text-transform:capitalize}
+.cp-t tr.cp-ban-sem>td{background:transparent !important;border-top:1px dashed var(--line)}.cp-t tr.cp-ban-sem .cp-ban-t{font-weight:600}
+table.tc-trie tr.cp-ban{display:none}
+.gd-seg{opacity:.85}.gd-seg.on{opacity:1}.gd-leg-l{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 0;padding:0}
+.cp-t td.cp-type select{font-weight:600;color:color-mix(in srgb,var(--tc) 60%,var(--ink));background:transparent;border-color:color-mix(in srgb,var(--tc) 25%,transparent)}
 .cp-t .cp-c,.cp-t select.cp-c{text-align:center;text-align-last:center}
 .cp-t .cp-eur{text-align:right}
 .rg-tete{margin-bottom:6px}
@@ -3539,6 +3552,7 @@ function tableReglable(table, id, opts={}){
   // tri par l'en-tête (sans toucher aux données : seulement l'ordre d'affichage) ; une ligne garde ses lignes de détail
   const trier=()=>{ tete.querySelectorAll('.tc-fleche').forEach(x=>x.remove()); if(!corps) return;
     const T=lire().tri, th=T&&ths().find(t=>t.dataset.tcNom===T.col && !triPropre(t));
+    table.classList.toggle('tc-trie', !!th);
     if(!th){ origine.forEach(tr=>corps.appendChild(tr)); return; }
     const j=ths().indexOf(th), gr=[], debut=[];
     for(const tr of origine){ if(tr.classList.contains('tc-l')) gr.push([tr]); else if(gr.length) gr[gr.length-1].push(tr); else debut.push(tr); }
@@ -3768,7 +3782,20 @@ function propositionActe(type, nature){
 }
 let viewCompta={mois:'', q:'', vue:'tableau', voirMasques:false};
 // Couleur discrète de la case « Examen / acte »
-const TYPE_COULEUR={PSG:'#7048e8', PG:'#1c7ed6', annonce:'#2f9e44', suivi:'#f08c00', consult:'#0c8599', autre:'#868e96'};
+// mêmes couleurs que les graphiques (CAT_COMPTA) : examen bleu, annonce violet, suivi orange, consultation vert, autre gris
+const TYPE_COULEUR={PSG:'#1c7ed6', PG:'#1c7ed6', annonce:'#ae3ec9', suivi:'#e8590c', consult:'#2f9e44', autre:'#868e96'};
+const couleurActe = a => TYPE_COULEUR[a.type]||'#868e96';
+const teinteCompta = () => (state.reglages||{}).comptaTeinte||'discret';
+// Bandeaux du tableau de saisie : début de mois et début de semaine, avec leurs totaux (masqués quand le tableau est trié par une colonne)
+function bandeauCompta(L, i, ncol){
+  const a=L[i], p=L[i-1], m=a.date.slice(0,7), s=clePeriode(a.date,'semaine');
+  const somme=f=>{ const l=L.filter(x=>!x.d.masque && f(x)), F=l.reduce((t,x)=>t+nbEuro(x.e.fact),0), R=l.reduce((t,x)=>t+nbEuro(x.e.regl),0);
+    return `<span class="cp-ban-n">${l.length} acte${l.length>1?'s':''}</span><span>facturé <b>${fmtEuro(F)}</b></span><span>réglé <b>${fmtEuro(R)}</b></span>`; };
+  let h='';
+  if(!p || p.date.slice(0,7)!==m) h+=`<tr class="cp-ban cp-ban-mois"><td colspan="${ncol}"><b class="cp-ban-t">${esc(nomMois(m))}</b>${somme(x=>x.date.startsWith(m))}</td></tr>`;
+  if(!p || p.date.slice(0,7)!==m || clePeriode(p.date,'semaine')!==s) h+=`<tr class="cp-ban cp-ban-sem"><td colspan="${ncol}"><span class="cp-ban-t">${esc(libPeriode(s,'semaine'))}</span>${somme(x=>x.date.startsWith(m) && clePeriode(x.date,'semaine')===s)}</td></tr>`;
+  return h;
+}
 // Lignes de la comptabilité. Chaque valeur peut être changée à la main (state.rdv[clé].compta[id] : date, type, nom, prénom,
 // nature, code, fact, regl, mode, presta, iah, com, rang = place dans le tableau, masque = ligne supprimée du tableau).
 // L'examen est une PV à PMB (polygraphie ventilatoire) et une PSG à Somnum.
@@ -3826,6 +3853,7 @@ function renderComptaOnglet(){
       <div class="spacer"></div>${nMasques?`<label class="hint"><input type="checkbox" id="cp-masques" ${viewCompta.voirMasques?'checked':''}> lignes supprimées (${nMasques})</label>`:''}
       ${(()=>{ const n=L.filter(a=>a.d.aValider&&!a.d.masque).length; return n?`<button class="small cp-tout-valider" id="cp-valider-tout" title="Valider toutes les tarifications mises automatiquement (lignes surlignées)">✓ Tout valider (${n})</button>`:''; })()}
       <button class="small primary" id="cp-ajout" title="Ajouter une ligne : patient existant ou nouveau patient">➕ Ajouter une ligne</button>
+      <span class="cp-vues" role="group" aria-label="Couleurs des lignes" title="Couleur des lignes selon le type d’acte">${[['sobre','Sobre'],['discret','Discret'],['marque','Marqué']].map(([v,l])=>`<button class="small${teinteCompta()===v?' on':''}" data-teinte="${v}">${l}</button>`).join('')}</span>
       <button class="small" id="cp-import" title="Importer un fichier Excel (.xlsx) ou CSV de comptabilité : les colonnes sont reconnues d’après leur titre">📥 Importer Excel</button>
       ${((state.reglages||{}).modelesCompta||{})[site]?`<button class="small" id="cp-modele" title="Exporter ce tableau sur le modèle du fichier importé (« ${esc(state.reglages.modelesCompta[site].fichier)} »)">📊 Export au modèle</button>`:''}
       <button class="small" id="cp-csv" title="Télécharger ce tableau (Excel / CSV)">⬇️ Export</button></div>
@@ -3834,12 +3862,11 @@ function renderComptaOnglet(){
     <datalist id="dl-fact">${FACT_PRESETS.map(v=>`<option value="${v}">${codeDe(v)}</option>`).join('')}</datalist><datalist id="dl-regl">${REGL_PRESETS.map(v=>`<option value="${v}">`).join('')}</datalist>
     <datalist id="dl-code">${[...new Set(CODES_ACTES.map(c=>c[1]).concat(['AMQP015']))].map(v=>`<option value="${v}">`).join('')}</datalist>
     ${Object.keys(COMPTA_TYPES).map(t=>`<datalist id="dl-nat-${t}">${[...new Set([...(NATURES_TYPE[t]||[]), ...(natUtil[t]||[])])].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('')}
-    <div class="tablewrap"><table class="cp-t"><thead><tr><th data-col="" title="Glisser pour changer l’ordre des lignes"></th>${site==='PSG'?'<th title="Polysomnographe prêté (couleur)">Poly.</th>':''}<th>Date</th><th>Nom</th><th>Prénom</th><th>Examen / acte</th><th>Nature</th><th>Code</th><th>Facturation (€)</th><th>Règlement patient (€)</th><th>Mode</th><th>Prestataire</th><th>IAH</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Médecin adresseur</th><th data-col=""></th></tr></thead><tbody>
-    ${L.map(a=>{ const r=(state.rdv||{})[a.k]||{}, sug=(v)=>v?'':' cp-sug'; return `<tr data-k="${esc(a.k)}" data-id="${esc(a.id)}"${a.d.masque?' class="cp-masque"':a.d.aValider?' class="cp-avalider" title="Tarification mise automatiquement : à valider"':''}>
+    <div class="tablewrap"><table class="cp-t cp-teinte-${teinteCompta()}"><thead><tr><th data-col="" title="Glisser pour changer l’ordre des lignes"></th>${site==='PSG'?'<th title="Polysomnographe prêté (couleur)">Poly.</th>':''}<th>Date</th><th>Patient</th><th>Examen / acte</th><th>Nature</th><th>Code</th><th>Facturation (€)</th><th>Règlement patient (€)</th><th>Mode</th><th>Prestataire</th><th>IAH</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Médecin adresseur</th><th data-col=""></th></tr></thead><tbody>
+    ${L.map((a,ia)=>{ const r=(state.rdv||{})[a.k]||{}, sug=(v)=>v?'':' cp-sug'; return bandeauCompta(L, ia, site==='PSG'?17:16)+`<tr data-k="${esc(a.k)}" data-id="${esc(a.id)}" style="--tc:${couleurActe(a)}"${a.d.masque?' class="cp-masque"':a.d.aValider?' class="cp-avalider" title="Tarification mise automatiquement : à valider"':''}>
       <td class="cp-poignee" title="Glisser pour déplacer la ligne">⋮⋮</td>${site==='PSG'?`<td class="cp-polyc"><button class="cp-pastille${a.d.poly?'':' vide'}" data-poly style="--pc:${POLY_COULEURS[a.d.poly]||'transparent'}" title="Polysomnographe prêté : ${esc(a.d.poly||'non noté')} (cliquer pour choisir)"></button></td>`:''}
       <td><input type="date" data-cf="date" value="${esc(a.date)}"></td>
-      <td class="cp-nomc"><button class="cp-fiche" data-fiche title="Ouvrir la fiche du patient">👤</button><input data-cf="nom" value="${esc(a.e.nom)}">${a.visite>1?`<sup class="cp-vis" title="${a.visite}e passage de ce patient">${a.visite}</sup>`:''}</td>
-      <td><input data-cf="prenom" value="${esc(a.e.prenom)}"></td>
+      <td class="cp-nomc"><button class="cp-fiche" data-fiche title="Ouvrir la fiche du patient">👤</button><input data-cf="nom" class="cp-nom" value="${esc(a.e.nom)}" title="Nom" placeholder="NOM"><input data-cf="prenom" class="cp-prenom" value="${esc(a.e.prenom)}" title="Prénom" placeholder="Prénom">${a.visite>1?`<sup class="cp-vis" title="${a.visite}e passage de ce patient">${a.visite}</sup>`:''}</td>
       <td class="cp-type" style="--tc:${TYPE_COULEUR[a.type]||'#868e96'}"><select class="cp-c" data-cf="type">${typesSite.concat(typesSite.includes(a.type)?[]:[a.type]).map(t=>`<option value="${t}"${t===a.type?' selected':''}>${esc(COMPTA_TYPES[t]||t)}</option>`).join('')}</select>${a.sous?`<div class="hint">${esc(a.sous)}</div>`:''}</td>
       <td><input class="cp-c${sug(a.d.nature)}" data-cf="nature" list="dl-nat-${a.type}" value="${esc(a.d.nature?a.e.nature:'')}" placeholder="${esc(a.e.nature||'—')}"></td>
       <td><input class="cp-c${sug(a.d.code)}" data-cf="code" list="dl-code" value="${esc(a.d.code||'')}" placeholder="${esc(a.e.code||'—')}" title="Cotation (proposée d’après le montant facturé)"></td>
@@ -3850,11 +3877,11 @@ function renderComptaOnglet(){
       <td><input class="cp-c ${classeIAH(a.e.iah)}" data-cf="iah" value="${esc(a.e.iah)}" inputmode="decimal"></td>
       <td><input data-cf="com" value="${esc(a.d.com||'')}" placeholder="—"></td>
       <td class="hint">${estDate(r.ddn)?fmtDate(r.ddn):'—'}</td><td class="hint">${r.nir?esc(fmtNir(r.nir)):'—'}</td><td class="hint">${esc(a.c.adresseur||'')||'—'}</td>
-      <td>${a.d.masque?'<button class="small" data-restaurer title="Remettre cette ligne">↺</button>':(a.d.aValider?'<button class="small primary cp-valider" data-valider title="Tarification mise automatiquement : cliquer pour la valider">✓ Valider</button>':'')+'<button class="small cp-x" data-suppr title="Supprimer cette ligne">✕</button>'}</td></tr>`; }).join('')||`<tr><td colspan="${site==='PSG'?18:17}" class="empty">Aucun acte sur cette période.</td></tr>`}
+      <td>${a.d.masque?'<button class="small" data-restaurer title="Remettre cette ligne">↺</button>':(a.d.aValider?'<button class="small primary cp-valider" data-valider title="Tarification mise automatiquement : cliquer pour la valider">✓ Valider</button>':'')+'<button class="small cp-x" data-suppr title="Supprimer cette ligne">✕</button>'}</td></tr>`; }).join('')||`<tr><td colspan="${site==='PSG'?17:16}" class="empty">Aucun acte sur cette période.</td></tr>`}
     </tbody></table></div>
     <p class="hint">Toutes les cases sont modifiables ; ⋮⋮ pour déplacer une ligne ; ✕ pour la supprimer (« lignes supprimées » pour la retrouver). Le petit chiffre après le nom = n° de passage du patient. ${site==='PG'?`PMB est automatique : en gris, les montants proposés (PV ${esc(String(tarif('PG')).replace('.',','))} € · annonce 60 € / 18 € · consultation de renouvellement 30 € / 9 € · dépression 69,12 € ; mode CB), comptés dans les totaux tant que vous ne les changez pas.`:'Somnum : seules les valeurs notées sont comptées (pas de montant automatique) ; la liste de chaque case propose les montants habituels (PSG 254,79 € / 32 €, annonce 60 € / 18 €, renouvellement 30 € / 9 €).'} Noter un code remplit d’emblée la facturation et le règlement patient (mode CB, modifiable) : AMQP014 = 254,79 € / 32 € · APC = 60 € / 18 € · G = 30 € / 9 € · ALQP003 = 69,12 € / 20,74 €. Un compte rendu de PSG importé crée sa ligne remplie (PSG, AMQP014, 254,79 €, 32 €, CB). Pastille = polysomnographe prêté (bleu, rose, jaune, orange).</p>`;
   bindBasculeSite(app, renderComptaOnglet);
-  tableReglable(app.querySelector('.cp-t'), 'compta', {fixes:['Nom'], cachees:['Date de naissance','N° de sécurité sociale','Médecin adresseur']});
+  tableReglable(app.querySelector('.cp-t'), 'compta', {fixes:['Patient'], cachees:['Date de naissance','N° de sécurité sociale','Médecin adresseur']});
   app.querySelectorAll('[data-cvue]').forEach(b=>b.onclick=()=>{ viewCompta.vue=b.dataset.cvue; renderComptaOnglet(); });
   app.querySelector('#cp-mois').onchange=e=>{ viewCompta.mois=e.target.value; renderComptaOnglet(); };
   const tpv=app.querySelector('[data-tarif-pv]'); if(tpv) tpv.onchange=()=>{ const v=num(tpv.value); if(v==null||v<0){ toast('Tarif non valide'); return; } state.reglages={...(state.reglages||{}), tarif:v}; save(); renderComptaOnglet(); };
@@ -3890,6 +3917,7 @@ function renderComptaOnglet(){
       majActe(src.k, src.id, {rang:(r1+r2)/2}); renderComptaOnglet(); };
   });
   app.querySelector('#cp-ajout').onclick=()=>ajouterActe(site);
+  app.querySelectorAll('[data-teinte]').forEach(b=>b.onclick=()=>{ state.reglages={...(state.reglages||{}), comptaTeinte:b.dataset.teinte}; save(); renderComptaOnglet(); });
   const tv=app.querySelector('#cp-valider-tout'); if(tv) tv.onclick=()=>{ const A=L.filter(a=>a.d.aValider&&!a.d.masque); A.forEach(a=>{ const o=rdvInfo(a.k); o.compta[a.id]={...o.compta[a.id], aValider:false}; }); save(); toast(`${A.length} ligne(s) validée(s) ✔`); renderComptaOnglet(); };
   app.querySelector('#cp-import').onclick=()=>fenetreImportCompta(site);
   const cmod=app.querySelector('#cp-modele'); if(cmod) cmod.onclick=()=>exporterModeleCompta(site, actifs.slice().sort((a,b)=>a.date.localeCompare(b.date)));
@@ -4175,32 +4203,53 @@ function bulleGraph(zone){
       tip.style.left=Math.min(e.clientX+14, innerWidth-w-8)+'px'; tip.style.top=(e.clientY+14)+'px'; zone.querySelectorAll('.gd-sel').forEach(x=>x.classList.remove('gd-sel')); el.classList.add('gd-sel'); });
     el.addEventListener('mouseleave',()=>{ tip.hidden=true; el.classList.remove('gd-sel'); }); });
 }
+// Visuels de la comptabilité : par semaine, mois, trimestre ou année ; graphique en barres, barres par type, courbe ou aires
+const GRAINS_GRAPH=[['semaine','Semaines'],['mois','Mois'],['trimestre','Trimestres'],['annee','Années']];
+const FORMES_GRAPH=[['barres','▮ Barres','Barres du facturé'],['empile','▤ Par type','Barres découpées par type d’acte'],['courbe','⟋ Courbe','Courbe du facturé'],['aires','◺ Aires','Courbe remplie']];
+// [du …, pluriel, ce …, singulier]
+const NOM_P={semaine:['de la semaine','semaines','cette semaine','semaine'], mois:['du mois','mois','ce mois-ci','mois'], trimestre:['du trimestre','trimestres','ce trimestre','trimestre'], annee:["de l'année",'années','cette année','année']};
+const debutPeriode=(k,g)=>g==='semaine'?k:g==='mois'?k+'-01':g==='trimestre'?`${k.slice(0,4)}-${String((+k.slice(6)-1)*3+1).padStart(2,'0')}-01`:k+'-01-01';
+function decalePeriode(k,g,n){ const d=new Date(debutPeriode(k,g)+'T12:00'); if(g==='semaine') d.setDate(d.getDate()+7*n); else if(g==='annee') d.setFullYear(d.getFullYear()+n); else d.setMonth(d.getMonth()+n*(g==='trimestre'?3:1)); return clePeriode(isoLocal(d),g); }
+const courtPeriode=(k,g)=>g==='semaine'?'S'+semISO(new Date(k+'T12:00')):g==='mois'?moisCourt(k):g==='trimestre'?`T${k.slice(6)} ${k.slice(2,4)}`:k;
 function renderGraphCompta(){
-  const app=document.getElementById('app'), site=siteActif();
-  const L=actesCompta().filter(a=>(viewCompta.ensemble||a.site===site) && !a.d.masque);
-  const moisDispo=[...new Set(L.map(a=>a.date.slice(0,7)))].sort().reverse();
-  const m=viewCompta.mois && viewCompta.mois!=='tout' && moisDispo.includes(viewCompta.mois) ? viewCompta.mois : (moisDispo[0]||today().slice(0,7));
-  const duMois=x=>L.filter(a=>a.date.startsWith(x)), tot=(l,f)=>l.reduce((s,a)=>s+nbEuro(a.e[f]),0);
+  const app=document.getElementById('app'), site=siteActif(), RG=(state.reglages||{}).graphCompta||{}, gr=RG.grain||'mois', forme=RG.forme||'barres', NP=NOM_P[gr];
+  const majRG=v=>{ state.reglages={...(state.reglages||{}), graphCompta:{grain:gr, forme, ...v}}; save(); renderGraphCompta(); };
+  const L=actesCompta().filter(a=>(viewCompta.ensemble||a.site===site) && !a.d.masque), cle=a=>clePeriode(a.date,gr);
+  const moisDispo=[...new Set(L.map(cle))].sort().reverse();
+  const voulu=viewCompta.periode&&viewCompta.periode.g===gr?viewCompta.periode.k:(viewCompta.mois&&viewCompta.mois!=='tout'?clePeriode(viewCompta.mois+'-01',gr):'');
+  const m=voulu&&moisDispo.includes(voulu)?voulu:(moisDispo[0]||clePeriode(today(),gr));
+  const duMois=x=>L.filter(a=>cle(a)===x), tot=(l,f)=>l.reduce((s,a)=>s+nbEuro(a.e[f]),0);
   const cur=duMois(m), fact=tot(cur,'fact'), regl=tot(cur,'regl');
   const att=cur.filter(a=>statutActe(a)==='attente'), aComp=cur.filter(a=>statutActe(a)==='completer'), nPat=new Set(cur.map(a=>a.k)).size;
-  // comparaison : même mois l'an dernier s'il a des actes, sinon le mois précédent
-  const refM=duMois(moisDecale(m,-12)).length?moisDecale(m,-12):moisDecale(m,-1), ref=duMois(refM);
-  const delta=(v,r)=>r?`<span class="gd-delta ${v>=r?'up':'down'}">${v>=r?'▲ +':'▼ '}${((v-r)/r*100).toLocaleString('fr-FR',{maximumFractionDigits:1})} %</span> <span class="muted">vs ${esc(nomMois(refM).toLowerCase())}</span>`:`<span class="muted">${ref.length?'':'pas de mois de comparaison'}</span>`;
-  const serie=[...Array(12)].map((_,i)=>{ const x=moisDecale(m,i-11), l=duMois(x); return {m:x, fact:tot(l,'fact'), regl:tot(l,'regl'), n:l.length}; });
+  // comparaison : même période l'an dernier si elle a des actes, sinon la période précédente
+  const recul={semaine:52,mois:12,trimestre:4,annee:1}[gr], refM=duMois(decalePeriode(m,gr,-recul)).length?decalePeriode(m,gr,-recul):decalePeriode(m,gr,-1), ref=duMois(refM);
+  const delta=(v,r)=>r?`<span class="gd-delta ${v>=r?'up':'down'}">${v>=r?'▲ +':'▼ '}${((v-r)/r*100).toLocaleString('fr-FR',{maximumFractionDigits:1})} %</span> <span class="muted">vs ${esc(libPeriode(refM,gr).toLowerCase())}</span>`:`<span class="muted">${ref.length?'':'pas de période de comparaison'}</span>`;
+  const N=gr==='annee'?6:12;
+  const serie=[...Array(N)].map((_,i)=>{ const x=decalePeriode(m,gr,i-(N-1)), l=duMois(x); return {m:x, fact:tot(l,'fact'), regl:tot(l,'regl'), n:l.length, l}; });
   const tuile=(ico,lib,val,sous,cls='')=>`<div class="gd-tuile ${cls}"><span class="gd-ico" aria-hidden="true">${ico}</span><div><div class="gd-lib">${lib}</div><div class="gd-val">${val}</div><div class="gd-sous">${sous}</div></div></div>`;
 
-  // --- colonnes : facturé des 12 derniers mois (mois choisi en couleur pleine) ---
-  const W=600, H=230, g=46, d=10, b=28, haut=16, mx=maxRond(Math.max(...serie.map(x=>x.fact))), pas=(W-g-d)/12, larg=Math.min(24, pas*0.55);
-  const y=v=>H-b-(v/mx)*(H-b-haut);
-  const colonnes=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Facturé par mois, 12 derniers mois">
+  // --- graphique principal : facturé des N dernières périodes (période choisie mise en avant) ---
+  const W=600, H=230, g=46, d=10, b=28, haut=16, mx=maxRond(Math.max(...serie.map(x=>x.fact))), pas=(W-g-d)/N, larg=Math.min(26, pas*0.55);
+  const y=v=>H-b-(v/mx)*(H-b-haut), cx=i=>g+pas*i+pas/2;
+  // barre arrondie en haut, posée sur la base (ou sur le segment du dessous)
+  const barre=(x0,v0,v1,cls,coul)=>{ const y0=y(v0), y1=y(v1), h=y0-y1; if(h<=0.5) return ''; const r=Math.min(4,h);
+    return `<path d="M${x0},${y0} V${y1+r} Q${x0},${y1} ${x0+r},${y1} H${x0+larg-r} Q${x0+larg},${y1} ${x0+larg},${y1+r} V${y0} Z" class="${cls}"${coul?` style="fill:${coul}"`:''}/>`; };
+  const ptsG=serie.map((x,i)=>`${cx(i)},${y(x.fact)}`).join(' ');
+  const ligne=forme==='courbe'||forme==='aires'?(forme==='aires'?`<polygon points="${cx(0)},${H-b} ${ptsG} ${cx(N-1)},${H-b}" class="gd-aire"/>`:'')+`<polyline points="${ptsG}" class="gd-ligne"/>`:'';
+  const colonnes=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Facturé par période">
     ${[0,1,2,3,4].map(i=>{ const v=mx*i/4; return `<line class="gd-grid" x1="${g}" x2="${W-d}" y1="${y(v)}" y2="${y(v)}"/><text class="gd-axe" x="${g-6}" y="${y(v)+4}" text-anchor="end">${euroAxe(v)}</text>`; }).join('')}
-    ${serie.map((x,i)=>{ const cx=g+pas*i+pas/2, h=H-b-y(x.fact), r=Math.min(4,h), on=x.m===m;
-      const path=h>0?`<path d="M${cx-larg/2},${H-b} V${y(x.fact)+r} Q${cx-larg/2},${y(x.fact)} ${cx-larg/2+r},${y(x.fact)} H${cx+larg/2-r} Q${cx+larg/2},${y(x.fact)} ${cx+larg/2},${y(x.fact)+r} V${H-b} Z" class="gd-col${on?' on':''}"/>`:'';
-      return `<g data-tip="<b>${esc(nomMois(x.m))}</b><br>Facturé : ${fmtEuro(x.fact)}<br>Réglé par les patients : ${fmtEuro(x.regl)}<br>${x.n} acte${x.n>1?'s':''}" data-mois="${x.m}" class="gd-cible">
-        <rect x="${g+pas*i}" y="${haut}" width="${pas}" height="${H-b-haut}" fill="transparent"/>${path}
-        <text class="gd-axe${on?' on':''}" x="${cx}" y="${H-8}" text-anchor="middle">${moisCourt(x.m)}</text>
-        ${on&&x.fact?`<text class="gd-etiq" x="${cx}" y="${y(x.fact)-6}" text-anchor="middle">${euroAxe(x.fact)}</text>`:''}</g>`; }).join('')}
-    <line class="gd-base" x1="${g}" x2="${W-d}" y1="${H-b}" y2="${H-b}"/></svg>`;
+    ${ligne}
+    ${serie.map((x,i)=>{ const on=x.m===m, x0=cx(i)-larg/2; let marque='', detail='';
+      if(forme==='empile'){ let acc=0; const segs=CAT_COMPTA.map(([c,f,coul])=>{ const v=tot(x.l.filter(a=>CAT_COMPTA.find(k=>k[1](a))[0]===c),'fact'); const v0=acc; acc+=v; if(v) detail+=`<br><span style='color:${coul}'>■</span> ${esc(libCatCompta(c,site))} : ${fmtEuro(v)}`; return v?barre(x0,v0,acc,'gd-seg'+(on?' on':''),coul):''; });
+        marque=segs.join(''); }
+      else if(forme==='barres') marque=barre(x0,0,x.fact,'gd-col'+(on?' on':''));
+      else marque=`<circle cx="${cx(i)}" cy="${y(x.fact)}" r="${on?5.5:3.5}" class="gd-pt${on?' on':''}"/>`;
+      return `<g data-tip="<b>${esc(libPeriode(x.m,gr))}</b><br>Facturé : ${fmtEuro(x.fact)}${detail}<br>Réglé par les patients : ${fmtEuro(x.regl)}<br>${x.n} acte${x.n>1?'s':''}" data-mois="${x.m}" class="gd-cible">
+        <rect x="${g+pas*i}" y="${haut}" width="${pas}" height="${H-b-haut}" fill="transparent"/>${marque}
+        <text class="gd-axe${on?' on':''}" x="${cx(i)}" y="${H-8}" text-anchor="middle">${courtPeriode(x.m,gr)}</text>
+        ${on&&x.fact?`<text class="gd-etiq" x="${cx(i)}" y="${y(x.fact)-8}" text-anchor="middle">${euroAxe(x.fact)}</text>`:''}</g>`; }).join('')}
+    <line class="gd-base" x1="${g}" x2="${W-d}" y1="${H-b}" y2="${H-b}"/></svg>
+    ${forme==='empile'?`<ul class="gd-leg gd-leg-l">${CAT_COMPTA.map(([c,,coul])=>`<li><span class="gd-sw" style="--c:${coul}"></span><span>${esc(libCatCompta(c,site))}</span></li>`).join('')}</ul>`:''}`;
 
   // --- anneau : répartition du facturé du mois par type d'acte (nombre d'actes si rien n'est facturé) ---
   const parNb=!fact, parts=CAT_COMPTA.map(([c,,coul])=>({c, coul, l:[]}));
@@ -4215,13 +4264,13 @@ function renderGraphCompta(){
       return `<path d="${d2}" fill="${p.coul}" class="gd-part" data-tip="<b>${esc(libCatCompta(p.c,site))}</b><br>${parNb?p.v+' acte'+(p.v>1?'s':''):fmtEuro(p.v)} · ${Math.round(p.v/somme*100)} %"/>`; }).join('')}
     <text x="110" y="106" text-anchor="middle" class="gd-centre">${parNb?somme:euroAxe(somme)}</text><text x="110" y="126" text-anchor="middle" class="gd-axe">${parNb?'actes':'facturé'}</text></svg>
     <ul class="gd-leg">${P.map(p=>`<li><span class="gd-sw" style="--c:${p.coul}"></span><span>${esc(libCatCompta(p.c,site))}</span><b>${parNb?p.v:fmtEuro(p.v)}</b><span class="muted">${Math.round(p.v/somme*100)} %</span></li>`).join('')}</ul>`
-    :'<p class="muted">Aucun acte ce mois-ci.</p>';
+    :`<p class="muted">Aucun acte ${NP[2]}.</p>`;
 
   // --- évolution : variation et courbe du facturé sur 12 mois ---
-  const SW=240, SH=90, smx=maxRond(Math.max(...serie.map(x=>x.fact))), sx=i=>6+i*(SW-12)/11, sy=v=>SH-6-(v/smx)*(SH-14);
+  const SW=240, SH=90, smx=maxRond(Math.max(...serie.map(x=>x.fact))), sx=i=>6+i*(SW-12)/(N-1), sy=v=>SH-6-(v/smx)*(SH-14);
   const pts=serie.map((x,i)=>`${sx(i)},${sy(x.fact)}`).join(' ');
-  const courbe=`<svg viewBox="0 0 ${SW} ${SH}" role="img" aria-label="Évolution du facturé sur 12 mois"><polygon points="${sx(0)},${SH-6} ${pts} ${sx(11)},${SH-6}" class="gd-aire"/>
-    <polyline points="${pts}" class="gd-ligne"/>${serie.map((x,i)=>`<circle cx="${sx(i)}" cy="${sy(x.fact)}" r="${i===11?5:3}" class="gd-pt${i===11?' on':''}" data-tip="<b>${esc(nomMois(x.m))}</b><br>${fmtEuro(x.fact)}"/>`).join('')}</svg>`;
+  const courbe=`<svg viewBox="0 0 ${SW} ${SH}" role="img" aria-label="Évolution du facturé"><polygon points="${sx(0)},${SH-6} ${pts} ${sx(N-1)},${SH-6}" class="gd-aire"/>
+    <polyline points="${pts}" class="gd-ligne"/>${serie.map((x,i)=>`<circle cx="${sx(i)}" cy="${sy(x.fact)}" r="${i===N-1?5:3}" class="gd-pt${i===N-1?' on':''}" data-tip="<b>${esc(libPeriode(x.m,gr))}</b><br>${fmtEuro(x.fact)}"/>`).join('')}</svg>`;
   const fRef=tot(ref,'fact'), varPct=fRef?(fact-fRef)/fRef*100:null;
 
   // --- barres horizontales : réglé par mode de paiement, et nombre d'actes par code ---
@@ -4232,41 +4281,46 @@ function renderGraphCompta(){
 
   const lignesMois=cur.slice().sort((a,b)=>b.date.localeCompare(a.date)||norm(a.e.nom).localeCompare(norm(b.e.nom)));
   app.innerHTML=`<div class="toolbar"><h2 style="margin:0">💶 Comptabilité</h2>${basculeSiteHTML(true)}${vuesCompta('graph')}
-      <label class="hint">Mois <select id="gd-mois">${(moisDispo.length?moisDispo:[m]).map(x=>`<option value="${x}"${x===m?' selected':''}>${esc(nomMois(x))}</option>`).join('')}</select></label>
+      <span class="cp-vues" role="group" aria-label="Regrouper par">${GRAINS_GRAPH.map(([v,l])=>`<button class="small${v===gr?' on':''}" data-grain="${v}">${l}</button>`).join('')}</span>
+      <select id="gd-mois" title="Période affichée">${(moisDispo.length?moisDispo:[m]).map(x=>`<option value="${x}"${x===m?' selected':''}>${esc(libPeriode(x,gr))}</option>`).join('')}</select>
+      <span class="cp-vues" role="group" aria-label="Type de graphique">${FORMES_GRAPH.map(([v,l,t])=>`<button class="small${v===forme?' on':''}" data-forme="${v}" title="${t}">${l}</button>`).join('')}</span>
       <span class="hint">${LIB_ANALYSE[site]}${site==='PSG'?' · seules les valeurs notées comptent':' · montants proposés comptés d’office'}</span></div>
     <div class="gd-tuiles">
       ${tuile('💶','Total facturé',fmtEuro(fact),delta(fact,fRef),'hero')}
       ${tuile('💳','Réglé par les patients',fmtEuro(regl),delta(regl,tot(ref,'regl')))}
       ${tuile('⏳','En attente (impayés)',fmtEuro(tot(att,'regl')),`${att.length} acte${att.length>1?'s':''} impayé${att.length>1?'s':''}${aComp.length?` · <b class="gd-st-comp">${aComp.length} sans montant</b>`:''}`, att.length?'attente':'')}
-      ${tuile('🧑‍⚕️','Patients vus',String(nPat),`${cur.length} acte${cur.length>1?'s':''}${ref.length?` <span class="muted">(${ref.length} en ${esc(nomMois(refM).toLowerCase())})</span>`:''}`)}
+      ${tuile('🧑‍⚕️','Patients vus',String(nPat),`${cur.length} acte${cur.length>1?'s':''}${ref.length?` <span class="muted">(${ref.length} en ${esc(libPeriode(refM,gr).toLowerCase())})</span>`:''}`)}
     </div>
     <div class="gd-grille">
-      <section class="gd-carte gd-c-col"><h4>📊 Facturé par mois <span class="muted">(12 derniers mois)</span></h4>${colonnes}<p class="hint" style="margin:4px 0 0">Cliquer sur un mois pour l’afficher.</p></section>
-      <section class="gd-carte"><h4>🍩 Répartition ${parNb?'des actes':'du facturé'} <span class="muted">(${esc(nomMois(m).toLowerCase())})</span></h4><div class="gd-rep">${anneau}</div></section>
+      <section class="gd-carte gd-c-col"><h4>📊 Facturé par ${NP[3]} <span class="muted">(${N} ${gr==='semaine'||gr==='annee'?'dernières':'derniers'} ${NP[1]})</span></h4>${colonnes}<p class="hint" style="margin:4px 0 0">Cliquer sur une période pour l’afficher · survol : détail.</p></section>
+      <section class="gd-carte"><h4>🍩 Répartition ${parNb?'des actes':'du facturé'} <span class="muted">(${esc(libPeriode(m,gr).toLowerCase())})</span></h4><div class="gd-rep">${anneau}</div></section>
       <section class="gd-carte gd-evo"><h4>📈 Évolution du facturé</h4>
         <div class="gd-pct ${varPct==null?'':varPct>=0?'up':'down'}">${varPct==null?'—':(varPct>=0?'▲ +':'▼ ')+varPct.toLocaleString('fr-FR',{maximumFractionDigits:1})+' %'}</div>
-        <div class="muted" style="font-size:13px">${varPct==null?'pas de mois de comparaison':'vs '+esc(nomMois(refM).toLowerCase())}</div>${courbe}</section>
+        <div class="muted" style="font-size:13px">${varPct==null?'pas de période de comparaison':'vs '+esc(libPeriode(refM,gr).toLowerCase())}</div>${courbe}</section>
     </div>
     <div class="gd-grille gd-grille2">
       <section class="gd-carte"><h4>💳 Réglé par mode de paiement</h4>${barres(modes, fmtEuro)}</section>
       <section class="gd-carte"><h4>🏷️ Actes par code</h4>${barres(codes, v=>String(v))}</section>
     </div>
-    <div class="gd-synthese"><div class="gd-s-tete"><b>Synthèse du mois</b><span class="muted">${esc(nomMois(m))}</span></div>
+    <div class="gd-synthese"><div class="gd-s-tete"><b>Synthèse ${NP[0]}</b><span class="muted">${esc(libPeriode(m,gr))}</span></div>
       <div><span class="muted">Patients vus</span><b>${nPat}</b></div><div><span class="muted">Actes réalisés</span><b>${cur.length}</b></div>
       <div><span class="muted">Facturé</span><b>${fmtEuro(fact)}</b></div><div><span class="muted">Réglé par les patients</span><b>${fmtEuro(regl)}</b></div>
       <div><span class="muted">En attente</span><b>${fmtEuro(tot(att,'regl'))} (${att.length})</b></div></div>
-    <section class="gd-carte"><h4>🧾 Actes du mois <span class="muted">— cliquer sur une ligne pour la modifier dans la liste de saisie</span></h4>
+    <section class="gd-carte"><h4>🧾 Actes ${NP[0]} <span class="muted">— cliquer sur une ligne pour la modifier dans la liste de saisie</span></h4>
       <div class="tablewrap"><table class="gd-t"><thead><tr><th>Date</th><th>Patient</th><th>Acte</th><th>Code</th><th>Facturé</th><th>Réglé patient</th><th>Mode</th><th>Statut</th></tr></thead><tbody>
       ${lignesMois.map(a=>{ const [ic,lb,cl]=STATUT_ACTE[statutActe(a)]; return `<tr data-ligne="${esc(a.e.nom)}"><td>${fmtDate(a.date)}</td><td><b>${esc(a.e.nom)}</b> ${esc(a.e.prenom||'')}</td>
         <td><span class="gd-sw" style="--c:${CAT_COMPTA.find(c=>c[1](a))[2]};display:inline-block;margin-right:6px"></span>${esc(COMPTA_TYPES[a.type]||a.type)}${a.e.nature?` <span class="muted">${esc(a.e.nature)}</span>`:''}</td>
         <td>${esc(a.e.code||'')}</td><td class="st-v">${a.e.fact?fmtEuro(nbEuro(a.e.fact)):'—'}</td><td class="st-v">${a.e.regl?fmtEuro(nbEuro(a.e.regl)):'—'}</td><td>${esc(a.e.mode||'')}</td>
-        <td class="${cl}">${ic} ${lb}</td></tr>`; }).join('')||'<tr><td colspan="8" class="empty">Aucun acte ce mois-ci.</td></tr>'}
+        <td class="${cl}">${ic} ${lb}</td></tr>`; }).join('')||`<tr><td colspan="8" class="empty">Aucun acte ${NP[2]}.</td></tr>`}
       </tbody></table></div></section>`;
   bindBasculeSite(app, renderGraphCompta); bindEnsemble(app, renderGraphCompta);
-  app.querySelectorAll('[data-cvue]').forEach(b=>b.onclick=()=>{ viewCompta.vue=b.dataset.cvue; viewCompta.mois=m; renderComptaOnglet(); });
-  app.querySelector('#gd-mois').onchange=e=>{ viewCompta.mois=e.target.value; renderGraphCompta(); };
-  app.querySelectorAll('[data-mois]').forEach(el=>el.onclick=()=>{ if(!duMois(el.dataset.mois).length) return toast('Aucun acte ce mois-là'); viewCompta.mois=el.dataset.mois; renderGraphCompta(); });
-  app.querySelectorAll('.gd-t tbody tr[data-ligne]').forEach(tr=>tr.onclick=()=>{ viewCompta.vue='tableau'; viewCompta.mois=m; viewCompta.q=tr.dataset.ligne; renderComptaOnglet(); });
+  const moisDe=k=>debutPeriode(k,gr).slice(0,7);
+  app.querySelectorAll('[data-cvue]').forEach(b=>b.onclick=()=>{ viewCompta.vue=b.dataset.cvue; viewCompta.mois=gr==='mois'?m:moisDe(m); renderComptaOnglet(); });
+  app.querySelector('#gd-mois').onchange=e=>{ viewCompta.periode={g:gr, k:e.target.value}; renderGraphCompta(); };
+  app.querySelectorAll('[data-grain]').forEach(x=>x.onclick=()=>{ viewCompta.periode={g:x.dataset.grain, k:clePeriode(debutPeriode(m,gr),x.dataset.grain)}; majRG({grain:x.dataset.grain}); });
+  app.querySelectorAll('[data-forme]').forEach(x=>x.onclick=()=>majRG({forme:x.dataset.forme}));
+  app.querySelectorAll('[data-mois]').forEach(el=>el.onclick=()=>{ if(!duMois(el.dataset.mois).length) return toast('Aucun acte sur cette période'); viewCompta.periode={g:gr, k:el.dataset.mois}; renderGraphCompta(); });
+  app.querySelectorAll('.gd-t tbody tr[data-ligne]').forEach(tr=>tr.onclick=()=>{ viewCompta.vue='tableau'; viewCompta.mois=gr==='mois'?m:moisDe(m); viewCompta.q=tr.dataset.ligne; renderComptaOnglet(); });
   bulleGraph(app);
   tableReglable(app.querySelector('.gd-t'), 'compta-graph', {fixes:['Patient']});
 }
