@@ -933,9 +933,15 @@ table.tc-large input,table.tc-large select{font-size:14px!important;padding:5px 
 .cp-nomc .cp-nom{font-weight:700;text-transform:uppercase;flex:1 1 auto}.cp-nomc .cp-prenom{flex:1 1 auto;margin-left:3px}
 .cp-t tr.cp-ban>td{padding:5px 10px !important;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line)}
 .cp-t tr.cp-ban>td>span{margin-left:14px}.cp-t tr.cp-ban b{color:var(--ink)}
-.cp-t tr.cp-ban-mois>td{padding:9px 10px 7px !important;font-size:13.5px;background:color-mix(in srgb,var(--accent) 8%,var(--card)) !important;border-top:2px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.cp-t tr.cp-ban-mois>td{padding:9px 10px 7px !important;font-size:13.5px;background:color-mix(in srgb,var(--accent) 10%,var(--card)) !important;border-top:3px solid color-mix(in srgb,var(--accent) 75%,transparent) !important}
 .cp-t tr.cp-ban-mois .cp-ban-t{font-size:15px;color:var(--ink);text-transform:capitalize}
-.cp-t tr.cp-ban-sem>td{background:transparent !important;border-top:1px dashed var(--line)}.cp-t tr.cp-ban-sem .cp-ban-t{font-weight:600}
+.cp-t tr.cp-ban-sem>td{background:color-mix(in srgb,var(--ink) 4%,transparent) !important;border-top:2px solid color-mix(in srgb,var(--ink) 45%,transparent) !important}
+.cp-haut{display:flex;gap:12px;align-items:flex-start;margin:6px 0 10px}.cp-haut .cp-totaux{margin:0;flex:1}
+.cp-mc{width:236px;flex:none;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card)}
+.mc-mois{all:unset;flex:1;text-align:center;font-size:14px;font-weight:700;cursor:pointer;border-radius:6px;text-transform:capitalize}.mc-mois:hover{background:color-mix(in srgb,#1971c2 12%,transparent)}
+.mc-sem.on{background:#1971c2;color:#fff;border-radius:6px}
+.mc-j.choisi{background:#1971c2 !important;color:#fff;border-radius:999px;font-weight:700}
+.cp-pnav{display:inline-flex;align-items:center;gap:6px}.cp-pnav b{min-width:150px;text-align:center}.cp-t tr.cp-ban-sem .cp-ban-t{font-weight:600}
 table.tc-trie tr.cp-ban{display:none}
 .gd-seg{opacity:.85}.gd-seg.on{opacity:1}.gd-leg-l{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 0;padding:0}
 .cp-t td.cp-type select{font-weight:600;color:color-mix(in srgb,var(--tc) 60%,var(--ink));background:transparent;border-color:color-mix(in srgb,var(--tc) 25%,transparent)}
@@ -3782,6 +3788,46 @@ function propositionActe(type, nature){
 }
 let viewCompta={mois:'', q:'', vue:'tableau', voirMasques:false};
 // Couleur discrète de la case « Examen / acte »
+// Portée de l'affichage de la comptabilité autour d'une date de référence
+const PORTEES=[['jour','Jour','Un seul jour'],['semaine','Semaine','Semaine du lundi au dimanche'],['mois','Mois','Mois entier'],['trimestre','Trimestre','Trimestre civil'],['annee','Année','Année civile (année en cours par défaut)'],['an1','Depuis 1 an','Les 12 derniers mois jusqu’à aujourd’hui'],['tout','Tout','Toutes les périodes']];
+const ilYa1an = ref => { const x=new Date(ref+'T12:00'); x.setFullYear(x.getFullYear()-1); return isoLocal(x); };
+function dansPortee(d, po, ref){
+  if(po==='tout') return true; if(po==='jour') return d===ref; if(po==='an1') return d>ilYa1an(ref) && d<=ref;
+  return clePeriode(d,po)===clePeriode(ref,po);
+}
+function libPortee(po, ref){
+  if(po==='tout') return 'Toutes les périodes';
+  if(po==='jour'){ const t=new Date(ref+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); return t[0].toUpperCase()+t.slice(1); }
+  if(po==='an1'){ const x=new Date(ilYa1an(ref)+'T12:00'); x.setDate(x.getDate()+1); return `Du ${fmtDate(isoLocal(x))} au ${fmtDate(ref)}`; }
+  return libPeriode(clePeriode(ref,po),po);
+}
+function decaleRef(ref, po, n){
+  const x=new Date(ref+'T12:00');
+  if(po==='jour') x.setDate(x.getDate()+n); else if(po==='semaine') x.setDate(x.getDate()+7*n);
+  else if(po==='mois'||po==='trimestre'){ x.setDate(1); x.setMonth(x.getMonth()+n*(po==='trimestre'?3:1)); }
+  else x.setFullYear(x.getFullYear()+n);
+  return isoLocal(x);
+}
+// Mini-calendrier de la comptabilité (comme celui du calendrier des patients) : point = actes ce jour-là, période affichée surlignée
+function miniCalCompta(actes, po, ref){
+  const cm=viewCompta.calMois||ref.slice(0,7), [a,m]=cm.split('-').map(Number), p=new Date(a,m-1,1,12), x=new Date(p), auj=today();
+  x.setDate(1-(p.getDay()+6)%7);
+  const parJour={}; actes.forEach(c=>{ if(!c.d.masque) parJour[c.date]=(parJour[c.date]||0)+1; });
+  let h=`<div class="mc cp-mc"><div class="mc-tete"><button class="mc-nav" data-cpnav="-12" title="Année précédente">«</button><button class="mc-nav" data-cpnav="-1" title="Mois précédent">‹</button>
+    <button class="mc-mois" data-cpm="${cm}" title="Afficher tout ce mois">${p.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</button><button class="mc-nav" data-cpnav="1" title="Mois suivant">›</button><button class="mc-nav" data-cpnav="12" title="Année suivante">»</button></div>
+    <div class="mc-grille"><span></span>${['Lu','Ma','Me','Je','Ve','Sa','Di'].map(n=>`<span class="mc-e">${n}</span>`).join('')}`;
+  for(let s=0;s<6;s++){
+    const lundi=isoLocal(x), semOn=po==='semaine' && clePeriode(ref,'semaine')===lundi;
+    h+=`<button class="mc-sem${semOn?' on':''}" data-cps="${lundi}" title="Afficher la semaine ${semISO(x)}">${semISO(x)}</button>`;
+    for(let i=0;i<7;i++){
+      const d=isoLocal(x), hors=x.getMonth()!==m-1, n=parJour[d]||0, dedans=po!=='tout' && dansPortee(d,po,ref);
+      const cls=['mc-j', hors?'hors':'', d===auj?'auj':'', dedans?'aff':'', po==='jour'&&d===ref?'choisi':'', n?'ex':''].filter(Boolean).join(' ');
+      h+=`<button class="${cls}" data-cpj="${d}" title="${x.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}${n?` — ${n} acte${n>1?'s':''}`:''}">${x.getDate()}</button>`;
+      x.setDate(x.getDate()+1);
+    }
+  }
+  return h+`</div><button class="small mc-auj" data-cpauj>Aujourd’hui</button></div>`;
+}
 // mêmes couleurs que les graphiques (CAT_COMPTA) : examen bleu, annonce violet, suivi orange, consultation vert, autre gris
 const TYPE_COULEUR={PSG:'#1c7ed6', PG:'#1c7ed6', annonce:'#ae3ec9', suivi:'#e8590c', consult:'#2f9e44', autre:'#868e96'};
 const couleurActe = a => TYPE_COULEUR[a.type]||'#868e96';
@@ -3835,9 +3881,12 @@ function renderComptaOnglet(){
   const app=document.getElementById('app'), site=siteActif(), q=norm(viewCompta.q);
   const tous=actesCompta().filter(a=>a.site===site);
   const moisDispo=[...new Set(tous.map(a=>a.date.slice(0,7)))].sort().reverse();
-  if(viewCompta.mois && !moisDispo.includes(viewCompta.mois) && viewCompta.mois!=='tout') viewCompta.mois='';
-  const mois=viewCompta.mois || moisDispo[0] || today().slice(0,7);
-  const periode=tous.filter(a=>(mois==='tout' || a.date.startsWith(mois)) && (!q || norm(a.e.nom+' '+a.e.prenom).includes(q)));
+  // ancien réglage « mois » (venant du tableau de bord, de l'ajout d'une ligne…) → portée Mois / Tout
+  if(viewCompta.mois){ if(viewCompta.mois==='tout') viewCompta.portee='tout'; else { viewCompta.portee='mois'; viewCompta.ref=viewCompta.mois+'-01'; } viewCompta.mois=''; }
+  const derniere=tous.filter(a=>!a.d.masque).reduce((m,a)=>a.date>m?a.date:m,''), portee=viewCompta.portee||'mois';
+  const ref=viewCompta.ref||(derniere&&derniere<today()?derniere:today()); viewCompta.ref=ref;
+  const mois=portee==='tout'?'tout':portee+'_'+(portee==='jour'?ref:clePeriode(ref,portee==='an1'?'jour':portee));
+  const periode=tous.filter(a=>dansPortee(a.date, portee, ref) && (!q || norm(a.e.nom+' '+a.e.prenom).includes(q)));
   const nMasques=periode.filter(a=>a.d.masque).length;
   const L=periode.filter(a=>viewCompta.voirMasques || !a.d.masque).sort((a,b)=>cleOrdre(a)-cleOrdre(b) || norm(a.e.nom).localeCompare(norm(b.e.nom)));
   const actifs=L.filter(a=>!a.d.masque);
@@ -3847,7 +3896,8 @@ function renderComptaOnglet(){
   const typesSite=Object.keys(COMPTA_TYPES).filter(t=>t!==(site==='PSG'?'PG':'PSG'));
   app.innerHTML=`<div class="toolbar"><h2 style="margin:0">💶 Comptabilité</h2>${basculeSiteHTML()}
       ${vuesCompta('tableau')}
-      <label class="hint">Période <select id="cp-mois">${moisDispo.map(m=>`<option value="${m}"${m===mois?' selected':''}>${esc(nomMois(m))}</option>`).join('')}<option value="tout"${mois==='tout'?' selected':''}>Toutes les périodes</option></select></label>
+      <span class="cp-vues" role="group" aria-label="Affichage">${PORTEES.map(([v,l,t])=>`<button class="small${v===portee?' on':''}" data-portee="${v}" title="${t}">${l}</button>`).join('')}</span>
+      <span class="cp-pnav">${portee==='tout'?'':'<button class="small" data-pnav="-1" title="Période précédente">‹</button>'}<b>${esc(libPortee(portee, ref))}</b>${portee==='tout'?'':'<button class="small" data-pnav="1" title="Période suivante">›</button>'}</span>
       <input type="search" id="q-compta" placeholder="Rechercher un patient…" value="${esc(viewCompta.q)}" style="min-width:170px">
       ${site==='PG'?`<label class="hint" title="Tarif de base d’une PV, proposé et compté automatiquement pour chaque patient PMB">Tarif PV <input data-tarif-pv class="num" value="${esc(String(tarif('PG')).replace('.',','))}" style="width:58px"> €</label>`:'<span class="hint" title="À Somnum, seules les valeurs notées sont comptées">✍️ saisie manuelle</span>'}
       <div class="spacer"></div>${nMasques?`<label class="hint"><input type="checkbox" id="cp-masques" ${viewCompta.voirMasques?'checked':''}> lignes supprimées (${nMasques})</label>`:''}
@@ -3857,8 +3907,8 @@ function renderComptaOnglet(){
       <button class="small" id="cp-import" title="Importer un fichier Excel (.xlsx) ou CSV de comptabilité : les colonnes sont reconnues d’après leur titre">📥 Importer Excel</button>
       ${((state.reglages||{}).modelesCompta||{})[site]?`<button class="small" id="cp-modele" title="Exporter ce tableau sur le modèle du fichier importé (« ${esc(state.reglages.modelesCompta[site].fichier)} »)">📊 Export au modèle</button>`:''}
       <button class="small" id="cp-csv" title="Télécharger ce tableau (Excel / CSV)">⬇️ Export</button></div>
-    <div class="cp-totaux"><div><b>${actifs.length}</b><span>acte${actifs.length>1?'s':''}</span></div><div><b>${fmtEuro(totF)}</b><span>facturé</span></div><div><b>${fmtEuro(totR)}</b><span>réglé par les patients</span></div>
-      <div><b class="${nonF?'val-warn':'val-ok'}">${nonF}</b><span>${site==='PSG'?'à compléter (facturation non notée)':'sans facturation'}</span></div>${Object.keys(parMode).length?`<div><b style="font-size:13px">${Object.entries(parMode).map(([m,n])=>`${esc(m)} ${n}`).join(' · ')}</b><span>modes de règlement</span></div>`:''}</div>
+    <div class="cp-haut">${miniCalCompta(tous, portee, ref)}<div class="cp-totaux"><div><b>${actifs.length}</b><span>acte${actifs.length>1?'s':''}</span></div><div><b>${fmtEuro(totF)}</b><span>facturé</span></div><div><b>${fmtEuro(totR)}</b><span>réglé par les patients</span></div>
+      <div><b class="${nonF?'val-warn':'val-ok'}">${nonF}</b><span>${site==='PSG'?'à compléter (facturation non notée)':'sans facturation'}</span></div>${Object.keys(parMode).length?`<div><b style="font-size:13px">${Object.entries(parMode).map(([m,n])=>`${esc(m)} ${n}`).join(' · ')}</b><span>modes de règlement</span></div>`:''}</div></div>
     <datalist id="dl-fact">${FACT_PRESETS.map(v=>`<option value="${v}">${codeDe(v)}</option>`).join('')}</datalist><datalist id="dl-regl">${REGL_PRESETS.map(v=>`<option value="${v}">`).join('')}</datalist>
     <datalist id="dl-code">${[...new Set(CODES_ACTES.map(c=>c[1]).concat(['AMQP015']))].map(v=>`<option value="${v}">`).join('')}</datalist>
     ${Object.keys(COMPTA_TYPES).map(t=>`<datalist id="dl-nat-${t}">${[...new Set([...(NATURES_TYPE[t]||[]), ...(natUtil[t]||[])])].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('')}
@@ -3883,7 +3933,15 @@ function renderComptaOnglet(){
   bindBasculeSite(app, renderComptaOnglet);
   tableReglable(app.querySelector('.cp-t'), 'compta', {fixes:['Patient'], cachees:['Date de naissance','N° de sécurité sociale','Médecin adresseur']});
   app.querySelectorAll('[data-cvue]').forEach(b=>b.onclick=()=>{ viewCompta.vue=b.dataset.cvue; renderComptaOnglet(); });
-  app.querySelector('#cp-mois').onchange=e=>{ viewCompta.mois=e.target.value; renderComptaOnglet(); };
+  const allerA=(po,r)=>{ viewCompta.portee=po; if(r) viewCompta.ref=r; if(r) viewCompta.calMois=r.slice(0,7); renderComptaOnglet(); };
+  app.querySelectorAll('[data-portee]').forEach(b=>b.onclick=()=>allerA(b.dataset.portee, b.dataset.portee==='an1'?today():null));
+  app.querySelectorAll('[data-pnav]').forEach(b=>b.onclick=()=>allerA(portee, decaleRef(ref, portee, +b.dataset.pnav)));
+  // mini-calendrier : jour, n° de semaine, mois ; ‹ › change seulement le mois affiché
+  app.querySelectorAll('[data-cpj]').forEach(b=>b.onclick=()=>allerA('jour', b.dataset.cpj));
+  app.querySelectorAll('[data-cps]').forEach(b=>b.onclick=()=>allerA('semaine', b.dataset.cps));
+  app.querySelectorAll('[data-cpm]').forEach(b=>b.onclick=()=>allerA('mois', b.dataset.cpm+'-01'));
+  app.querySelectorAll('[data-cpnav]').forEach(b=>b.onclick=()=>{ viewCompta.calMois=moisDecale(viewCompta.calMois||ref.slice(0,7), +b.dataset.cpnav); renderComptaOnglet(); });
+  const cpa=app.querySelector('[data-cpauj]'); if(cpa) cpa.onclick=()=>allerA(portee==='tout'||portee==='an1'?'jour':portee, today());
   const tpv=app.querySelector('[data-tarif-pv]'); if(tpv) tpv.onchange=()=>{ const v=num(tpv.value); if(v==null||v<0){ toast('Tarif non valide'); return; } state.reglages={...(state.reglages||{}), tarif:v}; save(); renderComptaOnglet(); };
   const cm=app.querySelector('#cp-masques'); if(cm) cm.onchange=()=>{ viewCompta.voirMasques=cm.checked; renderComptaOnglet(); };
   const qi=app.querySelector('#q-compta'); qi.oninput=()=>{ viewCompta.q=qi.value; renderComptaOnglet(); const n=document.getElementById('q-compta'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); };
@@ -4216,7 +4274,7 @@ function renderGraphCompta(){
   const majRG=v=>{ state.reglages={...(state.reglages||{}), graphCompta:{grain:gr, forme, ...v}}; save(); renderGraphCompta(); };
   const L=actesCompta().filter(a=>(viewCompta.ensemble||a.site===site) && !a.d.masque), cle=a=>clePeriode(a.date,gr);
   const moisDispo=[...new Set(L.map(cle))].sort().reverse();
-  const voulu=viewCompta.periode&&viewCompta.periode.g===gr?viewCompta.periode.k:(viewCompta.mois&&viewCompta.mois!=='tout'?clePeriode(viewCompta.mois+'-01',gr):'');
+  const voulu=viewCompta.periode&&viewCompta.periode.g===gr?viewCompta.periode.k:(viewCompta.mois&&viewCompta.mois!=='tout'?clePeriode(viewCompta.mois+'-01',gr):viewCompta.ref?clePeriode(viewCompta.ref,gr):'');
   const m=voulu&&moisDispo.includes(voulu)?voulu:(moisDispo[0]||clePeriode(today(),gr));
   const duMois=x=>L.filter(a=>cle(a)===x), tot=(l,f)=>l.reduce((s,a)=>s+nbEuro(a.e[f]),0);
   const cur=duMois(m), fact=tot(cur,'fact'), regl=tot(cur,'regl');
