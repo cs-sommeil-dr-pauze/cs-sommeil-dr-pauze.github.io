@@ -500,6 +500,8 @@ input.num.val-ok{color:var(--ok)} input.num.val-warn{color:var(--warn)} input.nu
 tr.mois td{background:var(--mois-bg);color:#fff;font-weight:700;font-size:13px;padding:5px 10px;cursor:pointer;border-top:8px solid var(--bg)}
 tr.mois:first-child td{border-top:0}
 tr.mois .fl{display:inline-block;width:14px}
+tr.sem-sep td{padding:0 10px !important;height:13px;line-height:12px;border:0 !important;border-top:2px solid color-mix(in srgb,var(--ink) 32%,transparent) !important;background:color-mix(in srgb,var(--ink) 3%,transparent) !important;font-size:10px;color:var(--muted);text-align:left;padding-left:34px !important;white-space:nowrap;overflow:hidden}
+tr.sem-sep span{font-weight:600;letter-spacing:.2px}
 tr.mois .mois-n{font-weight:400;font-size:12px;opacity:.85;margin-left:10px}
 table.fixed tr.mois td{overflow:visible}
 tr.mois .mois-ligne{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -2240,6 +2242,18 @@ const selPresta = (v, vide='— choisir —') => {
   return v && LOGOS_PRESTA[v] ? choixLogo(LOGOS_PRESTA[v], v, s) : `<div class="presta-cell">${logoPresta(v)}${s}</div>`;
 };
 
+// Vue consultations groupée par mois : fine démarcation entre deux semaines (n° et dates de la semaine)
+function separateursSemaine(tb){
+  const par=new Map(state.consults.map(c=>[c.id,c]));
+  tb.querySelectorAll('tr[data-id]').forEach(tr=>{
+    const prev=tr.previousElementSibling, c=par.get(tr.dataset.id), cp=prev&&prev.dataset.id?par.get(prev.dataset.id):null;
+    if(!c||!c.date||!cp||!cp.date) return;
+    const s=clePeriode(c.date,'semaine'); if(s===clePeriode(cp.date,'semaine')) return;
+    const sep=document.createElement('tr'); sep.className='sem-sep';
+    sep.innerHTML=`<td colspan="${tr.cells.length}"><span>${esc(libPeriode(s,'semaine'))}</span></td>`;
+    tr.before(sep);
+  });
+}
 function fillConsultRows(){
   const q=norm(view.q);
   let rows=state.consults.filter(c=>{
@@ -2329,6 +2343,7 @@ function fillConsultRows(){
       const g=groupes.find(g=>g.m===cb.closest('tr').dataset.m);
       g.rows.forEach(c=>cb.checked?view.sel.add(c.id):view.sel.delete(c.id)); fillConsultRows();
     });
+    if(!vign) separateursSemaine(tb);
   } else tb.innerHTML=lignes(rows);
   if(vign) tb.querySelectorAll('[data-vg]').forEach(b=>b.onclick=()=>{ const c=state.consults.find(x=>x.id===b.dataset.vg); if(c) fichePatient(c); });
   else if(simple){ bindSort(tb, view, ()=>{ if(!colResizeVientDeFinir) renderConsultations(); }); bindLargeursSimples(tb); if(ajustAuto()) ajusterColsSimples(tb); }
