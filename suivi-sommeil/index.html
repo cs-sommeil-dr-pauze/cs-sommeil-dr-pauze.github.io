@@ -4128,9 +4128,9 @@ function rendreComptaSansSaut(){ const y=window.scrollY, w=document.querySelecto
 // Liste des codes (avec montants) ; le code proposé d'après le montant s'affiche en premier quand rien n'est noté
 const CODES_LISTE=[['GLQP007','PV'],['AMQP014','PSG'],['AMQP015','PSG + vidéo'],['APC','avis ponctuel'],['G','consultation'],['ALQP003','Hamilton']];
 function optionsCode(a){
-  const cur=a.d.code||'', lib=([c,l])=>{ const t=TARIF_CODE[c]; return `${c}${t?` · ${t.fact} €`:l==='autre'?'':` · ${l}`}`; };
+  const cur=a.d.code||'', lib=([c])=>c, info=([c,l])=>{ const t=TARIF_CODE[c]; return [l!=='autre'?l:'', t?t.fact+' €':''].filter(Boolean).join(' · '); }; // la case n'affiche que le code
   const autres=cur&&!CODES_LISTE.some(x=>x[0]===normCode(cur))?[[cur,'autre']]:[];
-  return `<option value="">${!cur&&a.e.code?esc(a.e.code)+(a.auto?'':' ?'):'—'}</option>`+[...CODES_LISTE,...autres].map(x=>`<option value="${esc(x[0])}"${normCode(x[0])===normCode(cur)&&cur?' selected':''}>${esc(lib(x))}</option>`).join('')+'<option value="__autre">Autre code…</option>';
+  return `<option value="">${!cur&&a.e.code?esc(a.e.code)+(a.auto?'':' ?'):'—'}</option>`+[...CODES_LISTE,...autres].map(x=>`<option title="${esc(info(x))}" value="${esc(x[0])}"${normCode(x[0])===normCode(cur)&&cur?' selected':''}>${esc(lib(x))}</option>`).join('')+'<option value="__autre">Autre code…</option>';
 }
 const cleOrdre = a => a.d.rang!=null ? a.d.rang : -Date.parse(a.date+'T12:00')/864e5; // par défaut : la plus récente en haut
 const majActe = (k, id, champs) => { const o=rdvInfo(k); o.compta=o.compta||{}; o.compta[id]={...(o.compta[id]||{}), ...champs}; save(); };
