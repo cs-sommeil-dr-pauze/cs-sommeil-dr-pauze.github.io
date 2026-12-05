@@ -259,6 +259,12 @@ th{position:relative}
 .vg:hover,.vg:focus-visible{box-shadow:0 4px 14px rgba(0,0,0,.12);transform:translateY(-1px);outline:none;border-color:var(--accent)}
 .vg.vg-fort{border-left-color:var(--warn)} .vg.vg-grave{border-left-color:var(--bad)}
 .vg-date{color:var(--muted);font-size:12px}
+.vg-tete{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:18px}
+.vg-presta .logo-p{height:18px;width:auto;vertical-align:middle}
+.vg-ppc-txt{font-size:11px;font-weight:700;color:var(--pc)}
+.vg.vg-ppc{border-color:color-mix(in srgb,var(--pc) 55%,var(--line));background:color-mix(in srgb,var(--pc) 7%,var(--card));box-shadow:0 2px 8px color-mix(in srgb,var(--pc) 22%,transparent)}
+.vg-iah30{background:var(--bad-soft);color:var(--bad);border-radius:5px;padding:1px 6px;font-weight:600}
+.mois-pct{font-weight:700;margin-left:2px}
 .vg-nom{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
 .vg-iah{font-size:12.5px}
 th.tc-triable{cursor:pointer;user-select:none}
@@ -2215,11 +2221,12 @@ function fillConsultRows(){
   const mini=liste=>`<table class="fixed mini" style="width:${totW}px"><colgroup>${ORD.map(c=>`<col data-k="${c.k}" style="width:${W[c.k]}px">`).join('')}</colgroup>
     <thead><tr>${ORD.map(c=>c.k==='_sel'?'<th class="cell-sel"></th>':th(c.k,c.label).replace('</th>',`<span class="rz rz-s" data-k="${c.k}" title="Glisser pour régler la largeur (les colonnes suivantes se décalent)"></span></th>`)).join('')}</tr></thead><tbody>${liste.map(ligne).join('')}</tbody></table>`;
   // vignette : date de l'examen, NOM Prénom, IAH (couleur selon la sévérité) ; un clic ouvre la fiche du patient
-  const vignette=c=>{ const de=dateExamen(c)||c.date;
-    return `<button class="vg${num(c.iah)>30?' vg-grave':num(c.iah)>15?' vg-fort':''}" data-vg="${c.id}" title="Ouvrir la fiche de ${esc(c.nom)} ${esc(c.prenom||'')}">
-      <span class="vg-date">${de?esc(fmtDate(de)):'<span class="muted">sans date</span>'}</span>
+  // IAH > 30 : sigle ⚠ et IAH surligné en rouge ; patient appareillé (PPC) : logo du prestataire et vignette mise en avant
+  const vignette=c=>{ const de=dateExamen(c)||c.date, grave=num(c.iah)>30, ppc=c.traitement==='PPC';
+    return `<button class="vg${grave?' vg-grave':num(c.iah)>15?' vg-fort':''}${ppc?' vg-ppc':''}" data-vg="${c.id}"${ppc?` style="--pc:${couleurPresta(c.prestataire)}"`:''} title="Ouvrir la fiche de ${esc(c.nom)} ${esc(c.prenom||'')}${ppc?` — sous PPC${c.prestataire?' ('+esc(c.prestataire)+')':''}`:''}">
+      <span class="vg-tete"><span class="vg-date">${de?esc(fmtDate(de)):'<span class="muted">sans date</span>'}</span>${ppc?`<span class="vg-presta">${logoPresta(c.prestataire)||`<span class="vg-ppc-txt">PPC${c.prestataire?' · '+esc(c.prestataire):''}</span>`}</span>`:''}</span>
       <span class="vg-nom"><b>${esc(c.nom||'?')}</b> ${esc(c.prenom||'')}</span>
-      <span class="vg-iah ${classeIAH(c.iah)}">${c.iah?`IAH <b>${esc(c.iah)}</b>`:'<span class="muted">IAH —</span>'}</span></button>`; };
+      <span class="vg-iah ${classeIAH(c.iah)}">${c.iah?(grave?`<mark class="vg-iah30" title="IAH supérieur à 30 : apnée sévère">⚠ IAH <b>${esc(c.iah)}</b></mark>`:`IAH <b>${esc(c.iah)}</b>`):'<span class="muted">IAH —</span>'}</span></button>`; };
   const lignes=liste=>{ if(vign) return `<tr class="vg-tr"><td colspan="1"><div class="vg-grille">${liste.map(vignette).join('')}</div></td></tr>`;
     if(!simple) return liste.map(ligne).join('');
     const n=Math.ceil(liste.length/2);
@@ -2234,7 +2241,7 @@ function fillConsultRows(){
       const prestas=PRESTATAIRES.map(p=>[p,g.rows.filter(c=>c.traitement==='PPC'&&c.prestataire===p).length]).filter(x=>x[1]);
       return `<tr class="mois" data-m="${g.m}"><td colspan="${NC}"><div class="mois-ligne"><input type="checkbox" class="sel-mois" title="Cocher tout le mois" ${g.rows.every(c=>view.sel.has(c.id))?'checked':''}> <span class="fl">${ferme?'▸':'▾'}</span> ${g.m==='sans'?'Sans date':nomMois(g.m)}
         <span class="mois-n">${g.rows.length} consultation${g.rows.length>1?'s':''}${nP?` · ${nP} sous PPC`:''}${nA?` · <span class="mois-alerte">${nA} IAH &gt; 30 non terminé${nA>1?'s':''}</span>`:''}${(n=>n?` · <button class="mois-informer" data-informer-mois="${g.m}" title="Choisir les patients à prévenir et copier la liste pour « Informer via Doctolib »">📣 ${n} à informer</button>`:'')(g.rows.filter(aInformer).length)}</span>
-        ${prestas.map(([p,n])=>`<span class="presta mois-presta" style="--pc:${couleurPresta(p)}" title="${n} patient${n>1?'s':''} ${esc(p)}">${LOGOS_PRESTA[p]?logoPresta(p)+n:`${n} ${esc(p)}`}</span>`).join('')}
+        ${prestas.map(([p,n])=>{ const pc=Math.round(n/nP*100); return `<span class="presta mois-presta" style="--pc:${couleurPresta(p)}" title="${n} patient${n>1?'s':''} ${esc(p)} sur ${nP} sous PPC ce mois-ci (${pc} %)">${LOGOS_PRESTA[p]?logoPresta(p)+n:`${n} ${esc(p)}`} <b class="mois-pct">${pc} %</b></span>`; }).join('')}
         </div></td></tr>`
         + (ferme?'':lignes(g.rows));
     }).join('');
