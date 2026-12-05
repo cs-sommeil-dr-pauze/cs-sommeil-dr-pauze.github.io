@@ -266,6 +266,9 @@ th{position:relative}
 .gd-synthese{display:flex;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 12px;padding:10px 4px}
 .gd-synthese>div{flex:1 1 140px;padding:4px 16px;display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--line)}
 .gd-synthese>div:first-child{border-left:0} .gd-synthese b{font-size:18px} .gd-s-tete b{font-size:15px !important}
+.gd-t tbody tr.gd-sep-sem td{padding:3px 8px 2px;font-size:10.5px;color:var(--muted);border-top:2px solid color-mix(in srgb,var(--ink) 25%,transparent);background:color-mix(in srgb,var(--ink) 3%,transparent);cursor:default}
+.gd-t tbody tr.gd-sep-mois td{padding:7px 8px 5px;font-size:12.5px;font-weight:700;color:var(--ink);border-top:6px solid var(--bg);box-shadow:inset 0 2px 0 color-mix(in srgb,var(--accent) 60%,transparent);background:color-mix(in srgb,var(--accent) 9%,transparent);cursor:default}
+.gd-t tbody tr.gd-sep-sem:hover td,.gd-t tbody tr.gd-sep-mois:hover td{background:inherit}
 .gd-t tbody tr{cursor:pointer} .gd-t tbody tr:hover td{background:var(--accent-soft)}
 .gd-st-ok{color:var(--ok)} .gd-st-att{color:var(--warn);font-weight:600} .gd-st-comp{color:var(--muted)}
 .gd-tip{position:fixed;z-index:9999;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;padding:6px 10px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 18px rgba(0,0,0,.18)}
@@ -3876,15 +3879,16 @@ function comptaPSGAuto(c){
   if(!c || c.analyse!=='PSG') return; comptaAutoActe(patientKey(c), 'ex:'+c.id, 'AMQP014', premiereVenue(patientKey(c), dateExamen(c)||c.date, 'ex:'+c.id)?'Première consultation':'');
 }
 // Aucun acte plus ancien pour ce patient (examen, annonce, suivi, acte noté) : c'est sa première venue
-function premiereVenue(k, date, saufId){
+function premiereVenue(k, date, saufId, site='PSG'){
   if(!date) return false;
-  return !actesCompta().some(a=>a.k===k && a.id!==saufId && !a.d.masque && a.date && a.date<date);
+  return !actesCompta().some(a=>a.k===k && a.site===site && a.id!==saufId && !a.d.masque && a.date && a.date<date);
 }
 // Tarification mise automatiquement (cases vides seulement) : ligne surlignée « à valider » jusqu'à sa validation
 function comptaAutoActe(k, id, code, nature){
   const o=rdvInfo(k); o.compta=o.compta||{}; const d=o.compta[id]||{}, v=code?valeursCode(code, d):{}, n={...d}; let fait=false;
   for(const ch of ['code','fact','regl','mode']) if(!n[ch] && v[ch]){ n[ch]=v[ch]; fait=true; }
   if(nature && !n.nature) n.nature=nature; // écrit d'emblée (« Première consultation »), modifiable
+  if(!n.site) n.site='PSG'; // tarification automatique = Somnum (rendez-vous Somnum ou compte rendu de PSG)
   if(fait) n.aValider=true; o.compta[id]=n; return fait;
 }
 // Rendez-vous lu dans l'agenda Doctolib de Somnum → fiche du patient + comptabilité (à valider)
@@ -3904,7 +3908,7 @@ function appliquerSomnum(r){
   } else {
     c=lst[0]||nouvelle({date:r.date}); const k=patientKey(c); // nouveau patient : daté du rendez-vous
     if(r._somnum==='annonce'){ noterRdv(k,'annonce',r.date); comptaAutoActe(k,'annonce','APC', premiereVenue(k, r.date, 'annonce')?'Première consultation':''); }
-    else { const t=r.suiviType||suiviParDefaut(k,r.date); noterSuivi(k,{date:r.date, suiviType:t}); } // suivi : APC, Hamilton ou G selon la consultation → cotation laissée vide
+    else { const t=r.suiviType||suiviParDefaut(k,r.date); noterSuivi(k,{date:r.date, suiviType:t}); comptaAutoActe(k, t==='ponctuel'?'ponct:'+r.date:t, '', ''); } // suivi rangé à Somnum, sans cotation // suivi : APC, Hamilton ou G selon la consultation → cotation laissée vide
   }
   const o=rdvInfo(patientKey(c)), dc=r._doc||{}; if(dc.tel && !o.tel) o.tel=dc.tel; if(dc.ddn && !o.ddn) o.ddn=dc.ddn;
   return c;
@@ -4006,18 +4010,24 @@ function actesCompta(){
   for(const [k,cs0] of parK){
     const cs=cs0.filter(c=>c.analyse!=='?'); if(!cs.length) continue; // lieu inconnu : pas dans la comptabilité
     const o=(state.rdv||{})[k]||{}, ref=cs.slice().sort((a,b)=>((b.traitement==='PPC')-(a.traitement==='PPC'))||(b.date||'').localeCompare(a.date||''))[0];
-    const site=cs.some(c=>c.analyse==='PSG')?'PSG':'PG';
-    const ajout=(id,date,type,extra={})=>{ const d=(o.compta||{})[id]||{}, dt=d.date||date; if(estDate(dt)) L.push({k, id, date:dt, type:d.type||type, c:ref, site, d, ...extra}); };
-    for(const c of cs){ const d=dateExamen(c)||c.date; ajout('ex:'+c.id, d, site, {iah:c.iah}); }
+    // Un seul dossier patient, deux comptabilités : chaque acte va à PMB ou à Somnum.
+    // Examen : son lieu. Autres actes : lieu noté sur l'acte, sinon celui du dernier examen fait avant (patient de PMB passé ensuite à Somnum…)
+    const siteDe=c=>c.analyse==='PSG'?'PSG':'PG', site=cs.some(c=>c.analyse==='PSG')?'PSG':'PG';
+    const exs=cs.map(c=>({d:dateExamen(c)||c.date||'', s:siteDe(c)})).filter(e=>estDate(e.d)).sort((a,b)=>a.d.localeCompare(b.d));
+    const siteDate=dt=>{ let r=''; for(const e of exs) if(e.d<=dt) r=e.s; return r||(exs[0]&&exs[0].s)||site; };
+    const ajout=(id,date,type,extra={})=>{ const d=(o.compta||{})[id]||{}, dt=d.date||date; if(!estDate(dt)) return;
+      const {siteFixe, ...x}=extra; L.push({k, id, date:dt, type:d.type||type, c:ref, site:d.site||siteFixe||siteDate(dt), d, ...x}); };
+    for(const c of cs){ const d=dateExamen(c)||c.date; ajout('ex:'+c.id, d, siteDe(c), {iah:c.iah, siteFixe:siteDe(c)}); }
     ajout('annonce', o.annonce, 'annonce', {polyPMB:cs.some(c=>c.analyse!=='PSG' && (c.iah||c.poly||c.cr))});
     ajout('suivi4', o.suivi4, 'suivi', {natDef:'4 mois'}); ajout('suiviAn', o.suiviAn, 'suivi', {natDef:'Annuel'});
     (o.ponctuels||[]).forEach(d=>ajout('ponct:'+d, d, 'suivi', {natDef:'Ponctuel'}));
-    (o.actes||[]).forEach(a=>ajout('acte:'+a.id, a.date, a.type||'autre', {manuel:a.id, sous:a.lib||''}));
+    (o.actes||[]).forEach(a=>ajout('acte:'+a.id, a.date, a.type||'autre', {manuel:a.id, sous:a.lib||'', siteFixe:a.site||''}));
   }
   // n° de passage du patient (2 = deuxième fois qu'on le voit…), d'après la date
   const parP={}; L.filter(a=>!a.d.masque).sort((a,b)=>a.date.localeCompare(b.date)).forEach(a=>{ parP[a.k]=(parP[a.k]||0)+1; a.visite=parP[a.k]; });
   // Somnum : première venue du patient (PSG ou annonce) → nature « Première consultation » proposée d'emblée
-  L.forEach(a=>{ if(a.site==='PSG' && a.visite===1 && !a.natDef && (a.type==='PSG'||a.type==='annonce')) a.natDef='Première consultation'; });
+  const parPS={}; L.filter(a=>!a.d.masque).sort((a,b)=>a.date.localeCompare(b.date)).forEach(a=>{ const c=a.k+'|'+a.site; parPS[c]=(parPS[c]||0)+1; a.visiteSite=parPS[c]; });
+  L.forEach(a=>{ if(a.site==='PSG' && a.visiteSite===1 && !a.natDef && (a.type==='PSG'||a.type==='annonce')) a.natDef='Première consultation'; });
   // valeurs effectives : celles saisies, sinon les propositions (affichées en gris)
   // PMB (activité personnelle, sans assistante) : automatique, les propositions comptent d'office.
   // Somnum (l'assistante saisit) : seules les valeurs réellement notées comptent, pour des chiffres exacts.
@@ -4380,12 +4390,12 @@ function ajouterActe(site){
   const f=fond.querySelector('form'), info=fond.querySelector('#aj-info'); fond.querySelector('[data-x]').onclick=()=>fond.remove(); f.pat.focus();
   f.pat.oninput=()=>{ const c=tous.find(x=>norm(lib(x))===norm(f.pat.value)); info.textContent=!f.pat.value.trim()?'':c?'Patient existant : la ligne est ajoutée à son dossier.':'Nouveau patient : il sera aussi créé dans l’onglet Patients.'; };
   f.onsubmit=e=>{ e.preventDefault(); const c=tous.find(x=>norm(lib(x))===norm(f.pat.value)), type=f.type.value, date=f.date.value;
-    if(c){ const o=rdvInfo(patientKey(c)); o.actes=[...(o.actes||[]), {id:uid(), date, type, lib:f.lib.value.trim()}]; }
+    if(c){ const o=rdvInfo(patientKey(c)); o.actes=[...(o.actes||[]), {id:uid(), date, type, lib:f.lib.value.trim(), site}]; }
     else { const {nom,prenom}=splitNomComplet(f.pat.value.trim()); if(!nom){ toast('Indiquez le nom du patient'); return; }
       const examen=type==='PSG'||type==='PG';
       const cn={id:uid(), date:examen?date:'', nom:nom.toUpperCase(), prenom:capName(prenom||''), iah:'', analyse:site, info:'', statut:'rien', traitement:'', prestataire:'', commentaire:''};
       state.consults.push(regleStatut(cn));
-      if(!examen){ const o=rdvInfo(patientKey(cn)); o.actes=[...(o.actes||[]), {id:uid(), date, type, lib:f.lib.value.trim()}]; } }
+      if(!examen){ const o=rdvInfo(patientKey(cn)); o.actes=[...(o.actes||[]), {id:uid(), date, type, lib:f.lib.value.trim(), site}]; } }
     save(); fond.remove(); viewCompta.mois=date.slice(0,7); renderComptaOnglet(); toast('Ligne ajoutée ✔'); };
 }
 // ---- Statistiques de la comptabilité : par jour, semaine, mois, trimestre, semestre ou année ; mesures au choix (mémorisées)
@@ -4556,7 +4566,10 @@ function renderGraphCompta(){
       <div><span class="muted">En attente</span><b>${fmtEuro(tot(att,'regl'))} (${att.length})</b></div></div>
     <section class="gd-carte"><h4>🧾 Actes ${NP[0]} <span class="muted">— cliquer sur une ligne pour la modifier dans la liste de saisie</span></h4>
       <div class="tablewrap"><table class="gd-t"><thead><tr><th>Date</th><th>Patient</th><th>Acte</th><th>Code</th><th>Facturé</th><th>Réglé patient</th><th>Mode</th><th>Statut</th></tr></thead><tbody>
-      ${lignesMois.map(a=>{ const [ic,lb,cl]=STATUT_ACTE[statutActe(a)]; return `<tr data-ligne="${esc(a.e.nom)}"><td>${fmtDate(a.date)}</td><td><button class="nom-lien fp-ouvrir" data-fiche-id="${a.c.id}" title="Ouvrir la fiche du patient (tout son historique)"><b>${esc(a.e.nom)}</b> ${esc(a.e.prenom||'')}</button></td>
+      ${lignesMois.map((a,i)=>{ const [ic,lb,cl]=STATUT_ACTE[statutActe(a)], pr=lignesMois[i-1];
+        const sep=!pr?(lignesMois.some(x=>x.date.slice(0,7)!==a.date.slice(0,7))?`<tr class="gd-sep-mois"><td colspan="8">${esc(nomMois(a.date.slice(0,7)))}</td></tr>`:''):pr.date.slice(0,7)!==a.date.slice(0,7)?`<tr class="gd-sep-mois"><td colspan="8">${esc(nomMois(a.date.slice(0,7)))}</td></tr>`
+          :clePeriode(pr.date,'semaine')!==clePeriode(a.date,'semaine')?`<tr class="gd-sep-sem"><td colspan="8">${esc(libPeriode(clePeriode(a.date,'semaine'),'semaine'))}</td></tr>`:'';
+        return sep+`<tr data-ligne="${esc(a.e.nom)}"><td>${fmtDate(a.date)}</td><td><button class="nom-lien fp-ouvrir" data-fiche-id="${a.c.id}" title="Ouvrir la fiche du patient (tout son historique)"><b>${esc(a.e.nom)}</b> ${esc(a.e.prenom||'')}</button></td>
         <td><span class="gd-sw" style="--c:${CAT_COMPTA.find(c=>c[1](a))[2]};display:inline-block;margin-right:6px"></span>${esc(COMPTA_TYPES[a.type]||a.type)}${a.e.nature?` <span class="muted">${esc(a.e.nature)}</span>`:''}</td>
         <td>${esc(a.e.code||'')}</td><td class="st-v">${a.e.fact?fmtEuro(nbEuro(a.e.fact)):'—'}</td><td class="st-v">${a.e.regl?fmtEuro(nbEuro(a.e.regl)):'—'}</td><td>${esc(a.e.mode||'')}</td>
         <td class="${cl}">${ic} ${lb}</td></tr>`; }).join('')||`<tr><td colspan="8" class="empty">Aucun acte ${NP[2]}.</td></tr>`}
