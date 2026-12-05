@@ -522,6 +522,8 @@ tr.sem-sep span{font-weight:600;letter-spacing:.2px}
 tr.mois .mois-n{font-weight:400;font-size:12px;opacity:.85;margin-left:10px}
 table.fixed tr.mois td{overflow:visible}
 tr.mois .mois-ligne{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+tr.mois .mois-droite{margin-left:auto;display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+tr.mois .mois-droite .mois-n{margin-left:0}
 tr.mois .mois-presta{font-size:11px;padding:0 7px;line-height:17px}
 tr.mois .mois-euros{margin-left:auto;position:sticky;right:10px;background:#1f8a4c;color:#fff;border-radius:8px;padding:1px 9px;font-weight:700}
 .compta .compta-ans{display:flex;gap:10px;flex-wrap:wrap}
@@ -927,6 +929,12 @@ table.tc-large input,table.tc-large select{font-size:14px!important;padding:5px 
 .cp-t tr.cp-avalider>td{background:color-mix(in srgb,#ffd43b 30%,var(--card)) !important}
 .cp-t tr.cp-avalider>td:first-child{box-shadow:inset 4px 0 0 #f59f00}
 .cp-valider{padding:2px 8px;margin-right:4px}
+.cp-t td.cp-gauche,.cp-t th.cp-gauche{white-space:nowrap;text-align:left;padding-left:4px !important;padding-right:4px !important}
+.cp-gauche .cp-poignee{display:inline-block;width:12px}
+.cp-gauche .cp-cbv{margin:0 4px 0 2px;vertical-align:middle;width:15px;height:15px;cursor:pointer}
+.cp-ok{min-height:0;padding:1px 7px;font-weight:700;border-radius:7px;border:1px solid #2f9e44;background:#2f9e44;color:#fff;cursor:pointer;line-height:18px}
+.cp-ok:hover{background:#237a35}
+select.cp-code{min-width:76px}
 .cp-tout-valider{background:#fff3bf;border-color:#f59f00;color:#7a4d00;font-weight:600}
 .btn-verif{font-weight:600;display:inline-flex !important;align-items:center;gap:2px;border-color:var(--line-strong)}
 .btn-verif.active{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -2366,10 +2374,10 @@ function fillConsultRows(){
     tb.innerHTML=groupes.map(g=>{
       const ferme=!!view.moisFermes[g.m], nA=g.rows.filter(alerte).length, nP=g.rows.filter(c=>c.traitement==='PPC').length;
       const prestas=PRESTATAIRES.map(p=>[p,g.rows.filter(c=>c.traitement==='PPC'&&c.prestataire===p).length]).filter(x=>x[1]);
-      return `<tr class="mois" data-m="${g.m}"><td colspan="${NC}"><div class="mois-ligne"><input type="checkbox" class="sel-mois" title="Cocher tout le mois" ${g.rows.every(c=>view.sel.has(c.id))?'checked':''}> <span class="fl">${ferme?'▸':'▾'}</span> ${g.m==='sans'?'Sans date':nomMois(g.m)}
-        <span class="mois-n">${g.rows.length} consultation${g.rows.length>1?'s':''}${nP?` · ${nP} sous PPC`:''}${(n=>n?` · <button class="mois-informer" data-informer-mois="${g.m}" title="Choisir les patients à prévenir et copier la liste pour « Informer via Doctolib »">📣 ${n} à informer</button>`:'')(g.rows.filter(aInformer).length)}</span>
+      return `<tr class="mois" data-m="${g.m}"><td colspan="${NC}"><div class="mois-ligne"><input type="checkbox" class="sel-mois" title="Cocher tout le mois" ${g.rows.every(c=>view.sel.has(c.id))?'checked':''}> <span class="fl">${ferme?'▸':'▾'}</span> <span class="mois-titre">${g.m==='sans'?'Sans date':nomMois(g.m)}</span>
+        <span class="mois-droite"><span class="mois-n">${g.rows.length} consultation${g.rows.length>1?'s':''}${nP?` · ${nP} sous PPC`:''}${(n=>n?` · <button class="mois-informer" data-informer-mois="${g.m}" title="Choisir les patients à prévenir et copier la liste pour « Informer via Doctolib »">📣 ${n} à informer</button>`:'')(g.rows.filter(aInformer).length)}</span>
         ${prestas.map(([p,n])=>{ const pc=Math.round(n/nP*100); return `<span class="presta mois-presta" style="--pc:${couleurPresta(p)}" title="${n} patient${n>1?'s':''} ${esc(p)} sur ${nP} sous PPC ce mois-ci (${pc} %)">${LOGOS_PRESTA[p]?logoPresta(p):`${esc(p)} `}<b class="mois-abs">${n}</b><span class="mois-sep" aria-hidden="true"></span><span class="mois-pct">${pc} %</span></span>`; }).join('')}
-        ${nA?`<span class="mois-alerte" title="${nA} patient${nA>1?'s':''} avec IAH &gt; 30 dont le dossier n'est pas terminé">⚠ ${nA}</span>`:''}
+        ${nA?`<span class="mois-alerte" title="${nA} patient${nA>1?'s':''} avec IAH &gt; 30 dont le dossier n'est pas terminé">⚠ ${nA}</span>`:''}</span>
         </div></td></tr>`
         + (ferme?'':lignes(g.rows, k==='date'));
     }).join('');
@@ -4017,6 +4025,17 @@ function separerNomPrenom(v){
   let i=0; while(i<m.length && /^[A-ZÀ-Þ'-]{2,}$/.test(m[i])) i++; if(i===0) i=1; if(i===m.length&&m.length>1) i=m.length-1;
   return {nom:m.slice(0,i).join(' ').toUpperCase(), prenom:m.slice(i).join(' ').replace(/(^|[\s-])(\p{L})/gu,(x,a,b)=>a+b.toUpperCase())};
 }
+// Validation des lignes préremplies : cases cochées (clé « patient|acte »), gardées d'un affichage à l'autre
+const selValider=new Set(); let dernierCbv='';
+function rendreComptaSansSaut(){ const y=window.scrollY, w=document.querySelector('.cp-t')?.closest('.tablewrap'), sx=w?w.scrollLeft:0;
+  renderComptaOnglet(); window.scrollTo(0,y); const w2=document.querySelector('.cp-t')?.closest('.tablewrap'); if(w2) w2.scrollLeft=sx; }
+// Liste des codes (avec montants) ; le code proposé d'après le montant s'affiche en premier quand rien n'est noté
+const CODES_LISTE=[['AMQP014','PSG'],['AMQP015','PSG + vidéo'],['APC','avis ponctuel'],['G','consultation'],['ALQP003','Hamilton']];
+function optionsCode(a){
+  const cur=a.d.code||'', lib=([c,l])=>{ const t=TARIF_CODE[c]; return `${c}${t?` · ${t.fact} €`:l==='autre'?'':` · ${l}`}`; };
+  const autres=cur&&!CODES_LISTE.some(x=>x[0]===normCode(cur))?[[cur,'autre']]:[];
+  return `<option value="">${!cur&&a.e.code?esc(a.e.code)+' ?':'—'}</option>`+[...CODES_LISTE,...autres].map(x=>`<option value="${esc(x[0])}"${normCode(x[0])===normCode(cur)&&cur?' selected':''}>${esc(lib(x))}</option>`).join('')+'<option value="__autre">Autre code…</option>';
+}
 const cleOrdre = a => a.d.rang!=null ? a.d.rang : -Date.parse(a.date+'T12:00')/864e5; // par défaut : la plus récente en haut
 const majActe = (k, id, champs) => { const o=rdvInfo(k); o.compta=o.compta||{}; o.compta[id]={...(o.compta[id]||{}), ...champs}; save(); };
 const nbEuro = v => { const n=num(v); return n==null?0:n; };
@@ -4047,7 +4066,8 @@ function renderComptaOnglet(){
       <input type="search" id="q-compta" placeholder="Rechercher un patient…" value="${esc(viewCompta.q)}" style="min-width:170px">
       ${site==='PG'?`<label class="hint" title="Tarif de base d’une PV, proposé et compté automatiquement pour chaque patient PMB">Tarif PV <input data-tarif-pv class="num" value="${esc(String(tarif('PG')).replace('.',','))}" style="width:58px"> €</label>`:'<span class="hint" title="À Somnum, seules les valeurs notées sont comptées">✍️ saisie manuelle</span>'}
       <div class="spacer"></div>${nMasques?`<label class="hint"><input type="checkbox" id="cp-masques" ${viewCompta.voirMasques?'checked':''}> lignes supprimées (${nMasques})</label>`:''}
-      ${(()=>{ const n=L.filter(a=>a.d.aValider&&!a.d.masque).length; return n?`<button class="small cp-tout-valider" id="cp-valider-tout" title="Valider toutes les tarifications mises automatiquement (lignes surlignées)">✓ Tout valider (${n})</button>`:''; })()}
+      ${(()=>{ const n=L.filter(a=>a.d.aValider&&!a.d.masque).length, ns=L.filter(a=>a.d.aValider&&!a.d.masque&&selValider.has(a.k+'|'+a.id)).length;
+        return n?`${ns?`<button class="small primary" id="cp-valider-sel" title="Valider les lignes cochées">✓ Valider ${ns>1?`les ${ns} lignes cochées`:'la ligne cochée'}</button>`:''}<button class="small cp-tout-valider" id="cp-valider-tout" title="Valider toutes les tarifications mises automatiquement (lignes surlignées) de cette période">✓ Tout valider (${n})</button>`:''; })()}
       <button class="primary cp-ajout-fort" id="cp-ajout" title="Ajouter une ligne : patient existant ou nouveau patient">➕ Ajouter une ligne</button>
       <span class="cp-vues" role="group" aria-label="Couleurs des lignes" title="Couleur des lignes selon le type d’acte">${[['sobre','Sobre'],['discret','Discret'],['marque','Marqué']].map(([v,l])=>`<button class="small${teinteCompta()===v?' on':''}" data-teinte="${v}">${l}</button>`).join('')}</span>
       <button class="small" id="cp-import" title="Importer un fichier Excel (.xlsx) ou CSV de comptabilité : les colonnes sont reconnues d’après leur titre">📥 Importer Excel</button>
@@ -4058,14 +4078,14 @@ function renderComptaOnglet(){
     <datalist id="dl-code">${[...new Set(CODES_ACTES.map(c=>c[1]).concat(['AMQP015']))].map(v=>`<option value="${v}">`).join('')}</datalist>
     ${Object.keys(COMPTA_TYPES).map(t=>`<datalist id="dl-nat-${t}">${[...new Set([...(NATURES_TYPE[t]||[]), ...(natUtil[t]||[])])].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('')}
     <button class="cp-ajout-barre" id="cp-ajout2" title="Nouvelle ligne de comptabilité : patient déjà connu (l’acte s’ajoute à son dossier) ou nouveau patient">➕ Ajouter une ligne dans la comptabilité ${esc(LIB_ANALYSE[site])} <span>— patient existant ou nouveau patient</span></button>
-    <div class="tablewrap"><table class="cp-t cp-teinte-${teinteCompta()}"><thead><tr><th data-col="" title="Glisser pour changer l’ordre des lignes"></th>${site==='PSG'?'<th title="Polysomnographe prêté (couleur)">Poly.</th>':''}<th>Date</th><th>Patient</th><th>Examen / acte</th><th>Nature</th><th>Code</th><th>Facturation (€)</th><th>Règlement patient (€)</th><th>Mode</th><th>Prestataire</th><th>IAH</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Médecin adresseur</th><th data-col=""></th></tr></thead><tbody>
+    <div class="tablewrap"><table class="cp-t cp-teinte-${teinteCompta()}"><thead><tr><th data-col="" class="cp-gauche" title="Cocher toutes les lignes à valider">${L.some(a=>a.d.aValider&&!a.d.masque)?`<input type="checkbox" id="cp-cbv-tout" ${L.filter(a=>a.d.aValider&&!a.d.masque).every(a=>selValider.has(a.k+'|'+a.id))?'checked':''}>`:''}</th>${site==='PSG'?'<th title="Polysomnographe prêté (couleur)">Poly.</th>':''}<th>Date</th><th>Patient</th><th>Examen / acte</th><th>Nature</th><th>Code</th><th>Facturation (€)</th><th>Règlement patient (€)</th><th>Mode</th><th>Prestataire</th><th>IAH</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Médecin adresseur</th><th data-col=""></th></tr></thead><tbody>
     ${L.map((a,ia)=>{ const r=(state.rdv||{})[a.k]||{}, sug=(v)=>v?'':' cp-sug'; return bandeauCompta(L, ia, site==='PSG'?17:16)+`<tr data-k="${esc(a.k)}" data-id="${esc(a.id)}" style="--tc:${couleurActe(a)}"${a.d.masque?' class="cp-masque"':a.d.aValider?' class="cp-avalider" title="Tarification mise automatiquement : à valider"':''}>
-      <td class="cp-poignee" title="Glisser pour déplacer la ligne">⋮⋮</td>${site==='PSG'?`<td class="cp-polyc"><button class="cp-pastille${a.d.poly?'':' vide'}" data-poly style="--pc:${POLY_COULEURS[a.d.poly]||'transparent'}" title="Polysomnographe prêté : ${esc(a.d.poly||'non noté')} (cliquer pour choisir)"></button></td>`:''}
+      <td class="cp-gauche"><span class="cp-poignee" title="Glisser pour déplacer la ligne">⋮⋮</span>${a.d.aValider&&!a.d.masque?`<input type="checkbox" class="cp-cbv" data-cbv="${esc(a.k+'|'+a.id)}" ${selValider.has(a.k+'|'+a.id)?'checked':''} title="Cocher pour valider plusieurs lignes d'un coup (Maj+clic : toute une plage)"><button class="cp-ok" data-valider title="Valider cette ligne (tarification mise automatiquement)">✓</button>`:''}</td>${site==='PSG'?`<td class="cp-polyc"><button class="cp-pastille${a.d.poly?'':' vide'}" data-poly style="--pc:${POLY_COULEURS[a.d.poly]||'transparent'}" title="Polysomnographe prêté : ${esc(a.d.poly||'non noté')} (cliquer pour choisir)"></button></td>`:''}
       <td><input type="date" data-cf="date" value="${esc(a.date)}"></td>
       <td class="cp-nomc"><button class="cp-fiche" data-fiche title="Ouvrir la fiche du patient">👤</button>${site==='PSG'?`<input data-cpat class="cp-pat" value="${esc([a.e.nom,a.e.prenom].filter(Boolean).join(' '))}" title="NOM Prénom (le nom en majuscules, puis le prénom)" placeholder="NOM Prénom">`:`<input data-cf="nom" class="cp-nom" value="${esc(a.e.nom)}" title="Nom" placeholder="NOM"><input data-cf="prenom" class="cp-prenom" value="${esc(a.e.prenom)}" title="Prénom" placeholder="Prénom">`}${a.visite>1?`<sup class="cp-vis" title="${a.visite}e passage de ce patient">${a.visite}</sup>`:''}</td>
       <td class="cp-type" style="--tc:${TYPE_COULEUR[a.type]||'#868e96'}"><select class="cp-c" data-cf="type">${typesSite.concat(typesSite.includes(a.type)?[]:[a.type]).map(t=>`<option value="${t}"${t===a.type?' selected':''}>${esc(COMPTA_TYPES[t]||t)}</option>`).join('')}</select>${a.sous?`<div class="hint">${esc(a.sous)}</div>`:''}</td>
       <td><input class="cp-c${sug(a.d.nature)}" data-cf="nature" list="dl-nat-${a.type}" value="${esc(a.d.nature?a.e.nature:'')}" placeholder="${esc(a.e.nature||'—')}"></td>
-      <td><input class="cp-c${sug(a.d.code)}" data-cf="code" list="dl-code" value="${esc(a.d.code||'')}" placeholder="${esc(a.e.code||'—')}" title="Cotation (proposée d’après le montant facturé)"></td>
+      <td><select class="cp-c cp-code${sug(a.d.code)}" data-code title="Cotation : choisir un code remplit la facturation et le règlement patient">${optionsCode(a)}</select></td>
       <td><input class="cp-eur${sug(a.d.fact)}" data-cf="fact" list="dl-fact" value="${esc(a.d.fact||'')}" placeholder="${esc(a.e.pFact||'—')}" inputmode="decimal"></td>
       <td><input class="cp-eur${sug(a.d.regl)}" data-cf="regl" list="dl-regl" value="${esc(a.d.regl||'')}" placeholder="${esc(a.e.pRegl||'—')}" inputmode="decimal"></td>
       <td><select class="cp-c${sug(a.d.mode)}" data-cf="mode">${(a.e.mode?MODES_REGL:['',...MODES_REGL]).map(v=>`<option value="${v}"${v===a.e.mode?' selected':''}>${v||'—'}</option>`).join('')}</select></td>
@@ -4073,7 +4093,7 @@ function renderComptaOnglet(){
       <td><input class="cp-c ${classeIAH(a.e.iah)}" data-cf="iah" value="${esc(a.e.iah)}" inputmode="decimal"></td>
       <td><input data-cf="com" value="${esc(a.d.com||'')}" placeholder="—"></td>
       <td class="hint">${estDate(r.ddn)?fmtDate(r.ddn):'—'}</td><td class="hint">${r.nir?esc(fmtNir(r.nir)):'—'}</td><td class="hint">${esc(a.c.adresseur||'')||'—'}</td>
-      <td>${a.d.masque?'<button class="small" data-restaurer title="Remettre cette ligne">↺</button>':(a.d.aValider?'<button class="small primary cp-valider" data-valider title="Tarification mise automatiquement : cliquer pour la valider">✓ Valider</button>':'')+'<button class="small cp-x" data-suppr title="Supprimer cette ligne">✕</button>'}</td></tr>`; }).join('')||`<tr><td colspan="${site==='PSG'?17:16}" class="empty">Aucun acte sur cette période.</td></tr>`}
+      <td>${a.d.masque?'<button class="small" data-restaurer title="Remettre cette ligne">↺</button>':'<button class="small cp-x" data-suppr title="Supprimer cette ligne">✕</button>'}</td></tr>`; }).join('')||`<tr><td colspan="${site==='PSG'?17:16}" class="empty">Aucun acte sur cette période.</td></tr>`}
     </tbody></table></div>
     <p class="hint">Toutes les cases sont modifiables ; ⋮⋮ pour déplacer une ligne ; ✕ pour la supprimer (« lignes supprimées » pour la retrouver). Le petit chiffre après le nom = n° de passage du patient. ${site==='PG'?`PMB est automatique : en gris, les montants proposés (PV ${esc(String(tarif('PG')).replace('.',','))} € · annonce 60 € / 18 € (G 30 € / 9 € si la polygraphie a été faite à PMB) · consultation de renouvellement 30 € / 9 € · dépression 69,12 € ; mode CB), comptés dans les totaux tant que vous ne les changez pas.`:'Somnum : seules les valeurs notées sont comptées (pas de montant automatique) ; la liste de chaque case propose les montants habituels (PSG 254,79 € / 32 €, annonce 60 € / 18 €, renouvellement 30 € / 9 €).'} Noter un code remplit d’emblée la facturation et le règlement patient (mode CB, modifiable) : AMQP014 = 254,79 € / 32 € · APC = 60 € / 18 € · G = 30 € / 9 € · ALQP003 = 69,12 € / 20,74 €. Un compte rendu de PSG importé crée sa ligne remplie (PSG, AMQP014, 254,79 €, 32 €, CB). Pastille = polysomnographe prêté (bleu, rose, jaune, orange).</p>`;
   bindBasculeSite(app, renderComptaOnglet);
@@ -4109,7 +4129,16 @@ function renderComptaOnglet(){
       else { majActe(k, id, {masque:true}); toast('Ligne retirée du tableau (case « lignes supprimées » pour la retrouver)'); }
       renderComptaOnglet(); };
     const rs=tr.querySelector('[data-restaurer]'); if(rs) rs.onclick=()=>{ majActe(k, id, {masque:false}); renderComptaOnglet(); };
-    const vd=tr.querySelector('[data-valider]'); if(vd) vd.onclick=()=>{ majActe(k, id, {aValider:false}); toast('Ligne validée ✔'); renderComptaOnglet(); };
+    const vd=tr.querySelector('[data-valider]'); if(vd) vd.onclick=()=>{ selValider.delete(k+'|'+id); majActe(k, id, {aValider:false}); toast('Ligne validée ✔'); rendreComptaSansSaut(); };
+    const cbv=tr.querySelector('[data-cbv]'); if(cbv) cbv.onclick=e=>{ const cle=cbv.dataset.cbv, tous=[...tb.querySelectorAll('[data-cbv]')];
+      if(e.shiftKey && dernierCbv){ const i=tous.findIndex(x=>x.dataset.cbv===dernierCbv), j=tous.indexOf(cbv); if(i>=0) tous.slice(Math.min(i,j),Math.max(i,j)+1).forEach(x=>{ x.checked=cbv.checked; cbv.checked?selValider.add(x.dataset.cbv):selValider.delete(x.dataset.cbv); }); }
+      cbv.checked?selValider.add(cle):selValider.delete(cle); dernierCbv=cle; rendreComptaSansSaut(); };
+    const sc=tr.querySelector('[data-code]'); if(sc) sc.onchange=()=>{ let v=sc.value; const d=(((state.rdv||{})[k]||{}).compta||{})[id]||{};
+      if(v==='__autre'){ v=(prompt('Code de l’acte (ex. ALQP003, HAMILTON…) :', d.code||'')||'').trim(); if(!v){ sc.value=d.code||''; return; } }
+      let ch;
+      if(!v){ const t=TARIF_CODE[normCode(d.code)]; ch={code:''}; if(t){ if(d.fact===t.fact) ch.fact=''; if(d.regl===t.regl) ch.regl=''; } } // code retiré : ses montants aussi
+      else ch=TARIF_CODE[normCode(v)]?valeursCode(v, d):{code:v.toUpperCase()};
+      majActe(k, id, {...ch, aValider:false}); selValider.delete(k+'|'+id); rendreComptaSansSaut(); };
     // déplacer la ligne : glisser la poignée ⋮⋮
     const pg=tr.querySelector('.cp-poignee');
     pg.onmousedown=()=>{ tr.draggable=true; }; tr.onmouseup=()=>{ tr.draggable=false; };
@@ -4125,6 +4154,9 @@ function renderComptaOnglet(){
   app.querySelector('#cp-ajout2').onclick=()=>ajouterActe(site);
   app.querySelector('#cp-tot-bascule').onclick=()=>{ state.reglages={...(state.reglages||{}), comptaTotauxMasques:!(state.reglages||{}).comptaTotauxMasques}; save(); renderComptaOnglet(); };
   app.querySelectorAll('[data-teinte]').forEach(b=>b.onclick=()=>{ state.reglages={...(state.reglages||{}), comptaTeinte:b.dataset.teinte}; save(); renderComptaOnglet(); });
+  const tcv=app.querySelector('#cp-cbv-tout'); if(tcv) tcv.onchange=()=>{ L.filter(a=>a.d.aValider&&!a.d.masque).forEach(a=>tcv.checked?selValider.add(a.k+'|'+a.id):selValider.delete(a.k+'|'+a.id)); rendreComptaSansSaut(); };
+  const vsel=app.querySelector('#cp-valider-sel'); if(vsel) vsel.onclick=()=>{ const A=L.filter(a=>a.d.aValider&&!a.d.masque&&selValider.has(a.k+'|'+a.id));
+    A.forEach(a=>{ const o=rdvInfo(a.k); o.compta[a.id]={...o.compta[a.id], aValider:false}; selValider.delete(a.k+'|'+a.id); }); save(); toast(`${A.length} ligne${A.length>1?'s':''} validée${A.length>1?'s':''} ✔`); rendreComptaSansSaut(); };
   const tv=app.querySelector('#cp-valider-tout'); if(tv) tv.onclick=()=>{ const A=L.filter(a=>a.d.aValider&&!a.d.masque); A.forEach(a=>{ const o=rdvInfo(a.k); o.compta[a.id]={...o.compta[a.id], aValider:false}; }); save(); toast(`${A.length} ligne(s) validée(s) ✔`); renderComptaOnglet(); };
   app.querySelector('#cp-import').onclick=()=>fenetreImportCompta(site);
   const cmod=app.querySelector('#cp-modele'); if(cmod) cmod.onclick=()=>exporterModeleCompta(site, actifs.slice().sort((a,b)=>a.date.localeCompare(b.date)));
