@@ -472,9 +472,18 @@ table.mini{flex:none}
 .nom-lien .nom-pn{font-weight:400}
 /* jour de la semaine : discret dégradé de fond (lundi bleu → dimanche rose) */
 [data-jd="1"]{--jc:#4dabf7}[data-jd="2"]{--jc:#38d9a9}[data-jd="3"]{--jc:#94d82d}[data-jd="4"]{--jc:#fcc419}[data-jd="5"]{--jc:#ff922b}[data-jd="6"]{--jc:#b197fc}[data-jd="0"]{--jc:#f783ac}
-#t-consult tr[data-jd]{background-image:linear-gradient(90deg,color-mix(in srgb,var(--jc) 22%,transparent),color-mix(in srgb,var(--jc) 7%,transparent) 55%,transparent)}
-#t-consult tr[data-jd]>td:first-child{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--jc) 70%,transparent)}
-.vg[data-jd]{background-image:linear-gradient(135deg,color-mix(in srgb,var(--jc) 20%,transparent),transparent 70%)}
+/* réglages d'affichage (⚙️ › Affichage), propres à cet ordinateur : classes sur <html> */
+:root.aff-jours #t-consult tr[data-jd]{background-image:linear-gradient(90deg,color-mix(in srgb,var(--jc) 9%,transparent),transparent 40%)}
+:root.aff-jours #t-consult tr[data-jd]>td:first-child{box-shadow:inset 2px 0 0 color-mix(in srgb,var(--jc) 45%,transparent)}
+:root.aff-jours .vg[data-jd]{background-image:linear-gradient(135deg,color-mix(in srgb,var(--jc) 8%,transparent),transparent 55%)}
+:root.aff-zebre #t-consult tbody tr[data-id]:nth-child(even)>td,:root.aff-zebre .cp-t tbody tr[data-id]:nth-child(even)>td,:root.aff-zebre .gd-t tbody tr[data-ligne]:nth-child(even)>td,:root.aff-zebre .table-af tbody tr:nth-child(even)>td,:root.aff-zebre .sv-t tbody tr[data-k]:nth-child(even)>td{background-color:color-mix(in srgb,var(--ink) 4%,transparent)}
+:root.aff-survol #t-consult tbody tr[data-id]:hover>td,:root.aff-survol .cp-t tbody tr[data-id]:hover>td,:root.aff-survol .table-af tbody tr:hover>td,:root.aff-survol .sv-t tbody tr[data-k]:hover>td{background-color:color-mix(in srgb,var(--accent) 12%,transparent)}
+:root.aff-grand #app,:root.aff-grand .cr-boite{zoom:1.1}
+:root.aff-contraste{--muted:#454c5a;--line:#b3bac6;--line-strong:#878f9e}
+:root.aff-contraste[data-theme="dark"]{--muted:#c6cddb;--line:#4d5669;--line-strong:#6d778c}
+:root.aff-calme *{transition:none !important;animation:none !important}
+.aff-opt{display:flex !important;align-items:center;gap:8px}.aff-opt .aff-cb{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border:1.5px solid var(--line-strong);border-radius:4px;font-size:11px;line-height:1;flex:none}
+.aff-opt.on .aff-cb{background:var(--accent);border-color:var(--accent);color:#fff}
 .nom-lien{all:unset;cursor:pointer;font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;border-radius:5px}
 .nom-lien:hover{background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);text-decoration:underline}
 .fp-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px}
@@ -1145,6 +1154,7 @@ tr.cp-glisse{opacity:.4}tr.cp-cible td{box-shadow:inset 0 2px 0 #1971c2}
       <button id="btn-sheet" title="Copier les examens pour les coller dans votre Google Sheet (Etat · Nom · IAH · Action · Prestataire · Commentaire · Médecin adresseur · Date)">📗 Vers Google Sheet</button>
       <div class="dp-titre">Affichage</div>
       <button id="btn-theme" title="Passer en mode sombre / clair"></button>
+      <div id="aff-opts"></div>
     </div>
   </div>
   </div>
@@ -7922,6 +7932,20 @@ document.addEventListener('drop',e=>{
   else importFiles(e.dataTransfer.files);
 });
 
+/* ============ Réglages d'affichage (menu ⚙️ › Affichage) : un clic pour activer / désactiver ============ */
+const AFF_OPTS=[['jours','🎨 Couleur des jours de la semaine','Léger fond coloré selon le jour (lundi bleu … dimanche rose) dans la vue consultations',true],
+  ['zebre','▤ Lignes alternées','Une ligne sur deux légèrement grisée : plus facile de suivre une ligne dans les grands tableaux',false],
+  ['survol','👆 Surligner la ligne survolée','La ligne sous la souris est mise en évidence',true],
+  ['contraste','◐ Contraste renforcé','Textes secondaires plus foncés et bordures plus visibles',false],
+  ['grand','🔍 Texte plus grand','Agrandit l’affichage d’environ 10 %',false],
+  ['calme','⏸ Sans animations','Supprime les effets de transition',false]];
+const AFF_KEY='suiviSommeil_affichage';
+function affLire(){ let o={}; try{ o=JSON.parse(localStorage.getItem(AFF_KEY)||'{}'); }catch(e){} return Object.fromEntries(AFF_OPTS.map(([k,,,d])=>[k, o[k]??d])); }
+function affAppliquer(){ const o=affLire(); AFF_OPTS.forEach(([k])=>document.documentElement.classList.toggle('aff-'+k, !!o[k]));
+  const z=document.getElementById('aff-opts'); if(!z) return;
+  z.innerHTML=AFF_OPTS.map(([k,l,t])=>`<button class="aff-opt${o[k]?' on':''}" data-aff="${k}" title="${esc(t)}" aria-pressed="${!!o[k]}"><span class="aff-cb">${o[k]?'✓':''}</span>${esc(l)}</button>`).join('');
+  z.querySelectorAll('[data-aff]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const n={...affLire(), [b.dataset.aff]:!affLire()[b.dataset.aff]}; try{ localStorage.setItem(AFF_KEY, JSON.stringify(n)); }catch(x){} affAppliquer(); }); }
+affAppliquer();
 /* ============ Mode sombre / clair ============ */
 function majBoutonTheme(){
   const sombre=document.documentElement.dataset.theme==='dark';
@@ -9307,7 +9331,7 @@ document.querySelectorAll('[data-rub]').forEach(a=>a.onclick=e=>{ e.preventDefau
 (()=>{ const b=document.getElementById('btn-donnees'), pop=document.getElementById('donnees-pop'), auto=document.getElementById('btn-auto');
   b.onclick=e=>{ e.stopPropagation(); pop.hidden=!pop.hidden; };
   document.addEventListener('mousedown',e=>{ if(!pop.hidden && !e.target.closest('.menu-donnees')) pop.hidden=true; });
-  pop.addEventListener('click',e=>{ if(e.target.closest('button') && e.target.closest('button').id!=='btn-theme') pop.hidden=true; });
+  pop.addEventListener('click',e=>{ const bt=e.target.closest('button'); if(bt && bt.id!=='btn-theme' && !bt.classList.contains('aff-opt')) pop.hidden=true; });
   const maj=()=>{ const att=auto.classList.contains('primary'); b.querySelector('.pt-attention').hidden=!att; b.title=att?'Sauvegarde à confirmer — '+auto.textContent:'Sauvegardes, restauration, exports et affichage'; };
   new MutationObserver(maj).observe(auto,{attributes:true, childList:true, subtree:true, characterData:true}); maj(); })();
 setTimeout(alertesHebdo, 3500); // alertes de la semaine (une fois par semaine)
