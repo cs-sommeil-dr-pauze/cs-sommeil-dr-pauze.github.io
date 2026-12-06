@@ -1193,6 +1193,66 @@ nav a.active{color:var(--accent);box-shadow:0 1px 2px rgba(16,24,40,.08),0 0 0 1
 :root.aff-nuit tr.mois td:first-child{border-top-left-radius:14px;border-bottom-left-radius:14px}
 :root.aff-nuit tr.mois td:last-child{border-top-right-radius:14px;border-bottom-right-radius:14px}
 :root.aff-nuit body[data-page="compta"] #app>.toolbar:first-child,:root.aff-nuit body[data-page="calendrier"] #app>.toolbar:first-child{background:color-mix(in srgb,var(--ciel3) 80%,transparent)}
+/* ===== Fiche patient : bandeau, cartes colorées par thème, chronologie ===== */
+.fiche-pat .cr-boite{padding:0;overflow:hidden;border-radius:20px}
+.fiche-pat .cr-boite>*:not(.fp-hero){margin-left:20px!important;margin-right:20px!important}
+.fiche-pat .cr-boite>.toolbar:last-child{margin-bottom:18px!important}
+.fp-hero{position:relative;display:flex;align-items:center;gap:16px;padding:18px 22px 16px;margin-bottom:16px;color:#fff;
+  background:radial-gradient(500px 160px at 92% -20%,rgba(255,255,255,.22),transparent 70%),linear-gradient(120deg,var(--hc) 0%,color-mix(in srgb,var(--hc) 70%,var(--hc2)) 70%,var(--hc2) 100%)}
+.fp-hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;opacity:.25;background:no-repeat bottom/100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 40' preserveAspectRatio='none'%3E%3Cpath d='M0 25 C200 5 400 10 600 22 S1000 38 1200 18 V40 H0z' fill='white'/%3E%3C/svg%3E");pointer-events:none}
+.fp-av{flex:none;width:58px;height:58px;border-radius:18px;display:grid;place-items:center;font-size:22px;font-weight:800;letter-spacing:.02em;background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 18px -10px rgba(0,0,0,.5)}
+.fp-hero-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.fp-nom{font-size:23px;font-weight:800;letter-spacing:-.01em;line-height:1.1}.fp-nom span{font-weight:500;opacity:.92}
+.fp-sous{font-size:12.5px;opacity:.85}
+.fp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.fp-chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff}
+.fp-chip img.logo-an{height:16px;margin:0;background:#fff;border-radius:4px;padding:1px}
+.fp-chip-iah{background:#fff;color:#1d2330;border-color:#fff}.fp-chip-iah b{font-size:14px}
+.fp-chip-iah.sev-s{background:#ffe3e0;color:#a61e12;border-color:#ffc9c2}
+.fp-chip-iah.sev-m{background:#fff0d6;color:#8a5200;border-color:#ffd9a0}
+.fp-chip-iah.sev-l{background:#fff8d6;color:#7a5c00;border-color:#ffe58a}
+.fp-lieux{display:flex;gap:6px;flex-wrap:wrap}
+.fp-lieu{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 7px;border-radius:999px;border:1.5px dashed var(--line-strong);background:var(--card);color:var(--muted);font-weight:700;font-size:13px;cursor:pointer}
+.fp-lieu img.logo-an{height:18px;margin:0;filter:grayscale(1);opacity:.6}
+.fp-lieu.on{border-style:solid;border-color:var(--fc);background:color-mix(in srgb,var(--fc) 12%,var(--card));color:var(--fc)}
+.fp-lieu.on img.logo-an{filter:none;opacity:1}
+.fp-lieu.fixe{cursor:default}
+.fp-chip-st.st-termine{background:#d3f5e0;color:#11633a;border-color:#b5ebc9}
+.fp-chip-inf{background:#ff922b;border-color:#ff922b}
+.fp-x{flex:none;align-self:flex-start;width:36px;height:36px;border-radius:12px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);color:#fff;font-size:16px;cursor:pointer;padding:0}
+.fp-x:hover{background:rgba(255,255,255,.28)}
+.fiche-pat .fp-grille{padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--accent) 5%,var(--surface2));border:1px solid color-mix(in srgb,var(--accent) 14%,var(--line))}
+.fiche-pat .fp-champ>span{font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:color-mix(in srgb,var(--accent) 55%,var(--muted))}
+.fiche-pat .fp-champ input,.fiche-pat .fp-champ select,.fiche-pat .fp-champ textarea{border-radius:10px;padding:6px 10px;border:1px solid color-mix(in srgb,var(--line-strong) 70%,transparent);background:var(--field);font-weight:500}
+.fiche-pat .fp-champ select.st-termine{background:#e3f6ea;border-color:#b8e5c8;color:#11633a}
+.fiche-pat .fp-bloc{border-top:0;margin-top:10px;padding:9px 14px;border-radius:14px;background:var(--surface2);border:1px solid var(--line)}
+.fiche-pat .dp{gap:12px}
+.fiche-pat .dp-c{--sc:#5b6475;border:1px solid color-mix(in srgb,var(--sc) 22%,var(--line));border-left:5px solid var(--sc);border-radius:16px;padding:12px 16px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--sc) 7%,var(--card)),var(--card) 70%);box-shadow:0 8px 20px -18px color-mix(in srgb,var(--sc) 80%,transparent)}
+.fiche-pat .dp-exam{--sc:#4c5bd4}.fiche-pat .dp-app{--sc:#0f9488}.fiche-pat .dp-eff{--sc:#2f9e44}.fiche-pat .dp-ech{--sc:#e8590c}.fiche-pat .dp-reg{--sc:#7048e8}
+.fiche-pat .dp-c h4{font-size:15.5px;align-items:center;color:color-mix(in srgb,var(--sc) 70%,var(--ink));margin-bottom:10px}
+.fiche-pat .dp-c h4>i{font-style:normal;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:10px;font-size:16px;background:color-mix(in srgb,var(--sc) 16%,transparent)}
+.fiche-pat .dp-l{border-bottom-style:solid;border-color:color-mix(in srgb,var(--sc) 10%,var(--line));padding:4px 0}
+.fiche-pat .dp-l>b{font-weight:700}
+.fiche-pat .dp-kpi{gap:8px}
+.fiche-pat .dp-kpi>div{border:0;border-radius:12px;padding:8px 10px;background:color-mix(in srgb,var(--sc) 9%,var(--surface2));font-weight:600}
+.fiche-pat .dp-kpi b{font-size:19px;font-weight:800;margin-top:2px}
+.fiche-pat .fp-hist{--sc:#5b6475;border-top:0;margin-top:12px;padding:0;border-radius:16px;border:1px solid color-mix(in srgb,var(--sc) 20%,var(--line));overflow:hidden;background:var(--card)}
+.fiche-pat .fp-h-cons{--sc:#1f3366}.fiche-pat .fp-h-ev{--sc:#7048e8}.fiche-pat .fp-h-cpt{--sc:#b7791f}
+.fiche-pat .fp-hist>summary{margin:0;padding:10px 16px;font-size:14.5px;background:color-mix(in srgb,var(--sc) 10%,var(--card));color:color-mix(in srgb,var(--sc) 75%,var(--ink));border-bottom:1px solid color-mix(in srgb,var(--sc) 15%,var(--line))}
+.fiche-pat .fp-hist>summary .hint{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:var(--sc);color:#fff;font-weight:700;font-size:11.5px}
+.fiche-pat .fp-hist>:not(summary){margin:8px 12px 12px}
+.fiche-pat .fp-t th{text-transform:uppercase;letter-spacing:.04em;font-size:11px;padding:6px 8px;background:var(--surface2)}
+.fiche-pat .fp-t td{padding:6px 8px}
+.fiche-pat .fp-t tr.fp-courante td{background:color-mix(in srgb,var(--sc) 10%,transparent)}
+.fiche-pat .fp-t tr.fp-courante td:first-child{box-shadow:inset 4px 0 0 var(--sc)}
+.fiche-pat .fp-ev{gap:0;position:relative;padding-left:4px}
+.fiche-pat .fp-ev-l{grid-template-columns:92px 30px 1fr;border-bottom:0;padding:5px 4px;align-items:start;position:relative}
+.fiche-pat .fp-ev-l>span:nth-child(2){display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--sc) 12%,var(--card));border:2px solid color-mix(in srgb,var(--sc) 35%,transparent);font-size:12px;position:relative;z-index:1}
+.fiche-pat .fp-ev-l:not(:last-child)>span:nth-child(2)::after{content:"";position:absolute;top:24px;left:50%;width:2px;height:22px;margin-left:-1px;background:color-mix(in srgb,var(--sc) 25%,transparent)}
+.fiche-pat .fp-ev-l>div{padding:3px 10px;border-radius:10px;background:var(--surface2)}
+.fiche-pat .fp-ev-d{padding-top:5px;font-weight:600}
+.fiche-pat .cr-boite>.toolbar:last-child button{border-radius:10px;padding:5px 12px}
 .hd-saut{flex-basis:100%;height:0;order:8}
 header .nav-rubriques{order:9}
 header .sous-nav{order:10;flex-basis:auto!important;margin-top:0!important;align-self:center;padding-left:6px!important;border-left:1px solid color-mix(in srgb,var(--site-c) 18%,var(--line))!important;border-radius:0!important}
@@ -1957,7 +2017,11 @@ const SITE_TOUS_KEY='suiviSommeil_siteTous';
 const sitesTous = () => { try{ return localStorage.getItem(SITE_TOUS_KEY)==='1'; }catch(e){ return false; } };
 const choisirSite = a => { try{ if(a==='tous') localStorage.setItem(SITE_TOUS_KEY,'1'); else { localStorage.setItem(SITE_TOUS_KEY,'0'); localStorage.setItem(SITE_KEY, a==='PSG'?'PSG':'PG'); } }catch(e){}
   document.documentElement.dataset.site=sitesTous()?'tous':siteActif(); };
-const siteOkA = a => sitesTous() || a==null || a==='?' || (siteActif()==='PSG' ? a==='PSG' : a!=='PSG');
+const siteOkA = (a, k) => sitesTous() || a==null || a==='?' || (siteActif()==='PSG' ? a==='PSG' : a!=='PSG') || (k!=null && lieuxNotes(k).includes(siteActif()));
+// Patient vu aussi à l'autre lieu (noté dans sa fiche, champ « Vu à ») : il apparaît dans les listes de patients des deux lieux
+const lieuxNotes = k => (((state.rdv||{})[k]||{}).lieux)||[];
+const lieuxExamens = k => [...new Set(state.consults.filter(x=>patientKey(x)===k && (x.analyse==='PG'||x.analyse==='PSG')).map(x=>x.analyse))];
+const lieuxPatient = k => [...new Set([...lieuxExamens(k), ...lieuxNotes(k)])];
 // Sélecteur tout en haut de la page : régit tout le document
 function majSiteGlobal(){ const z=document.getElementById('site-global'); if(!z) return; const t=sitesTous(), s=siteActif();
   document.documentElement.dataset.site=t?'tous':s;
@@ -2609,9 +2673,9 @@ function blocHistoriquePatient(c, k, o){
   const tCpt=A.length?`<table class="fp-t"><thead><tr><th>Date</th><th>Lieu</th><th>Acte</th><th>Nature</th><th>Code</th><th>Facturé</th><th>Réglé</th><th>Mode</th><th>Commentaire</th></tr></thead><tbody>${A.map(a=>`<tr><td>${fmtDate(a.date)}</td><td>${logoAnalyse(a.site)}</td><td>${esc(COMPTA_TYPES[a.type]||a.type)}${a.sous?' '+esc(a.sous):''}</td><td>${esc(a.e.nature||'')}</td><td>${esc(a.e.code||'')}</td>
     <td class="st-v">${a.e.fact?fmtEuro(nbEuro(a.e.fact)):'<span class="muted">—</span>'}</td><td class="st-v">${a.e.regl?fmtEuro(nbEuro(a.e.regl)):'<span class="muted">—</span>'}</td><td>${(a.e.fact||a.e.regl)?esc(a.e.mode||''):''}</td><td class="hint">${esc(a.d.com||'')}</td></tr>`).join('')}
     <tr class="fp-tot"><td colspan="5">Total (${A.length} acte${A.length>1?'s':''})</td><td class="st-v">${fmtEuro(totF)}</td><td class="st-v">${fmtEuro(totR)}</td><td colspan="2"></td></tr></tbody></table>`:'<p class="muted" style="margin:0">Aucun acte en comptabilité.</p>';
-  return `<details class="fp-hist" open><summary>🗂 Consultations <span class="hint">${cs.length}</span></summary>${tCons}</details>
-    <details class="fp-hist" open><summary>📅 Historique : rendez-vous, messages, échanges avec le prestataire <span class="hint">${ev.length}</span></summary>${tEv}</details>
-    <details class="fp-hist" open><summary>💶 Comptabilité <span class="hint">${A.length?`${A.length} acte${A.length>1?'s':''} · facturé ${fmtEuro(totF)} · réglé ${fmtEuro(totR)}`:'aucun acte'}</span></summary>${tCpt}</details>`;
+  return `<details class="fp-hist fp-h-cons" open><summary>🗂 Consultations <span class="hint">${cs.length}</span></summary>${tCons}</details>
+    <details class="fp-hist fp-h-ev" open><summary>📅 Historique : rendez-vous, messages, échanges avec le prestataire <span class="hint">${ev.length}</span></summary>${tEv}</details>
+    <details class="fp-hist fp-h-cpt" open><summary>💶 Comptabilité <span class="hint">${A.length?`${A.length} acte${A.length>1?'s':''} · facturé ${fmtEuro(totF)} · réglé ${fmtEuro(totR)}`:'aucun acte'}</span></summary>${tCpt}</details>`;
 }
 // Ouvrir la fiche d'un patient depuis n'importe quelle page : élément avec data-fiche-id (identifiant de consultation) ou data-fiche-k (clé du patient)
 document.addEventListener('click', e=>{
@@ -2635,14 +2699,14 @@ function blocDossierPPC(c, k, o){
   const mails=(o.mails||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const inst=(o.install||'').trim();
   return `<div class="dp">
-    <div class="dp-c"><h4>🧪 Examen du sommeil</h4>
+    <div class="dp-c dp-exam"><h4><i>🧪</i> Examen du sommeil</h4>
       ${ligne('Date', fmtDate(dateExamen(init))||'—')}
       ${ligne('Examen', init.analyse?`${logoAnalyse(init.analyse)} ${esc(LIB_ANALYSE[init.analyse]||init.analyse)} (${init.analyse==='PSG'?'polysomnographie':'polygraphie'})`:'')}
       ${ligne('IAH initial', init.iah?`<span class="${classeIAH(init.iah)}">${esc(init.iah)} /h</span>${sev?` <span class="badge ${sev.cls}">${sev.label}</span>`:''}`:'—')}
       ${detailsPoly?`<div class="dp-l dp-pl"><span>Détails</span><b>${esc(detailsPoly)}</b></div>`:''}
       ${ligne('Adressé par', esc(init.adresseur||''))}
       ${exams.length>1?`<div class="dp-l dp-pl"><span>Autres examens</span><b>${exams.slice(1).map(x=>`${fmtDate(dateExamen(x))} (IAH ${esc(x.iah||'?')})`).join(' · ')}</b></div>`:''}</div>
-    <div class="dp-c"><h4>🫁 Appareillage</h4>
+    <div class="dp-c dp-app"><h4><i>🫁</i> Appareillage</h4>
       ${ligne('Prestataire', presta?`${logoPresta(presta)} ${esc(presta)}`:'<span class="muted">non renseigné</span>')}
       ${ligne('Traitement / appareil', esc(o.appareil||''))}
       ${ligne('ALD', o.ald?'oui':'')}
@@ -2658,11 +2722,11 @@ function blocDossierPPC(c, k, o){
       ${inst?`<div class="dp-inst"><span>Début d’installation</span><div>${esc(inst)}</div></div>`:''}
       ${presta?`<div style="margin-top:6px">${boutonTelesuivi(presta,true)}</div>`:''}</div>
     ${blocReglages(o)}
-    <div class="dp-c dp-large"><h4>📈 Efficacité du traitement ${l?`<span class="hint">dernier rapport du ${fmtDate(l.date)}${delai!=null?` · ${delai} mois après l’examen`:''}</span>`:''}</h4>
+    <div class="dp-c dp-large dp-eff"><h4><i>📈</i> Efficacité du traitement ${l?`<span class="hint">dernier rapport du ${fmtDate(l.date)}${delai!=null?` · ${delai} mois après l’examen`:''}</span>`:''}</h4>
       ${s.length?`<div class="dp-kpi"><div><span>IAH résiduel</span><b>${cellIAHres(l.iahRes)}</b></div><div><span>Observance</span><b>${cellObs(l.obs)}</b></div><div><span>Nuits ≥ 4 h</span><b>${l.obsPct?esc(l.obsPct)+' %':'—'}</b></div>${l.pMed?`<div><span>Pression médiane</span><b>${cellP(l.pMed)}</b></div>`:''}<div><span>${l.pPct==90?'P90':'P95'}</span><b>${cellP(l.p95,l.pPct)}</b></div><div><span>Fuites</span><b>${cellFuites(l.fuites,false)}</b></div><div><span>Fuites ${l.fPct==90?'90e':'95e'} c.</span><b>${cellFuites(l.fuitesP95,true,l.fPct)}</b></div></div>
         ${s.length>1?`<table class="dp-t"><thead><tr><th>Rapport</th><th>IAH rés.</th><th>Observance</th><th>≥ 4 h</th><th>Pression</th><th>Fuites</th><th>Fuites 95e</th><th>Commentaire</th></tr></thead><tbody>${s.slice().reverse().slice(0,12).map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${cellIAHres(x.iahRes)}</td><td>${cellObs(x.obs)}</td><td>${x.obsPct?esc(x.obsPct)+' %':'—'}</td><td>${cellP(x.p95,x.pPct)}</td><td>${cellFuites(x.fuites,false)}</td><td>${cellFuites(x.fuitesP95,true,x.fPct)}</td><td class="hint">${esc(x.commentaire||'')}</td></tr>`).join('')}</tbody></table>${s.length>12?`<p class="hint">… ${s.length-12} rapport(s) plus ancien(s) dans la fiche PPC.</p>`:''}`:''}`
         :'<p class="muted" style="margin:0">Aucun rapport de télésuivi importé.</p>'}</div>
-    <div class="dp-c dp-large"><h4>📨 Échanges avec le prestataire <span class="hint">${mails.length?mails.length+' mail'+(mails.length>1?'s':''):''}</span></h4>
+    <div class="dp-c dp-large dp-ech"><h4><i>📨</i> Échanges avec le prestataire <span class="hint">${mails.length?mails.length+' mail'+(mails.length>1?'s':''):''}</span></h4>
       ${mails.length?mails.map(m=>`<div class="dp-mail"><div class="dp-mh">${m.presta?logoPresta(m.presta):''}<b>${fmtDate(m.date)||''}</b> <span class="hint">${esc(m.objet||'')}</span></div>${m.msg?`<div>${esc(m.msg)}</div>`:''}${(m.pj||[]).length?`<div class="hint">📎 ${m.pj.map(esc).join(', ')}</div>`:''}</div>`).join('')
         :'<p class="muted" style="margin:0">Aucun mail de prestataire intégré pour ce patient. Les prochains mails intégrés (📨 Mails prestataires) s’afficheront ici.</p>'}</div>
   </div>`;
@@ -2676,15 +2740,19 @@ function fichePatient(c){
   const age=o.ddn?Math.floor((Date.now()-new Date(o.ddn))/31557600000):null;
   const fond=document.createElement('div'); fond.className='cr-modal fiche-pat';
   fond.innerHTML=`<div class="cr-boite" style="width:min(1020px,100%)">
-    <div class="toolbar" style="margin:0 0 10px"><b style="font-size:17px">${esc(c.nom)} ${esc(c.prenom||'')}</b>
-      ${aInformer(c)?'<span class="a-informer-l">À informer</span>':''}<span class="hint">${[o.ddn?'né(e) le '+fmtDate(o.ddn)+(age!=null?` (${age} ans)`:''):'', !o.ddn&&o.age&&o.age.ans?`${o.age.ans} ans (au ${fmtDate(o.age.le)})`:'', o.ville&&o.ville!==o.adresse?esc(o.ville):'', o.tel?'📱 '+esc(o.tel):'', o.telFixe?'☎ '+esc(o.telFixe):''].filter(Boolean).join(' · ')}</span>
-      <div class="spacer"></div><button class="small" id="fp-fermer">✕ Fermer</button></div>
+    <div class="fp-hero" style="--hc:${c.analyse==='PSG'?'#3d3a7a':c.analyse==='PG'?'#1f3366':'#5b4fc9'};--hc2:${c.analyse==='PSG'?'#8a4f80':'#3f62b5'}">
+      <div class="fp-av" aria-hidden="true">${esc(((c.nom||'?')[0]+((c.prenom||'')[0]||'')).toUpperCase())}</div>
+      <div class="fp-hero-t"><div class="fp-nom">${esc(c.nom)} <span>${esc(c.prenom||'')}</span></div>
+      <div class="fp-chips">${lieuxPatient(k).map(a=>`<span class="fp-chip fp-chip-lieu">${logoAnalyse(a)}${esc(LIB_ANALYSE[a])}</span>`).join('')}${c.iah?`<span class="fp-chip fp-chip-iah ${sev?sev.cls:''}">IAH <b>${esc(c.iah)}</b>${sev?' · '+esc(sev.label):''}</span>`:''}<span class="fp-chip fp-chip-st st-${st}">${esc((STATUTS.find(y=>y.v===st)||{}).label||'')}</span>${c.traitement?`<span class="fp-chip fp-chip-tt">${c.traitement==='PPC'?'🫁':c.traitement==='OAM'?'🦷':'💊'} ${esc(c.traitement)}${c.prestataire&&c.traitement==='PPC'?' · '+esc(c.prestataire):''}</span>`:''}${aInformer(c)?'<span class="fp-chip fp-chip-inf">⚠ À informer</span>':''}</div>
+      <span class="fp-sous">${[o.ddn?'né(e) le '+fmtDate(o.ddn)+(age!=null?` (${age} ans)`:''):'', !o.ddn&&o.age&&o.age.ans?`${o.age.ans} ans (au ${fmtDate(o.age.le)})`:'', o.ville&&o.ville!==o.adresse?esc(o.ville):'', o.tel?'📱 '+esc(o.tel):'', o.telFixe?'☎ '+esc(o.telFixe):''].filter(Boolean).join(' · ')}</span></div>
+      <button class="fp-x" id="fp-fermer" title="Fermer (Échap)">✕</button></div>
     <div class="fp-grille">
       ${champ('Nom',`<input data-ff="nom" value="${esc(c.nom)}">`)}
       ${champ('Prénom',`<input data-ff="prenom" value="${esc(c.prenom||'')}">`)}
       ${champ('Date de consultation',`<input type="date" data-ff="date" value="${esc(c.date||'')}">`)}
       ${champ('IAH'+(sev?` <span class="badge ${sev.cls}">${sev.label}</span>`:''),`<input data-ff="iah" class="${classeIAH(c.iah)}" value="${esc(c.iah||'')}" inputmode="decimal">`)}
       ${champ('Analyse',`<select data-ff="analyse">${opt([['','—'],...ANALYSES.map(a=>[a,LIB_ANALYSE[a]]),['?','Je ne sais pas (PMB ou Somnum)']],c.analyse)}</select>`)}
+      ${champ('Vu à',`<span class="fp-lieux">${['PG','PSG'].map(a=>{ const ex=lieuxExamens(k).includes(a), on=ex||lieuxNotes(k).includes(a); return `<button type="button" class="fp-lieu${on?' on':''}${ex?' fixe':''}" data-lieu="${a}" style="--fc:${a==='PSG'?'#3d3a7a':'#1f3366'}" title="${ex?'Examen fait à '+LIB_ANALYSE[a]:on?'Cliquer pour retirer':'Cliquer pour noter que ce patient a aussi été vu à '+LIB_ANALYSE[a]}">${logoAnalyse(a)}${on?'✓ ':'+ '}${LIB_ANALYSE[a]}</button>`; }).join('')}</span>`)}
       ${champ('Statut',`<select data-ff="statut" class="st-${st}">${opt(STATUTS.map(x=>[x.v,x.label]),st)}</select>`)}
       ${champ('Contact avec le patient',`<select data-ff="info">${opt([['','Pas encore informé'],['Doctolib','Doctolib'],['Appel','Téléphone']],c.info)}</select>`)}
       ${champ('Traitement',`<select data-ff="traitement">${opt(TRAITEMENTS,c.traitement)}</select>`)}
@@ -2724,6 +2792,8 @@ function fichePatient(c){
     if(['statut','traitement','iah','info','nom','prenom'].includes(f)){ render(); modifie=false; fichePatient(c); }
   });
   fond.querySelectorAll('[data-fr]').forEach(el=>el.onchange=()=>{ const f=el.dataset.fr; rdvInfo(k)[f]=f==='nir'?el.value.replace(/\D/g,''):el.value.trim(); save(); if(f==='nir') el.value=fmtNir(rdvInfo(k).nir); });
+  fond.querySelectorAll('[data-lieu]').forEach(b=>b.onclick=e=>{ e.preventDefault(); const a=b.dataset.lieu; if(lieuxExamens(k).includes(a)){ toast('Examen fait à '+LIB_ANALYSE[a]+' : ce lieu est noté d’office'); return; }
+    const r=rdvInfo(k), l=new Set(r.lieux||[]); l.has(a)?l.delete(a):l.add(a); r.lieux=[...l]; if(!r.lieux.length) delete r.lieux; save(); modifie=true; render(); modifie=false; fichePatient(c); });
   bindIconesDocs(fond); bindTelesuivi(fond);
   const cbA=fond.querySelector('[data-alertes-pat]'); if(cbA) cbA.onchange=()=>{ rdvInfo(k).alertes=cbA.checked; save(); majBadgeAlertes(); toast(cbA.checked?'🔔 Alertes de suivi activées pour ce patient':'Alertes désactivées pour ce patient'); };
   fond.querySelectorAll('[data-autre]').forEach(b=>b.onclick=()=>{ const x=state.consults.find(y=>y.id===b.dataset.autre); if(x){ fermer(); fichePatient(x); } });
@@ -2964,7 +3034,7 @@ const ordrePC = () => { const o=((state.reglages||{}).pcOrdre||[]).filter(i=>PPC
 // la 1re colonne affichée s'étire, les autres gardent leur largeur
 const gabaritPC = (L=largeursPC()) => ordrePC().map((i,j)=>j===0?`minmax(${L[i]}px,1fr)`:`${L[i]}px`).join(' ');
 function cartesPPC(tous){
-  const q=norm(viewPPC.q), L=tous.filter(p=>siteOkA(p.analyse) && (!q || norm(p.nom+' '+p.prenom).includes(q) || norm(p.prenom+' '+p.nom).includes(q)));
+  const q=norm(viewPPC.q), L=tous.filter(p=>siteOkA(p.analyse, p.key) && (!q || norm(p.nom+' '+p.prenom).includes(q) || norm(p.prenom+' '+p.nom).includes(q)));
   if(!L.length) return `<div class="card empty">${tous.length?'Aucun patient pour cette recherche.':'Aucun patient sous PPC. Choisissez « PPC » dans la colonne Traitement du tableau des consultations.'}</div>`;
   const init=new Map(); for(const c of state.consults){ const d=dateExamen(c); if(!estDate(d)) continue; const k=patientKey(c); if(!init.has(k) || d<init.get(k)) init.set(k,d); }
   const obsH=p=>parseObs(p.l.obs), alerte=p=>{ const h=obsH(p); return h!=null && h<4; };
@@ -3207,7 +3277,7 @@ function renderPPCList(){
   const tous=ppcPatients().map(p=>{ const s=suivis(p.key); return {...p, s, l:s[s.length-1]||{}, rv:(state.rdv||{})[p.key]||{}}; });
   const nb=p=>tous.filter(x=>p==='__none'?!x.prestataire:x.prestataire===p).length;
   const q=norm(viewPPC.q);
-  let pts=tous.filter(p=>siteOkA(p.analyse) && (!viewPPC.presta || (viewPPC.presta==='__none'?!p.prestataire:p.prestataire===viewPPC.presta))
+  let pts=tous.filter(p=>siteOkA(p.analyse, p.key) && (!viewPPC.presta || (viewPPC.presta==='__none'?!p.prestataire:p.prestataire===viewPPC.presta))
     && (!q || norm(p.nom+' '+p.prenom).includes(q) || norm(p.prenom+' '+p.nom).includes(q)));
   const k=viewPPC.sortKey;
   const val=p=>({nom:p.nom, prenom:p.prenom, prestataire:p.prestataire, iah:num(p.iah), date:p.l.date, iahRes:num(p.l.iahRes), obs:parseObs(p.l.obs),
@@ -4720,7 +4790,7 @@ function renderOAM(){
   const tous=oamPatients().map(p=>({...p, o:(state.oam||{})[p.key]||{}}));
   const filtres={'':()=>true, nr:p=>!p.o.realise, oui:p=>p.o.realise==='Oui', non:p=>p.o.realise==='Non', cours:p=>p.o.realise==='En cours', ctrl:p=>controleAFaire(p.o), fait:p=>p.o.controle==='Faite'};
   const q=norm(viewOAM.q);
-  const pts=tous.filter(p=>siteOkA(p.analyse) && filtres[viewOAM.filtre||''](p) && (!q || norm(p.nom+' '+p.prenom).includes(q) || norm(p.prenom+' '+p.nom).includes(q)));
+  const pts=tous.filter(p=>siteOkA(p.analyse, p.key) && filtres[viewOAM.filtre||''](p) && (!q || norm(p.nom+' '+p.prenom).includes(q) || norm(p.prenom+' '+p.nom).includes(q)));
   const val=p=>({nom:p.nom, prenom:p.prenom, iah:num(p.iah), dateTest:(p.poly&&p.poly.date)||p.date, realise:p.o.realise, medecin:p.o.medecin, datePose:p.o.datePose,
     controle:p.o.controle, dateControle:p.o.dateControle, iahControle:num(p.o.iahControle), commentaire:p.o.commentaire||p.commentaire})[viewOAM.sortKey];
   pts.sort((a,b)=>cmpVals(val(a),val(b),viewOAM.sortDir) || cmpVals(a.nom+' '+a.prenom,b.nom+' '+b.prenom,1));
@@ -5970,7 +6040,7 @@ const libAppareil = m => m?[m.marque, m.modele].filter(Boolean).join(' '):'';
 // Encadré « Réglages de l'appareil » (fiche du patient et fiche PPC) : dernier rapport lu
 function blocReglages(o){
   const m=o.machine; if(!m) return '';
-  return `<div class="dp-c dp-large rg-bloc"><h4>⚙️ Réglages de l’appareil <span class="hint">rapport du ${fmtDate(m.date)||'?'}</span></h4>
+  return `<div class="dp-c dp-large rg-bloc dp-reg"><h4><i>⚙️</i> Réglages de l’appareil <span class="hint">rapport du ${fmtDate(m.date)||'?'}</span></h4>
     <div class="rg-tete"><b>${esc(libAppareil(m)||'Appareil')}</b>${m.sn?` <span class="hint">n° de série ${esc(m.sn)}</span>`:''}</div>
     ${m.reglages.length?`<div class="rg-grille">${m.reglages.map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div>`:'<p class="muted" style="margin:0">Aucun réglage lu dans le rapport.</p>'}</div>`;
 }
