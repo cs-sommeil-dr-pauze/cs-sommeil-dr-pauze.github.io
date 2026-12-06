@@ -1237,6 +1237,8 @@ details.fp-edit[open]>summary{border-bottom:1px solid var(--line)}
 .fr-ici-t{cursor:pointer}.fr-ici-t:hover{filter:brightness(1.15);text-decoration:underline}
 .fr-pop{width:min(440px,100%)}
 .lien-patient{all:unset;cursor:pointer;border-radius:6px;padding:1px 3px}.lien-patient:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}.lien-patient:hover b{text-decoration:underline}
+.maj-app{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:200;display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:min(760px,94vw);padding:10px 14px;border-radius:14px;background:#fff8db;color:#5c4400;border:1px solid #f0c94a;box-shadow:0 12px 30px -12px rgba(0,0,0,.45);font-size:13.5px}
+.maj-app span{flex:1;min-width:220px}
 .fp-chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff}
 .fp-chip img.logo-an{height:16px;margin:0;background:#fff;border-radius:4px;padding:1px}
 .fp-chip-iah{background:#fff;color:#1d2330;border-color:#fff}.fp-chip-iah b{font-size:14px}
@@ -2928,7 +2930,7 @@ function vueFicheHTML(c, k, o, age, sev){
     ${it('📨','Patient informé', c.info?esc(c.info==='Appel'?'par téléphone':'par '+c.info):'<span class="muted">pas encore</span>')}
     ${it(c.traitement==='PPC'?ICONE_PPC:c.traitement==='OAM'?ICONE_OAM:'💊','Traitement', c.traitement?`${esc(c.traitement)}${c.traitement==='PPC'&&c.prestataire?` <span class="fv-presta">${logoPresta(c.prestataire)}${esc(c.prestataire)}</span>`:''}`:'')}
     ${it('🩺','Médecin adresseur', c.adresseur?`<button class="lien-adr" data-adr="${esc(c.adresseur)}" title="Voir tous les patients adressés par ce médecin">${esc(c.adresseur)}</button>`:'')}
-    ${it('📣','Annonce des résultats', estDate(o.annonce)?fmtDate(o.annonce):'')}
+    ${it('📣','Annonce des résultats', estDate(o.annonce)?fmtDate(o.annonce):(c.traitement==='PPC'||c.traitement==='OAM'||o.annonce==='fait')?'faite <span class="muted">(date non notée)</span>':'')}
     ${it('📱','Téléphone', [o.tel&&tel(o.tel), o.telFixe&&'☎ '+tel(o.telFixe)].filter(Boolean).join(' · '))}
     ${it('🎂','Date de naissance', o.ddn?fmtDate(o.ddn)+(age!=null?` <span class="muted">(${age} ans)</span>`:''):'')}
     ${it('✉️','E-mail', o.email?`<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>`:'')}
@@ -4282,7 +4284,8 @@ function parcoursPatient(k){
   const ex=cs.map(x=>dateExamen(x)||x.date).filter(estDate).sort(), dEx=ex[ex.length-1]||'';
   const contact=!!((o.messages||[]).length || (o.appel&&o.appel.etat) || ((o.prep||{}).moyens||[]).length);
   const annonce=estDate(o.annonce)?o.annonce:'';
-  const annonceFaite=(annonce&&annonce<=auj) || o.annonce==='fait' || (!annonce && cs.some(x=>x.analyse!=='PSG'&&x.info)) || (dEx && dEx<plusMois(auj,-6));
+  const annonceFaite=!!tr || (annonce&&annonce<=auj) || o.annonce==='fait' || // sous PPC ou OAM : l'annonce a forcément eu lieu
+    (!annonce && cs.some(x=>x.analyse!=='PSG'&&x.info)) || (dEx && dEx<plusMois(auj,-6));
   let etape;
   if(annonceFaite || (!dEx && !annonce && (tr || cs.some(x=>x.statut==='termine'&&x.iah)))) etape=tr?'suivi':'termine';
   else if(annonce || (dEx && dEx<=auj) || cs.some(x=>x.poseFaite)) etape='annonce';
@@ -4300,7 +4303,7 @@ function frisePatient(k, compact){
   const dd=(d,pref='')=>pref+fmtDate(d), sansTr=par.etape==='termine'&&!par.tr?'sans PPC ni OAM':'si PPC ou OAM', E=[];
   const poseF=cs.some(x=>x.poseFaite);
   E.push({id:'pose', ic:'🧪', lib:psg?'Pose du polysomnographe':'Pose du polygraphe', court:'Pose', ...(ex?{st:ex.d<=auj||poseF?'fait':'prevu', txt:dd(ex.d)}:poseF?{st:'fait', txt:'faite'}:{st:'attente', txt:'date à fixer'})});
-  E.push({id:'annonce', ic:'📣', lib:'Annonce des résultats', court:'Annonce', ...(estDate(o.annonce)?{st:o.annonce<=auj?'fait':'prevu', txt:dd(o.annonce)}:o.annonce==='fait'?{st:'fait', txt:'faite'}
+  E.push({id:'annonce', ic:'📣', lib:'Annonce des résultats', court:'Annonce', ...(par.tr?{st:'fait', txt:estDate(o.annonce)?dd(o.annonce):'faite'}:estDate(o.annonce)?{st:o.annonce<=auj?'fait':'prevu', txt:dd(o.annonce)}:o.annonce==='fait'?{st:'fait', txt:'faite'}
     :(par.etape==='suivi'||par.etape==='termine')?{st:'fait', txt:'faite'}:{st:'attente', txt:ex&&ex.d<=auj?'à programmer':'après l’examen'})});
   const pc=(o.ponctuels||[]).filter(estDate).sort(), dp=pc[pc.length-1];
   if(dp) E.push({id:'ponct', ic:'🩺', lib:'Consultation ponctuelle', court:'Ponctuelle', st:dp<=auj?'fait':'prevu', txt:dd(dp)+(pc.length>1?` (${pc.length} fois)`:'')});
@@ -4381,7 +4384,7 @@ function renderSuiviVue(v){
     const libPose=p=>p.c.analyse==='PSG'?'Pose du polysomnographe (Somnum)':'Pose du polygraphe (PMB)';
     // résumé du patient : pose, annonce, traitement, prochain renouvellement
     const resumeH=(p,e)=>{ const n=e||p.ech.find(x=>!x.traite&&!x.planif)||p.ech[0];
-      return `<div class="sv2-res"><span title="Date de l’examen (pose de l’appareil)">🧪 Pose <b>${dc(p.par.dEx)}</b></span><span title="Consultation d’annonce des résultats">📣 Annonce <b>${dc(p.par.annonce)}</b></span>${p.par.tr?`<span>${trH(p)}</span>`:p.par.etape==='termine'?'<span>sans PPC ni OAM</span>':''}${n?`<span title="${esc(n.lib)} — ${esc(n.base)}">🔁 Renouvellement <b>${fmtDate(n.date)}</b></span>`:''}</div>`; };
+      return `<div class="sv2-res"><span title="Date de l’examen (pose de l’appareil)">🧪 Pose <b>${dc(p.par.dEx)}</b></span><span title="Consultation d’annonce des résultats">📣 Annonce <b>${p.par.annonce?dc(p.par.annonce):p.par.tr?'faite':'—'}</b></span>${p.par.tr?`<span>${trH(p)}</span>`:p.par.etape==='termine'?'<span>sans PPC ni OAM</span>':''}${n?`<span title="${esc(n.lib)} — ${esc(n.base)}">🔁 Renouvellement <b>${fmtDate(n.date)}</b></span>`:''}</div>`; };
     const MOY=[['mail','✉️ Mail'],['doctolib','📨 Doctolib'],['appel','📞 Appel']];
     const chipsH=(cible,on)=>`<span class="sv2-moy" title="Par quel moyen le patient a été informé (cliquer pour cocher / décocher)"><span class="hint">Informé par</span>${MOY.map(([m,l])=>`<button class="sv2-chip${on.includes(m)?' on':''}" data-moy="${m}" data-cible="${cible}" aria-pressed="${on.includes(m)}">${l}</button>`).join('')}</span>`;
     const moyPrep=p=>{ const pr=p.par.o.prep||{}, dep=plusMois(p.par.dEx||auj,-3), der=(p.par.o.messages||[]).filter(m=>(m.date||'')>=dep).map(m=>m.appel?'appel':m.mail?'mail':'doctolib');
@@ -9902,6 +9905,27 @@ function sauvContinu(){
     ecritureEnCours=true; try{ await sauvegarderDansDossier(false); } finally{ ecritureEnCours=false; }
   },30000);
 }
+// Nouvelle version de l'application : le fichier HTML du dossier de sauvegarde (Drive) a-t-il changé depuis l'ouverture de l'onglet ?
+// (lecture seule, sans demander d'autorisation ; rien ne sort de l'ordinateur)
+let majAppBase=null, majAppPlusTard=0;
+async function verifierMajApp(){
+  if(document.querySelector('.maj-app') || Date.now()<majAppPlusTard) return;
+  let h=null; try{ h=await DocsCR.get('dossierSauvegarde'); }catch(e){} if(!h) return;
+  try{ if(await h.queryPermission({mode:'read'})!=='granted') return;
+    const nom=decodeURIComponent((location.pathname||'').split('/').pop()||'')||'suivi_sommeil.html';
+    const f=await (await h.getFileHandle(nom)).getFile(), sig=f.lastModified+'|'+f.size;
+    if(majAppBase===null){ majAppBase=sig; return; }
+    if(sig===majAppBase) return;
+    const b=document.createElement('div'); b.className='maj-app'; b.setAttribute('role','status');
+    b.innerHTML=`<span>🆕 <b>Nouvelle version de l’application</b> — des ajustements viennent d’arriver. Rechargez pour en profiter (vos données sont conservées).</span><button class="primary" data-maj-ok>🔄 Recharger (F5)</button><button data-maj-tard>Plus tard</button>`;
+    b.querySelector('[data-maj-ok]').onclick=()=>{ try{ save(); }catch(e){} location.reload(); };
+    b.querySelector('[data-maj-tard]').onclick=()=>{ b.remove(); majAppPlusTard=Date.now()+20*60000; };
+    document.body.appendChild(b);
+  }catch(e){}
+}
+setTimeout(verifierMajApp, 4000); setInterval(verifierMajApp, 2*60000);
+window.addEventListener('focus', ()=>setTimeout(verifierMajApp, 500));
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) setTimeout(verifierMajApp, 500); });
 // À l'ouverture : une version plus récente (autre ordinateur) est-elle dans le dossier ?
 async function verifierSync(){
   if(dossierPossible() && !sauvAuto().nom && !state.consults.length) return proposerPremiereOuverture();
