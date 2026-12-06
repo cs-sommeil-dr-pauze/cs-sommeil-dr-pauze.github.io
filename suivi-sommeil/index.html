@@ -946,7 +946,7 @@ details.aff-reg>summary::-webkit-details-marker{display:none}details.aff-reg>sum
 .aff-pan{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:min(620px,92vw);max-height:70vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.25)}
 .aff-sec{display:flex;flex-direction:column;gap:4px}.aff-sec+.aff-sec{border-top:1px solid var(--line);padding-top:10px}
 .aff-sec>b{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.aff-sec .tc-barre{margin:0}
-#app > .toolbar > [data-aff-compta]{display:none}
+#app > .toolbar [data-aff-compta]:not(.aff-pan *){display:none}
 .tc-barre{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 6px}
 .tc-modes{display:inline-flex}.tc-modes button{border-radius:0}.tc-modes button:first-child{border-radius:8px 0 0 8px}.tc-modes button:last-child{border-radius:0 8px 8px 0}.tc-modes button+button{margin-left:-1px}
 .tc-modes button.on{background:#1971c2;color:#fff;border-color:#1971c2}
@@ -1044,6 +1044,18 @@ tr.dbl-hors td{opacity:.45}tr.dbl-hors td:first-child{opacity:1}.dbl-n3{margin:0
 .mc-mois{all:unset;flex:1;text-align:center;font-size:14px;font-weight:700;cursor:pointer;border-radius:6px;text-transform:capitalize}.mc-mois:hover{background:color-mix(in srgb,#1971c2 12%,transparent)}
 .mc-sem.on{background:#1971c2;color:#fff;border-radius:6px}
 .mc-j.choisi{background:#1971c2 !important;color:#fff;border-radius:999px;font-weight:700}
+.toolbar.cp-barre{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px 24px}
+.cp-zg{display:flex;flex-direction:column;gap:8px;min-width:0;flex:1 1 520px}
+.cp-l1,.cp-l2,.cp-l3{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.cp-pnav-g{gap:10px}.cp-per{font-size:26px;font-weight:800;letter-spacing:-.01em;line-height:1.1;min-width:230px!important;text-align:center;text-transform:capitalize;color:var(--ink)}
+.cp-fl{width:34px;height:34px;padding:0;border-radius:50%;font-size:20px;line-height:1;display:inline-grid;place-items:center}
+.cp-portees{opacity:.9}
+.cp-l3 .cp-ajout-fort{font-size:14.5px;padding:7px 18px}
+.cp-zd{flex:0 1 auto;display:flex;flex-direction:column;gap:7px;padding:9px 13px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 75%,transparent);max-width:440px}
+.cp-zd-t{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.cp-zd-b{display:flex;flex-direction:column;gap:7px}.cp-zd-btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cp-tarif{font-size:13px;color:var(--muted)}.cp-tarif small{font-size:11px}
+.cp-zd details.aff-reg>summary{font-size:12.5px;padding:3px 10px;color:var(--ink)}
 .cp-pnav{display:inline-flex;align-items:center;gap:6px}.cp-pnav b{min-width:150px;text-align:center}.cp-t tr.cp-ban-sem .cp-ban-t{font-weight:600}
 table.tc-trie tr.cp-ban{display:none}
 .gd-seg{opacity:.85}.gd-seg.on{opacity:1}.gd-leg-l{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 0;padding:0}
@@ -4114,11 +4126,11 @@ const tcRepliOuvert={}; let affRegOuvert=false;
 // Réglages d'affichage regroupés dans un menu « ⚙️ Affichage » de la barre du haut (qui reste visible en défilant)
 function panneauAffichage(){
   const tb=document.querySelector('#app > .toolbar'); if(!tb) return null;
-  let d=tb.querySelector(':scope > details.aff-reg');
+  let d=tb.querySelector('details.aff-reg');
   if(!d){ d=document.createElement('details'); d.className='aff-reg'; d.open=affRegOuvert;
     d.innerHTML='<summary title="Réglages d’affichage : couleurs, colonnes, largeur, vues enregistrées">⚙️ Affichage</summary><div class="aff-pan"><div class="aff-sec aff-sec-fin"><button class="small" data-aff-ouvrir>🎛️ Plus d’options d’affichage (thème, taille du texte, hauteur des lignes…)</button></div></div>';
     const placer=()=>{ const pn=d.querySelector('.aff-pan'), r=d.getBoundingClientRect(); if(r.left+r.width/2<innerWidth/2){ pn.style.left='0'; pn.style.right='auto'; } else { pn.style.right='0'; pn.style.left='auto'; } };
-    d.addEventListener('toggle',()=>{ affRegOuvert=d.open; if(d.open) placer(); }); tb.appendChild(d); if(d.open) requestAnimationFrame(placer); }
+    d.addEventListener('toggle',()=>{ affRegOuvert=d.open; if(d.open) placer(); }); (tb.querySelector('.tb-reglages')||tb).appendChild(d); if(d.open) requestAnimationFrame(placer); }
   return d.querySelector('.aff-pan');
 }
 document.addEventListener('click', e=>{ const d=document.querySelector('details.aff-reg[open]'); if(!d || !e.target.isConnected) return;
@@ -4817,21 +4829,34 @@ function renderComptaOnglet(){
   const parMode={}; actifs.forEach(a=>{ if(a.e.mode && (a.e.fact||a.e.regl)) parMode[a.e.mode]=(parMode[a.e.mode]||0)+1; });
   const natUtil={}; actesCompta().forEach(a=>{ const n=a.d.nature; if(n && !NATURES_ANCIENNES[n]) (natUtil[a.type]=natUtil[a.type]||new Set()).add(n); });
   const typesSite=Object.keys(COMPTA_TYPES).filter(t=>t!==(site==='PSG'?'PG':'PSG'));
-  app.innerHTML=`<div class="toolbar"><h2 style="margin:0">💶 Comptabilité</h2>${basculeSiteHTML()}
-      ${vuesCompta('tableau')}
-      <span class="cp-vues" role="group" aria-label="Affichage">${PORTEES.map(([v,l,t])=>`<button class="small${v===portee?' on':''}" data-portee="${v}" title="${t}">${l}</button>`).join('')}</span>
-      <span class="cp-pnav">${portee==='tout'?'':'<button class="small" data-pnav="-1" title="Période précédente">‹</button>'}<b>${esc(libPortee(portee, ref))}</b>${portee==='tout'?'':'<button class="small" data-pnav="1" title="Période suivante">›</button>'}</span>
-      <input type="search" id="q-compta" placeholder="Rechercher un patient…" value="${esc(viewCompta.q)}" style="min-width:170px">
-      ${site==='PG'?`<label class="hint" title="PV = GLQP007 : tarif proposé et compté automatiquement pour chaque patient PMB">Tarif PV (GLQP007) <input data-tarif-pv class="num" value="${esc(String(tarif('PG')).replace('.',','))}" style="width:58px"> €</label>`:'<span class="hint" title="À Somnum, seules les valeurs notées sont comptées">✍️ saisie manuelle</span>'}
-      <div class="spacer"></div>
-      ${(()=>{ const n=L.filter(a=>a.d.aValider&&!a.d.masque).length, ns=L.filter(a=>a.d.aValider&&!a.d.masque&&selValider.has(a.k+'|'+a.id)).length;
-        return n?`${ns?`<button class="small primary" id="cp-valider-sel" title="Valider les lignes cochées">✓ Valider ${ns>1?`les ${ns} lignes cochées`:'la ligne cochée'}</button>`:''}<button class="small cp-tout-valider" id="cp-valider-tout" title="Valider toutes les tarifications mises automatiquement (lignes surlignées) de cette période">✓ Tout valider (${n})</button>`:''; })()}
-      <button class="primary cp-ajout-fort" id="cp-ajout" title="Ajouter une ligne : patient existant ou nouveau patient">➕ Ajouter une ligne</button>
+  app.innerHTML=`<div class="toolbar cp-barre">
+    <div class="cp-zg">
+      <div class="cp-l1"><h2 style="margin:0">💶 Comptabilité</h2>${basculeSiteHTML()}${vuesCompta('tableau')}</div>
+      <div class="cp-l2">
+        <span class="cp-pnav cp-pnav-g">${portee==='tout'?'':'<button class="cp-fl" data-pnav="-1" title="Période précédente">‹</button>'}<b class="cp-per">${esc(libPortee(portee, ref))}</b>${portee==='tout'?'':'<button class="cp-fl" data-pnav="1" title="Période suivante">›</button>'}</span>
+        <span class="cp-vues cp-portees" role="group" aria-label="Période">${PORTEES.map(([v,l,t])=>`<button class="small${v===portee?' on':''}" data-portee="${v}" title="${t}">${l}</button>`).join('')}</span>
+      </div>
+      <div class="cp-l3">
+        <input type="search" id="q-compta" placeholder="🔎 Rechercher un patient…" value="${esc(viewCompta.q)}" style="min-width:220px">
+        <button class="primary cp-ajout-fort" id="cp-ajout" title="Ajouter une ligne : patient existant ou nouveau patient">➕ Ajouter une ligne</button>
+        ${(()=>{ const n=L.filter(a=>a.d.aValider&&!a.d.masque).length, ns=L.filter(a=>a.d.aValider&&!a.d.masque&&selValider.has(a.k+'|'+a.id)).length;
+          return n?`${ns?`<button class="small primary" id="cp-valider-sel" title="Valider les lignes cochées">✓ Valider ${ns>1?`les ${ns} lignes cochées`:'la ligne cochée'}</button>`:''}<button class="small cp-tout-valider" id="cp-valider-tout" title="Valider toutes les tarifications mises automatiquement (lignes surlignées) de cette période">✓ Tout valider (${n})</button>`:''; })()}
+      </div>
+    </div>
+    <div class="cp-zd" aria-label="Réglages et imports">
+      <div class="cp-zd-t">Réglages et imports</div>
+      <div class="cp-zd-b">
+        ${site==='PG'?`<label class="cp-tarif" title="PV = GLQP007 : tarif proposé et compté automatiquement pour chaque patient PMB">Tarif PV <small>(GLQP007)</small> <input data-tarif-pv class="num" value="${esc(String(tarif('PG')).replace('.',','))}" style="width:62px"> €</label>`:'<span class="cp-tarif" title="À Somnum, seules les valeurs notées sont comptées">✍️ Saisie manuelle des montants</span>'}
+        <span class="cp-zd-btns">
+          <button class="small" id="cp-import" title="Importer un fichier Excel (.xlsx) ou CSV de comptabilité : les colonnes sont reconnues d’après leur titre">📥 Importer Excel</button>
+          ${((state.reglages||{}).modelesCompta||{})[site]?`<button class="small" id="cp-modele" title="Exporter ce tableau sur le modèle du fichier importé (« ${esc(state.reglages.modelesCompta[site].fichier)} »)">📊 Export au modèle</button>`:''}
+          <button class="small" id="cp-csv" title="Télécharger ce tableau (Excel / CSV)">⬇️ Export</button>
+          <span class="tb-reglages"></span>
+        </span>
+      </div>
       <div class="aff-sec" data-aff-compta><b>Lignes du tableau</b><div class="tc-barre"><span class="hint">Couleur selon le type d’acte</span><span class="cp-vues" role="group" aria-label="Couleurs des lignes" title="Couleur des lignes selon le type d’acte">${[['sobre','Sobre'],['discret','Discret'],['marque','Marqué']].map(([v,l])=>`<button class="small${teinteCompta()===v?' on':''}" data-teinte="${v}">${l}</button>`).join('')}</span>
         <label class="hint"${nMasques?'':' title="Aucune ligne supprimée sur cette période"'}><input type="checkbox" id="cp-masques" ${viewCompta.voirMasques?'checked':''}${nMasques?'':' disabled'}> Afficher les lignes supprimées (${nMasques})</label></div></div>
-      <button class="small" id="cp-import" title="Importer un fichier Excel (.xlsx) ou CSV de comptabilité : les colonnes sont reconnues d’après leur titre">📥 Importer Excel</button>
-      ${((state.reglages||{}).modelesCompta||{})[site]?`<button class="small" id="cp-modele" title="Exporter ce tableau sur le modèle du fichier importé (« ${esc(state.reglages.modelesCompta[site].fichier)} »)">📊 Export au modèle</button>`:''}
-      <button class="small" id="cp-csv" title="Télécharger ce tableau (Excel / CSV)">⬇️ Export</button></div>
+    </div></div>
     <div class="cp-haut">${miniCalCompta(tous, portee, ref)}${totauxCompta(actifs, site, portee, ref, nonF)}</div>
     <datalist id="dl-fact">${FACT_PRESETS.map(v=>`<option value="${v}">${codeDe(v)}</option>`).join('')}</datalist><datalist id="dl-regl">${REGL_PRESETS.map(v=>`<option value="${v}">`).join('')}</datalist>
     <datalist id="dl-code">${[...new Set(CODES_ACTES.map(c=>c[1]).concat(['AMQP015']))].map(v=>`<option value="${v}">`).join('')}</datalist>
