@@ -1364,6 +1364,7 @@ details.sv2-traites>summary{padding:10px 16px;cursor:pointer;font-weight:600;col
 .fr-c{margin:4px 0 2px;padding:2px 0 0;background:none;border:0}
 .fr-c .fr-o{width:20px;height:20px;font-size:10.5px;border-width:1.5px}.fr-c .fr-e+.fr-e::before{top:10px;height:2px}
 .fr-c .fr-fait .fr-o::after{width:10px;height:10px;font-size:7px;right:-4px;bottom:-3px}
+.fr-dc{font-size:8.5px;line-height:1;color:color-mix(in srgb,#2f9e44 65%,var(--ink));font-variant-numeric:tabular-nums;margin-top:1px}
 .fr-c .fr-l{font-size:9.5px;font-weight:500;color:var(--muted)}.fr-c .fr-ici .fr-o{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent)}
 .sv2-kpi.rouge{--kc:#e03131}.sv2-kpi.bleu{--kc:#1c7ed6}.sv2-kpi.orange{--kc:#e8590c}.sv2-kpi.mauve{--kc:#9a4f82}.sv2-kpi.violet{--kc:#7048e8}
 .sv2-sect,.sv2-mois{--sc:#7048e8;margin-bottom:14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--sc) 20%,var(--line));background:var(--card);overflow:hidden}
@@ -4313,7 +4314,7 @@ function frisePatient(k, compact){
     :derA?{st:'fait', txt:o.suiviAnSD===derA?'faite':dd(derA)}:{st:'attente', txt:'—'}), avant:derA&&eA?(o.suiviAnSD===derA?'dernière faite':'dernière le '+fmtDate(derA)):''});
   }
   const ici=E.findIndex(x=>x.id!=='ponct' && ['attente','retard','prevu'].includes(x.st));
-  return `<div class="fr${compact?' fr-c':''}" role="list" aria-label="Parcours du patient">${compact?'':`<div class="fr-tete">🧭 Parcours <b>${psg?'Somnum':'PMB'}</b></div>`}${E.map((x,i)=>`<div class="fr-e fr-${x.st}${i===ici?' fr-ici':''}" role="listitem"${i===ici?` data-fr-fait="${esc(k)}|${x.id}"`:''} title="${esc(x.lib+' : '+x.txt+(x.avant?' ('+x.avant+')':'')+(i===ici?'\nCliquer pour la noter comme réalisée':''))}"><span class="fr-o">${x.ic}</span><span class="fr-l">${esc(compact?x.court:x.lib)}</span>${compact?'':`<span class="fr-d">${esc(x.txt)}</span>${x.avant?`<span class="fr-d">${esc(x.avant)}</span>`:''}${i===ici?'<span class="fr-ici-t">étape en cours · ✓ réalisée ?</span>':''}`}</div>`).join('')}</div>`;
+  return `<div class="fr${compact?' fr-c':''}" role="list" aria-label="Parcours du patient">${compact?'':`<div class="fr-tete">🧭 Parcours <b>${psg?'Somnum':'PMB'}</b></div>`}${E.map((x,i)=>`<div class="fr-e fr-${x.st}${i===ici?' fr-ici':''}" role="listitem"${i===ici?` data-fr-fait="${esc(k)}|${x.id}"`:''} title="${esc(x.lib+' : '+x.txt+(x.avant?' ('+x.avant+')':'')+(i===ici?'\nCliquer pour la noter comme réalisée':''))}"><span class="fr-o">${x.ic}</span><span class="fr-l">${esc(compact?x.court:x.lib)}</span>${compact?(x.st==='fait'?`<span class="fr-dc">${esc(((x.txt||'').match(/(\d{2}\/\d{2})\/\d{2}(\d{2})/)||[]).slice(1).join('/')||'✓')}</span>`:''):`<span class="fr-d">${esc(x.txt)}</span>${x.avant?`<span class="fr-d">${esc(x.avant)}</span>`:''}${i===ici?'<span class="fr-ici-t">étape en cours · ✓ réalisée ?</span>':''}`}</div>`).join('')}</div>`;
 }
 // Étape en cours de la frise → réalisée (avec sa date, ou sans date)
 function marquerEtape(k, id){
