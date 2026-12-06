@@ -915,6 +915,12 @@ tr.sv-retard td{background:color-mix(in srgb,#e03131 7%,transparent)}
 .cp-totaux b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.cp-totaux span{font-size:12px;color:var(--muted)}
 .cp-eur{width:84px;text-align:right}
 .cp-t select{font-size:12.5px;padding:3px 5px}
+details.tc-repli{margin:0 0 6px}details.tc-repli>summary{cursor:pointer;display:inline-block;font-size:12px;color:var(--muted);padding:2px 8px;border-radius:8px;list-style:none}
+details.tc-repli>summary::-webkit-details-marker{display:none}details.tc-repli>summary:hover{background:var(--surface2);color:var(--ink)}
+details.tc-repli[open]>summary{color:var(--ink)}
+.sv-filtres{align-items:center}.sv-sep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
+.sv-filtres .chip .ic-ppc,.sv-filtres .chip .ic-oam{width:1.15em;height:1.15em;vertical-align:-.25em}
+.sv-tous{display:inline-flex;align-items:center;gap:5px;font-size:13px;cursor:pointer}
 .tc-barre{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 6px}
 .tc-modes{display:inline-flex}.tc-modes button{border-radius:0}.tc-modes button:first-child{border-radius:8px 0 0 8px}.tc-modes button:last-child{border-radius:0 8px 8px 0}.tc-modes button+button{margin-left:-1px}
 .tc-modes button.on{background:#1971c2;color:#fff;border-color:#1971c2}
@@ -4076,6 +4082,7 @@ function compareTri(a,b,dir){
   if(a.r!==b.r) return (a.r-b.r)*dir;
   return (a.r===0?a.v-b.v:String(a.v).localeCompare(String(b.v),'fr',{sensitivity:'base',numeric:true}))*dir;
 }
+const tcRepliOuvert={};
 function tableReglable(table, id, opts={}){
   if(!table) return;
   const lire=()=>({cachees:opts.cachees||[], larg:{}, mode:'normal', vues:{}, ...(((state.reglages||{}).tables||{})[id]||{})});
@@ -4128,6 +4135,7 @@ function tableReglable(table, id, opts={}){
   // barre de réglages au-dessus du tableau
   const zone=table.closest('.tablewrap')||table;
   zone.previousElementSibling?.classList?.contains('tc-barre') && zone.previousElementSibling.remove();
+  zone.previousElementSibling?.classList?.contains('tc-repli') && zone.previousElementSibling.remove();
   const barre=document.createElement('div'); barre.className='tc-barre';
   barre.innerHTML=`<span class="tc-modes" role="group" aria-label="Affichage">${[['compact','Compact'],['normal','Normal'],['large','Élargi']].map(([v,l])=>`<button class="small" data-tc-mode="${v}">${l}</button>`).join('')}</span>
     <button class="small" data-tc-cols title="Choisir les colonnes affichées">☰ Colonnes</button>
@@ -4136,7 +4144,10 @@ function tableReglable(table, id, opts={}){
     <select data-tc-vue title="Revenir à une vue enregistrée"></select><button class="small" data-tc-suppr title="Supprimer cette vue" hidden>🗑</button>
     <button class="small" data-tc-sauver title="Enregistrer les colonnes, leur ordre, leurs largeurs et l’affichage actuels sous un nom">💾 Enregistrer la vue</button>
     <span class="hint tc-aide">Cliquer sur un titre : trier · glisser un titre : déplacer la colonne · glisser son bord : largeur (double-clic : ajustée au contenu)</span>`;
-  zone.before(barre);
+  if(opts.discret){ const rp=document.createElement('details'); rp.className='tc-repli'; rp.open=!!tcRepliOuvert[id];
+    rp.innerHTML='<summary title="Colonnes affichées, largeur, vues enregistrées">⚙️ Affichage du tableau</summary>'; rp.appendChild(barre);
+    rp.addEventListener('toggle',()=>{ tcRepliOuvert[id]=rp.open; }); zone.before(rp); }
+  else zone.before(barre);
   barre.querySelectorAll('[data-tc-mode]').forEach(b=>b.onclick=()=>{ ecrire({mode:b.dataset.tcMode, vueActive:''}); appliquer(); });
   barre.querySelector('[data-tc-auto]').onclick=()=>{ ecrire({larg:{}, serre:true, vueActive:''}); appliquer(); };
   barre.querySelector('[data-tc-plein]').onclick=()=>{ ecrire({larg:{}, serre:false, vueActive:''}); appliquer(); };
@@ -4209,7 +4220,7 @@ function tableReglable(table, id, opts={}){
 // Une ligne par patient (dernier examen), PMB ou Somnum selon la bascule. Données dans state.rdv[clé] :
 //   appel {etat, date} · rdv4 (date prévue) · rdvAn (date prévue) · suivi4 / suiviAn (visite faite) · comSuivi
 const ETATS_APPEL=[['','— à appeler'],['appele','📞 Appelé'],['message','💬 Message laissé'],['sms','✉️ SMS envoyé'],['injoignable','❌ Injoignable']];
-let viewSuivi={q:'', filtre:'', nb:200, vue:'semaine', sem:0, ong:'suivi'};
+let viewSuivi={q:'', filtre:'', tt:'', tous:false, nb:200, vue:'semaine', sem:0, ong:'suivi'};
 function patientsSuivi(){
   const m=new Map();
   for(const c of state.consults){ if(!c.nom || estNonPatient(c.nom,c.prenom)) continue; const k=patientKey(c), d=dateExamen(c)||c.date||'';
@@ -4219,6 +4230,11 @@ function patientsSuivi(){
 function renderSuiviTableau(){
   const app=document.getElementById('app'), q=norm(viewSuivi.q), auj=today();
   let L=patientsSuivi().filter(p=>duSite(p.c) && (!q || norm(p.c.nom+' '+(p.c.prenom||'')).includes(q) || norm((p.c.prenom||'')+' '+p.c.nom).includes(q)));
+  L.forEach(p=>{ p.par=parcoursPatient(p.k); });
+  const nTermines=L.filter(p=>p.par.etape==='termine').length;
+  if(!viewSuivi.tous) L=L.filter(p=>p.par.etape!=='termine'); // par défaut : seulement les patients en cours de parcours
+  const TT={PPC:p=>p.par.tr==='PPC', OAM:p=>p.par.tr==='OAM', sans:p=>!p.par.tr}, nT=Object.fromEntries(Object.entries(TT).map(([k,f])=>[k,L.filter(f).length]));
+  if(viewSuivi.tt && TT[viewSuivi.tt]) L=L.filter(TT[viewSuivi.tt]);
   const o=k=>(state.rdv||{})[k]||{};
   const F={rappeler:p=>{ const e=(o(p.k).appel||{}).etat||''; return !e||e==='message'||e==='injoignable'; },
            rdv4:p=>!o(p.k).suivi4 && !o(p.k).rdv4, prevus:p=>{ const r=o(p.k); return (estDate(r.rdv4)&&!r.suivi4) || (estDate(r.rdvAn)&&r.rdvAn>=auj); }};
@@ -4230,7 +4246,9 @@ function renderSuiviTableau(){
   app.innerHTML=`<div class="toolbar"><h2 style="margin:0">📞 Organisation du suivi</h2>${vuesSuiviHTML()}
       <input type="search" id="q-suivi" placeholder="Rechercher un patient…" value="${esc(viewSuivi.q)}" style="min-width:200px">
       <span class="hint">${L.length} patient${L.length>1?'s':''}</span></div>
-    <div class="chips">${chip('','Tous')}${chip('rappeler','📞 À appeler / rappeler',nF.rappeler)}${chip('rdv4','🗓️ RDV 4 mois à prendre',nF.rdv4)}${chip('prevus','📅 RDV prévus',nF.prevus)}</div>
+    <div class="chips sv-filtres">${chip('','Tous')}${chip('rappeler','📞 À appeler / rappeler',nF.rappeler)}${chip('rdv4','🗓️ RDV 4 mois à prendre',nF.rdv4)}${chip('prevus','📅 RDV prévus',nF.prevus)}
+      <span class="sv-sep"></span>${[['','Tout traitement'],['PPC',ICONE_PPC+' Sous PPC'],['OAM',ICONE_OAM+' Sous OAM'],['sans','Sans traitement']].map(([v,t])=>`<button class="chip${viewSuivi.tt===v?' on':''}" data-stt="${v}">${t}${v?`<span class="n">${nT[v]}</span>`:''}</button>`).join('')}
+      <span class="sv-sep"></span><label class="sv-tous" title="Patients dont le parcours est terminé : annonce faite sans PPC ni OAM, ou suivi mis en pause jusqu’au prochain renouvellement"><input type="checkbox" data-stous${viewSuivi.tous?' checked':''}> Afficher aussi les parcours terminés <span class="muted">(${nTermines})</span></label></div>
     <div class="tablewrap"><table class="sv-t"><thead><tr><th>Patient</th><th>Examen</th><th>IAH</th><th>Traitement</th><th>Téléphone</th><th>Appel</th><th>RDV 4 mois</th><th>RDV annuel</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Adresse</th><th>Médecin adresseur</th><th>Annonce</th><th>Statut</th></tr></thead><tbody>
     ${vis.map(p=>{ const c=p.c, r=o(p.k), ap=r.appel||{};
       const rdvCell=(f,fait,lib)=>`<td class="sv-rdv">${r[fait]?`<span class="val-ok" title="${lib} faite">✔ ${estDate(r[fait])?fmtDate(r[fait]):'faite'}</span> <button class="small sv-x" data-annule="${fait}" title="Annuler">×</button>`
@@ -4251,9 +4269,11 @@ function renderSuiviTableau(){
     ${L.length>viewSuivi.nb?`<button id="sv-plus" style="margin-top:8px">Afficher plus (${L.length-viewSuivi.nb})</button>`:''}
     <p class="hint">Appel : la date est notée automatiquement. RDV : choisissez la date prévue dans le calendrier, puis ✓ quand la visite a eu lieu (elle apparaît alors dans « Suivi à 4 mois » / « Suivi annuel » et l’alerte disparaît).</p>`;
   bindBasculeSite(app, renderSuivi); bindVuesSuivi(app);
-  tableReglable(app.querySelector('.sv-t'), 'suivi', {fixes:['Patient'], cachees:['Date de naissance','N° de sécurité sociale','Adresse','Médecin adresseur','Annonce','Statut']});
+  tableReglable(app.querySelector('.sv-t'), 'suivi', {discret:true, fixes:['Patient'], cachees:['Date de naissance','N° de sécurité sociale','Adresse','Médecin adresseur','Annonce','Statut']});
   const qi=app.querySelector('#q-suivi'); qi.oninput=()=>{ viewSuivi.q=qi.value; renderSuivi(); const n=document.getElementById('q-suivi'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); };
   app.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{ viewSuivi.filtre=b.dataset.sf; renderSuivi(); });
+  app.querySelectorAll('[data-stt]').forEach(b=>b.onclick=()=>{ viewSuivi.tt=viewSuivi.tt===b.dataset.stt?'':b.dataset.stt; renderSuivi(); });
+  app.querySelector('[data-stous]').onchange=e=>{ viewSuivi.tous=e.target.checked; renderSuivi(); };
   const pl=app.querySelector('#sv-plus'); if(pl) pl.onclick=()=>{ viewSuivi.nb+=200; renderSuivi(); };
   app.querySelectorAll('tr[data-k]').forEach(tr=>{ const k=tr.dataset.k, x=tr.querySelector.bind(tr);
     x('[data-fiche]').onclick=()=>{ const p=patientsSuivi().find(y=>y.k===k); if(p) fichePatient(p.c); };
