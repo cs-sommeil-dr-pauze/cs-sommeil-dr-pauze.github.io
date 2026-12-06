@@ -1229,6 +1229,12 @@ details.fp-edit[open]>summary{border-bottom:1px solid var(--line)}
 .fp-edit-pied{display:flex;align-items:center;gap:8px;padding:0 14px 12px}
 .fiche-pat .cr-boite>details.fp-edit,.fiche-pat .cr-boite>.fv{margin-left:20px!important;margin-right:20px!important}
 .fp-reg{margin-right:6px}.fp-reg.on{background:rgba(255,255,255,.4)}
+.ic-ppc{width:1.3em;height:1.3em;vertical-align:-.3em;flex:none}.fp-chip-tt .ic-ppc{width:1.7em;height:1.7em;margin:-3px 0}
+.fp-chip-presta{background:#fff!important;color:#1f2a44!important;border-color:#fff!important}.fp-chip-presta img.logo-p{height:16px;margin:0}
+.fv-presta{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 8px;border-radius:999px;background:#fff;color:#1f2a44;font-size:12.5px;border:1px solid var(--line)}.fv-presta img.logo-p{height:15px;margin:0}
+[data-fr-fait]{cursor:pointer}[data-fr-fait]:hover .fr-o{transform:scale(1.25)}
+.fr-ici-t{cursor:pointer}.fr-ici-t:hover{filter:brightness(1.15);text-decoration:underline}
+.fr-pop{width:min(440px,100%)}
 .fp-chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff}
 .fp-chip img.logo-an{height:16px;margin:0;background:#fff;border-radius:4px;padding:1px}
 .fp-chip-iah{background:#fff;color:#1d2330;border-color:#fff}.fp-chip-iah b{font-size:14px}
@@ -2917,7 +2923,7 @@ function vueFicheHTML(c, k, o, age, sev){
     ${it('📊','IAH', c.iah?`<span class="${classeIAH(c.iah)}">${esc(c.iah)} /h</span>${sev?` <span class="badge ${sev.cls}">${sev.label}</span>`:''}`:'')}
     ${it('🔖','Statut', `<span class="fv-st st-${esc(c.statut||'rien')}">${esc(st.label||'')}</span>`)}
     ${it('📨','Patient informé', c.info?esc(c.info==='Appel'?'par téléphone':'par '+c.info):'<span class="muted">pas encore</span>')}
-    ${it('🫁','Traitement', c.traitement?`${esc(c.traitement)}${c.traitement==='PPC'&&c.prestataire?' · '+logoPresta(c.prestataire)+esc(c.prestataire):''}`:'')}
+    ${it(c.traitement==='PPC'?ICONE_PPC:c.traitement==='OAM'?'🦷':'💊','Traitement', c.traitement?`${esc(c.traitement)}${c.traitement==='PPC'&&c.prestataire?` <span class="fv-presta">${logoPresta(c.prestataire)}${esc(c.prestataire)}</span>`:''}`:'')}
     ${it('🩺','Médecin adresseur', c.adresseur?`<button class="lien-adr" data-adr="${esc(c.adresseur)}" title="Voir tous les patients adressés par ce médecin">${esc(c.adresseur)}</button>`:'')}
     ${it('📣','Annonce des résultats', estDate(o.annonce)?fmtDate(o.annonce):'')}
     ${it('📱','Téléphone', [o.tel&&tel(o.tel), o.telFixe&&'☎ '+tel(o.telFixe)].filter(Boolean).join(' · '))}
@@ -2941,7 +2947,7 @@ function fichePatient(c){
     <div class="fp-hero" style="--hc:${c.analyse==='PSG'?'#3d3a7a':c.analyse==='PG'?'#1f3366':'#5b4fc9'};--hc2:${c.analyse==='PSG'?'#8a4f80':'#3f62b5'}">
       <div class="fp-av" aria-hidden="true">${esc(((c.nom||'?')[0]+((c.prenom||'')[0]||'')).toUpperCase())}</div>
       <div class="fp-hero-t"><div class="fp-nom">${esc(c.nom)} <span>${esc(c.prenom||'')}</span></div>
-      <div class="fp-chips">${(()=>{ const ad=c.adresseur||(autres.find(x=>x.adresseur)||{}).adresseur; return ad?`<button class="fp-chip fp-chip-adr" data-adr="${esc(ad)}" title="Voir tous les patients adressés par ce médecin">🩺 ${esc(ad)} · ${patientsAdresseur(ad).length} patient${patientsAdresseur(ad).length>1?'s':''}</button>`:''; })()}${lieuxPatient(k).map(a=>`<span class="fp-chip fp-chip-lieu">${logoAnalyse(a)}${esc(LIB_ANALYSE[a])}</span>`).join('')}${c.iah?`<span class="fp-chip fp-chip-iah ${sev?sev.cls:''}">IAH <b>${esc(c.iah)}</b>${sev?' · '+esc(sev.label):''}</span>`:''}<span class="fp-chip fp-chip-st st-${st}">${esc((STATUTS.find(y=>y.v===st)||{}).label||'')}</span>${c.traitement?`<span class="fp-chip fp-chip-tt">${c.traitement==='PPC'?'🫁':c.traitement==='OAM'?'🦷':'💊'} ${esc(c.traitement)}${c.prestataire&&c.traitement==='PPC'?' · '+esc(c.prestataire):''}</span>`:''}${aInformer(c)?'<span class="fp-chip fp-chip-inf">⚠ À informer</span>':''}</div>
+      <div class="fp-chips">${(()=>{ const ad=c.adresseur||(autres.find(x=>x.adresseur)||{}).adresseur; return ad?`<button class="fp-chip fp-chip-adr" data-adr="${esc(ad)}" title="Voir tous les patients adressés par ce médecin">🩺 ${esc(ad)} · ${patientsAdresseur(ad).length} patient${patientsAdresseur(ad).length>1?'s':''}</button>`:''; })()}${lieuxPatient(k).map(a=>`<span class="fp-chip fp-chip-lieu">${logoAnalyse(a)}${esc(LIB_ANALYSE[a])}</span>`).join('')}${c.iah?`<span class="fp-chip fp-chip-iah ${sev?sev.cls:''}">IAH <b>${esc(c.iah)}</b>${sev?' · '+esc(sev.label):''}</span>`:''}<span class="fp-chip fp-chip-st st-${st}">${esc((STATUTS.find(y=>y.v===st)||{}).label||'')}</span>${c.traitement?`<span class="fp-chip fp-chip-tt">${c.traitement==='PPC'?ICONE_PPC:c.traitement==='OAM'?'🦷':'💊'} ${esc(c.traitement)}</span>${c.prestataire&&c.traitement==='PPC'?`<span class="fp-chip fp-chip-presta">${logoPresta(c.prestataire)}${esc(c.prestataire)}</span>`:''}`:''}${aInformer(c)?'<span class="fp-chip fp-chip-inf">⚠ À informer</span>':''}</div>
       <span class="fp-sous">${[o.ddn?'né(e) le '+fmtDate(o.ddn)+(age!=null?` (${age} ans)`:''):'', !o.ddn&&o.age&&o.age.ans?`${o.age.ans} ans (au ${fmtDate(o.age.le)})`:'', o.ville&&o.ville!==o.adresse?esc(o.ville):'', o.tel?'📱 '+esc(o.tel):'', o.telFixe?'☎ '+esc(o.telFixe):''].filter(Boolean).join(' · ')}</span></div>
       <button class="fp-x fp-reg${ficheEditOuvert?' on':''}" id="fp-reglages" title="Modifier les informations du patient">⚙️</button><button class="fp-x" id="fp-fermer" title="Fermer (Échap)">✕</button></div>
     ${frisePatient(k)}
@@ -4273,10 +4279,10 @@ function parcoursPatient(k){
   const ex=cs.map(x=>dateExamen(x)||x.date).filter(estDate).sort(), dEx=ex[ex.length-1]||'';
   const contact=!!((o.messages||[]).length || (o.appel&&o.appel.etat) || ((o.prep||{}).moyens||[]).length);
   const annonce=estDate(o.annonce)?o.annonce:'';
-  const annonceFaite=(annonce&&annonce<=auj) || (!annonce && cs.some(x=>x.analyse!=='PSG'&&x.info)) || (dEx && dEx<plusMois(auj,-6));
+  const annonceFaite=(annonce&&annonce<=auj) || o.annonce==='fait' || (!annonce && cs.some(x=>x.analyse!=='PSG'&&x.info)) || (dEx && dEx<plusMois(auj,-6));
   let etape;
   if(annonceFaite || (!dEx && !annonce && (tr || cs.some(x=>x.statut==='termine'&&x.iah)))) etape=tr?'suivi':'termine';
-  else if(annonce || (dEx && dEx<=auj)) etape='annonce';
+  else if(annonce || (dEx && dEx<=auj) || cs.some(x=>x.poseFaite)) etape='annonce';
   else etape=contact?'psg':'contact';
   const pause=etape==='suivi' && o.pause && estDate(o.pause.reprise) && auj<o.pause.reprise ? o.pause : null; if(pause) etape='termine';
   return {etape, tr, dEx, contact, annonce, o, pause};
@@ -4289,20 +4295,51 @@ function frisePatient(k, compact){
   const ex=exs[0], psg=ex?ex.a==='PSG':cs.some(x=>x.analyse==='PSG');
   const ech=par.tr?echeancesPatient(k):[], e4=ech.find(e=>e.type==='suivi4'), eA=ech.find(e=>e.type==='suiviAn');
   const dd=(d,pref='')=>pref+fmtDate(d), sansTr=par.etape==='termine'&&!par.tr?'sans PPC ni OAM':'si PPC ou OAM', E=[];
-  E.push({ic:'🧪', lib:psg?'Pose du polysomnographe':'Pose du polygraphe', court:'Pose', ...(ex?{st:ex.d<=auj?'fait':'prevu', txt:dd(ex.d)}:{st:'attente', txt:'date à fixer'})});
-  E.push({ic:'📣', lib:'Annonce des résultats', court:'Annonce', ...(estDate(o.annonce)?{st:o.annonce<=auj?'fait':'prevu', txt:dd(o.annonce)}
+  const poseF=cs.some(x=>x.poseFaite);
+  E.push({id:'pose', ic:'🧪', lib:psg?'Pose du polysomnographe':'Pose du polygraphe', court:'Pose', ...(ex?{st:ex.d<=auj||poseF?'fait':'prevu', txt:dd(ex.d)}:poseF?{st:'fait', txt:'faite'}:{st:'attente', txt:'date à fixer'})});
+  E.push({id:'annonce', ic:'📣', lib:'Annonce des résultats', court:'Annonce', ...(estDate(o.annonce)?{st:o.annonce<=auj?'fait':'prevu', txt:dd(o.annonce)}:o.annonce==='fait'?{st:'fait', txt:'faite'}
     :(par.etape==='suivi'||par.etape==='termine')?{st:'fait', txt:'faite'}:{st:'attente', txt:ex&&ex.d<=auj?'à programmer':'après l’examen'})});
   const pc=(o.ponctuels||[]).filter(estDate).sort(), dp=pc[pc.length-1];
-  E.push({ic:'🩺', lib:'Consultation ponctuelle', court:'Ponctuelle', ...(dp?{st:dp<=auj?'fait':'prevu', txt:dd(dp)+(pc.length>1?` (${pc.length} fois)`:'')}:{st:'vide', txt:'si besoin'})});
-  E.push({ic:'⏱️', lib:'Consultation à 4 mois', court:'4 mois', ...(estDate(o.suivi4)?{st:o.suivi4<=auj?'fait':'prevu', txt:dd(o.suivi4)}:o.suivi4==='fait'?{st:'fait', txt:'faite'}
+  if(dp) E.push({id:'ponct', ic:'🩺', lib:'Consultation ponctuelle', court:'Ponctuelle', st:dp<=auj?'fait':'prevu', txt:dd(dp)+(pc.length>1?` (${pc.length} fois)`:'')});
+  const annF=E[1].st==='fait', sansSuivi=!par.tr && annF; // annonce faite sans PPC ni OAM : pas de 4 mois ni d'annuelle
+  if(!sansSuivi){
+  E.push({id:'suivi4', ic:'⏱️', lib:'Consultation à 4 mois', court:'4 mois', ...(estDate(o.suivi4)?{st:o.suivi4<=auj?'fait':'prevu', txt:dd(o.suivi4)}:o.suivi4==='fait'?{st:'fait', txt:'faite'}
     :!par.tr?{st:'na', txt:sansTr}:estDate(o.rdv4)?{st:'prevu', txt:dd(o.rdv4,'RDV le ')}:e4?{st:e4.date<auj?'retard':'attente', txt:dd(e4.date,'vers le ')}:{st:'attente', txt:'—'})});
   const derA=estDate(o.suiviAn)?o.suiviAn:'';
-  E.push({ic:'📆', lib:'Consultation annuelle', court:'Annuelle', ...(!par.tr?{st:'na', txt:sansTr}
+  E.push({id:'suiviAn', ic:'📆', lib:'Consultation annuelle', court:'Annuelle', ...(!par.tr?{st:'na', txt:sansTr}
     :eA?(eA.planif?{st:'prevu', txt:dd(eA.planif,'RDV le ')}:{st:eA.date<auj&&!eA.traite?'retard':'attente', txt:dd(eA.date,'vers le ')+(par.pause?' · ⏸ en pause':'')})
-    :derA?{st:'fait', txt:dd(derA)}:{st:'attente', txt:'—'}), avant:derA&&eA?'dernière le '+fmtDate(derA):''});
-  const ici=E.findIndex(x=>['attente','retard','prevu'].includes(x.st));
-  return `<div class="fr${compact?' fr-c':''}" role="list" aria-label="Parcours du patient">${compact?'':`<div class="fr-tete">🧭 Parcours <b>${psg?'Somnum':'PMB'}</b></div>`}${E.map((x,i)=>`<div class="fr-e fr-${x.st}${i===ici?' fr-ici':''}" role="listitem" title="${esc(x.lib+' : '+x.txt+(x.avant?' ('+x.avant+')':''))}"><span class="fr-o">${x.ic}</span><span class="fr-l">${esc(compact?x.court:x.lib)}</span>${compact?'':`<span class="fr-d">${esc(x.txt)}</span>${x.avant?`<span class="fr-d">${esc(x.avant)}</span>`:''}${i===ici?'<span class="fr-ici-t">étape en cours</span>':''}`}</div>`).join('')}</div>`;
+    :derA?{st:'fait', txt:o.suiviAnSD===derA?'faite':dd(derA)}:{st:'attente', txt:'—'}), avant:derA&&eA?(o.suiviAnSD===derA?'dernière faite':'dernière le '+fmtDate(derA)):''});
+  }
+  const ici=E.findIndex(x=>x.id!=='ponct' && ['attente','retard','prevu'].includes(x.st));
+  return `<div class="fr${compact?' fr-c':''}" role="list" aria-label="Parcours du patient">${compact?'':`<div class="fr-tete">🧭 Parcours <b>${psg?'Somnum':'PMB'}</b></div>`}${E.map((x,i)=>`<div class="fr-e fr-${x.st}${i===ici?' fr-ici':''}" role="listitem"${i===ici?` data-fr-fait="${esc(k)}|${x.id}"`:''} title="${esc(x.lib+' : '+x.txt+(x.avant?' ('+x.avant+')':'')+(i===ici?'\nCliquer pour la noter comme réalisée':''))}"><span class="fr-o">${x.ic}</span><span class="fr-l">${esc(compact?x.court:x.lib)}</span>${compact?'':`<span class="fr-d">${esc(x.txt)}</span>${x.avant?`<span class="fr-d">${esc(x.avant)}</span>`:''}${i===ici?'<span class="fr-ici-t">étape en cours · ✓ réalisée ?</span>':''}`}</div>`).join('')}</div>`;
 }
+// Étape en cours de la frise → réalisée (avec sa date, ou sans date)
+function marquerEtape(k, id){
+  const o=rdvInfo(k), cs=state.consults.filter(x=>patientKey(x)===k), ech=echeancesPatient(k);
+  const lib={pose:'la pose de l’appareil', annonce:'l’annonce des résultats', suivi4:'la consultation à 4 mois', suiviAn:'la consultation annuelle'}[id]; if(!lib) return;
+  const exC=cs.slice().sort((a,b)=>(dateExamen(b)||b.date||'').localeCompare(dateExamen(a)||a.date||''))[0];
+  const prop=id==='pose'?(exC&&(dateExamen(exC)||exC.date)||''):id==='suivi4'?(estDate(o.rdv4)?o.rdv4:''):id==='suiviAn'?(estDate(o.rdvAn)?o.rdvAn:''):'';
+  const fond=document.createElement('div'); fond.className='cr-modal';
+  fond.innerHTML=`<div class="cr-boite fr-pop"><h3 style="margin:0 0 8px">✓ Noter ${lib} comme réalisée</h3>
+    <label class="fp-champ"><span>Date (laisser vide si vous ne la connaissez pas)</span><input type="date" data-d value="${esc(estDate(prop)&&prop<=today()?prop:today())}"></label>
+    <div class="toolbar" style="margin:12px 0 0;gap:8px"><button class="primary" data-ok>✓ Réalisée</button><button data-sans>Réalisée, sans date</button><div class="spacer"></div><button data-x>Annuler</button></div></div>`;
+  const fermer=()=>fond.remove();
+  const appliquer=d=>{
+    if(id==='pose'){ if(exC){ if(d){ if(!estDate(exC.date)||exC.date>today()) exC.date=d; if(exC.poly&&exC.poly.date&&exC.poly.date>today()) exC.poly.date=d; } exC.poseFaite=true; } }
+    else if(id==='annonce') o.annonce=d||'fait';
+    else if(id==='suivi4') o.suivi4=d||'fait';
+    else { const e=ech.find(x=>x.type==='suiviAn'); if(d) noterSuivi(k,{date:d, suiviType:'suiviAn'}); else if(e){ o.suiviAn=e.date; o.suiviAnSD=e.date; } else o.suiviAn='fait'; }
+    save(); if(typeof majBadgeAlertes==='function') majBadgeAlertes(); fermer(); toast('✓ '+lib.charAt(0).toUpperCase()+lib.slice(1)+' notée réalisée'+(d?' le '+fmtDate(d):''));
+    const ouverte=document.querySelector('.fiche-pat'); render();
+    if(ouverte){ const c=cs.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0]; if(c) fichePatient(c); } };
+  fond.querySelector('[data-ok]').onclick=()=>appliquer(fond.querySelector('[data-d]').value);
+  fond.querySelector('[data-sans]').onclick=()=>appliquer('');
+  fond.querySelector('[data-x]').onclick=fermer; fond.onclick=e=>{ if(e.target===fond) fermer(); };
+  document.body.appendChild(fond); fond.querySelector('[data-d]').focus();
+}
+document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-fr-fait]'); if(!b) return; e.preventDefault(); e.stopPropagation(); const i=b.dataset.frFait.lastIndexOf('|'); marquerEtape(b.dataset.frFait.slice(0,i), b.dataset.frFait.slice(i+1)); }, true);
+// Pictogramme PPC (visage avec masque et tuyau)
+const ICONE_PPC=`<svg class="ic-ppc" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 31c0-13 8.5-22 19-22s19 9 19 22c0 8-3 14-8 18"/><path d="M13 31c0 8 3 14 8 18"/><path d="M21 27q3.5 2.5 7 0M36 27q3.5 2.5 7 0"/><path d="M23.5 37q8.5-7 17 0l-2 9q-6.5 4.5-13 0z"/><path d="M13 35l10.5 3.5M51 35l-10.5 3.5"/><path d="M32 49v12"/></svg>`;
 const VUES_SUIVI=[['semaine','📅 Ma semaine','Rappels, rendez-vous et patients à contacter de la semaine'],['parcours','🧭 Parcours','Chaque patient à son étape : à contacter, examen, annonce, suivi, terminé'],['echeancier','🗓️ Échéancier','Visites à 4 mois et annuelles des 12 prochains mois, avec la date du rappel'],['tableau','☰ Tableau','Tableau complet (appels, RDV, coordonnées)']];
 function vuesSuiviHTML(){ const v=viewSuivi.vue||'semaine'; return `<span class="sv-vues" role="group" aria-label="Affichage">${VUES_SUIVI.map(([k,l,t])=>`<button class="${v===k?'on':''}" data-svue="${k}" title="${esc(t)}">${l}</button>`).join('')}</span>`; }
 function bindVuesSuivi(app){
@@ -4328,7 +4365,7 @@ function renderSuiviVue(v){
   const P=patientsSuivi().filter(p=>(duSite(p.c)||siteOkA(p.c.analyse,p.k)) && (!q || norm(p.c.nom+' '+(p.c.prenom||'')).includes(q) || norm((p.c.prenom||'')+' '+p.c.nom).includes(q)))
     .map(p=>({...p, par:parcoursPatient(p.k)})).map(p=>({...p, ech:p.par.tr&&alertesActives(p.k)?echeancesPatient(p.k):[]}));
   const nomH=p=>`<button class="sv2-nom" data-fiche-k="${esc(p.k)}" title="Ouvrir la fiche">${p.c.analyse&&p.c.analyse!=='?'?logoAnalyse(p.c.analyse):''}<b>${esc(p.c.nom)}</b> ${esc(p.c.prenom||'')}</button>`;
-  const trH=p=>p.par.tr?`<span class="sv2-tr sv2-${p.par.tr.toLowerCase()}">${p.par.tr==='PPC'?'🫁':'🦷'} ${p.par.tr}</span>${p.par.tr==='PPC'&&p.c.prestataire?logoPresta(p.c.prestataire):''}`:'';
+  const trH=p=>p.par.tr?`<span class="sv2-tr sv2-${p.par.tr.toLowerCase()}">${p.par.tr==='PPC'?ICONE_PPC:'🦷'} ${p.par.tr}</span>${p.par.tr==='PPC'&&p.c.prestataire?logoPresta(p.c.prestataire):''}`:'';
   const telH=p=>{ const o=p.par.o; return o.tel?`<a class="sv2-tel" href="tel:${esc(o.tel.replace(/\s/g,''))}">📱 ${esc(o.tel)}</a>`:o.telFixe?`<a class="sv2-tel" href="tel:${esc(o.telFixe.replace(/\s/g,''))}">☎ ${esc(o.telFixe)}</a>`:'<span class="muted">pas de téléphone</span>'; };
   const dernierContact=p=>{ const m=(p.par.o.messages||[]).slice(-1)[0], a=p.par.o.appel; const x=[a&&a.etat&&`📞 ${fmtDate(a.date)}`, m&&`${m.appel?'📞':m.mail?'✉️':'📨'} ${fmtDate(m.date)}`].filter(Boolean); return x.length?`<span class="hint">dernier contact : ${x[0]}</span>`:''; };
   const contactBtns=k=>`<button class="small" data-doc="${esc(k)}" title="Message Doctolib">📨 Doctolib</button><button class="small" data-mail="${esc(k)}" title="Préparer un mail (questionnaire, consignes)">✉️ Mail</button><button class="small" data-appele="${esc(k)}" title="Noter l’appel d’aujourd’hui">📞 Appelé</button>`;
