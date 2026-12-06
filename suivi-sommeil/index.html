@@ -501,7 +501,7 @@ table.mini{flex:none}
 .fp-t tr[data-autre]{cursor:pointer}.fp-t tr[data-autre]:hover td{background:color-mix(in srgb,var(--accent) 8%,transparent)}
 .fp-t tr.fp-courante td{background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:600}
 .fp-t tr.fp-tot td{font-weight:700;border-top:2px solid var(--line)}
-.fp-ev{display:flex;flex-direction:column;gap:2px;max-height:280px;overflow:auto}
+.fp-ev{display:flex;flex-direction:column;gap:2px;max-height:460px;overflow:auto}
 .fp-ev-l{display:grid;grid-template-columns:86px 22px 1fr;gap:6px;font-size:12.5px;padding:3px 4px;border-bottom:1px dashed color-mix(in srgb,var(--line) 70%,transparent)}
 .fp-ev-d{color:var(--muted);font-variant-numeric:tabular-nums}.fp-ev-txt{white-space:pre-line;color:var(--muted);font-size:12px;margin-top:2px}
 .nom-lien.fp-ouvrir{display:inline;padding:1px 4px;text-decoration:underline dotted;text-underline-offset:3px}
@@ -1205,6 +1205,17 @@ nav a.active{color:var(--accent);box-shadow:0 1px 2px rgba(16,24,40,.08),0 0 0 1
 .fp-nom{font-size:23px;font-weight:800;letter-spacing:-.01em;line-height:1.1}.fp-nom span{font-weight:500;opacity:.92}
 .fp-sous{font-size:12.5px;opacity:.85}
 .fp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.fp-ev-docs{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-items:flex-start;max-width:280px}
+.fp-ev-docs:empty{display:none}
+.fp-doc-b{display:inline-flex;align-items:center;gap:4px;width:auto;font-size:12px;padding:0 8px;margin:0}.fp-doc-b span{font-size:11.5px;font-weight:600}
+.lien-adr{all:unset;cursor:pointer;color:var(--accent);font-weight:600;text-decoration:underline dotted;text-underline-offset:3px}.lien-adr:hover{text-decoration-style:solid}
+label .lien-adr{font-size:11.5px;margin-left:6px;text-transform:none;letter-spacing:0}
+button.fp-chip-adr{cursor:pointer;font:inherit;font-size:12.5px;font-weight:600}button.fp-chip-adr:hover{background:rgba(255,255,255,.3)}
+.adr-kpis{display:flex;flex-wrap:wrap;gap:6px}.adr-k{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:var(--surface2);font-size:12.5px}.adr-k img.logo-an{height:14px;margin:0}
+.fp-notes-add{display:grid;grid-template-columns:140px 190px 1fr auto;gap:6px;margin:6px 0}.fp-notes-add textarea{resize:vertical;min-height:30px;font:inherit}
+.fp-notes-l{display:flex;flex-direction:column;gap:3px}.fp-note{display:grid;grid-template-columns:92px 170px 1fr auto;gap:8px;align-items:start;font-size:12.5px;padding:4px 6px;border-radius:8px;background:var(--surface2)}
+.fp-note-s{font-weight:700;color:var(--accent)}
+@media (max-width:800px){.fp-notes-add,.fp-note{grid-template-columns:1fr}}
 .fp-chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff}
 .fp-chip img.logo-an{height:16px;margin:0;background:#fff;border-radius:4px;padding:1px}
 .fp-chip-iah{background:#fff;color:#1d2330;border-color:#fff}.fp-chip-iah b{font-size:14px}
@@ -1247,7 +1258,7 @@ nav a.active{color:var(--accent);box-shadow:0 1px 2px rgba(16,24,40,.08),0 0 0 1
 .fiche-pat .fp-t tr.fp-courante td{background:color-mix(in srgb,var(--sc) 10%,transparent)}
 .fiche-pat .fp-t tr.fp-courante td:first-child{box-shadow:inset 4px 0 0 var(--sc)}
 .fiche-pat .fp-ev{gap:0;position:relative;padding-left:4px}
-.fiche-pat .fp-ev-l{grid-template-columns:92px 30px 1fr;border-bottom:0;padding:5px 4px;align-items:start;position:relative}
+.fiche-pat .fp-ev-l{grid-template-columns:92px 30px 1fr minmax(0,auto);border-bottom:0;padding:5px 4px;align-items:start;position:relative}
 .fiche-pat .fp-ev-l>span:nth-child(2){display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--sc) 12%,var(--card));border:2px solid color-mix(in srgb,var(--sc) 35%,transparent);font-size:12px;position:relative;z-index:1}
 .fiche-pat .fp-ev-l:not(:last-child)>span:nth-child(2)::after{content:"";position:absolute;top:24px;left:50%;width:2px;height:22px;margin-left:-1px;background:color-mix(in srgb,var(--sc) 25%,transparent)}
 .fiche-pat .fp-ev-l>div{padding:3px 10px;border-radius:10px;background:var(--surface2)}
@@ -2762,10 +2773,10 @@ function blocHistoriquePatient(c, k, o){
   const cs=state.consults.filter(x=>patientKey(x)===k).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const stLib=x=>(STATUTS.find(y=>y.v===(x.statut||'rien'))||{}).label||'';
   // 1) consultations
-  const tCons=`<table class="fp-t"><thead><tr><th>Date</th><th>Lieu</th><th>IAH</th><th>Statut</th><th>Contact</th><th>Traitement</th><th>Médecin adresseur</th><th>Commentaire</th></tr></thead><tbody>${cs.map(x=>`<tr${x===c?' class="fp-courante" title="Consultation affichée ci-dessus"':` data-autre="${x.id}" title="Afficher cette consultation"`}>
+  const tCons=`<table class="fp-t"><thead><tr><th>Date</th><th>Lieu</th><th>IAH</th><th>Statut</th><th>Contact</th><th>Traitement</th><th>Médecin adresseur</th><th>Commentaire</th><th>Documents</th></tr></thead><tbody>${cs.map(x=>`<tr${x===c?' class="fp-courante" title="Consultation affichée ci-dessus"':` data-autre="${x.id}" title="Afficher cette consultation"`}>
     <td>${x===c?'▶ ':''}${fmtDate(x.date)||'<span class="muted">sans date</span>'}</td><td>${x.analyse&&x.analyse!=='?'?logoAnalyse(x.analyse)+esc(LIB_ANALYSE[x.analyse]||''):'<span class="muted">—</span>'}</td>
     <td><span class="${classeIAH(x.iah)}">${esc(x.iah||'—')}</span></td><td>${esc(stLib(x))}</td><td>${x.info?esc(x.info==='Appel'?'Téléphone':x.info):'<span class="muted">pas informé</span>'}</td>
-    <td>${esc(x.traitement||'')}${x.traitement==='PPC'&&x.prestataire?' · '+esc(x.prestataire):''}</td><td>${esc(x.adresseur||'')}</td><td class="hint">${esc(x.commentaire||'')}</td></tr>`).join('')}</tbody></table>`;
+    <td>${esc(x.traitement||'')}${x.traitement==='PPC'&&x.prestataire?' · '+esc(x.prestataire):''}</td><td>${x.adresseur?`<button class="lien-adr" data-adr="${esc(x.adresseur)}" title="Voir tous les patients adressés par ce médecin">${esc(x.adresseur)}</button>`:''}</td><td class="hint">${esc(x.commentaire||'')}</td><td>${(documentsParPatient().get(k)||[]).filter(d=>d.c===x).map(docBouton).join('')}</td></tr>`).join('')}</tbody></table>`;
   // 2) chronologie : examens, annonce, suivis, messages Doctolib, mails des prestataires
   const ev=[];
   cs.forEach(x=>{ const d=dateExamen(x)||x.date; if(estDate(d)) ev.push([d,'🧪',`${x.analyse==='PSG'?'Polysomnographie':'Polygraphie / consultation'}${x.iah?` · IAH <span class="${classeIAH(x.iah)}">${esc(x.iah)}</span>`:''}${x.cr?' · 📄 compte rendu':''}`]); });
@@ -2776,9 +2787,18 @@ function blocHistoriquePatient(c, k, o){
   if(estDate(o.installation)) ev.push([o.installation,'🫁','Installation de l’appareil']);
   (o.messages||[]).forEach(m=>ev.push([m.date,'📨',`Message Doctolib « ${esc(m.modele||'')} »`]));
   (o.mails||[]).forEach(m=>ev.push([m.date,'✉️',`Mail ${m.presta?esc(m.presta):'prestataire'}${m.objet?` — ${esc(m.objet)}`:''}${m.msg?`<div class="fp-ev-txt">${esc(m.msg)}</div>`:''}${(m.pj||[]).length?`<div class="hint">📎 ${m.pj.map(esc).join(', ')}</div>`:''}`]));
-  const s=(state.ppc||{})[k]||[]; s.forEach(x=>ev.push([x.date,'📈',`Rapport de télésuivi PPC · IAH résiduel ${esc(x.iahRes||'—')} · observance ${esc(x.obs||'—')}`]));
+  const s=(state.ppc||{})[k]||[]; s.forEach(x=>ev.push([x.date,'📈',`Rapport de télésuivi PPC · IAH résiduel ${esc(x.iahRes||'—')} · observance ${esc(x.obs||'—')}${x.commentaire?`<div class="fp-ev-txt">💬 ${esc(x.commentaire)}</div>`:''}`]));
+  // commentaires, chacun à sa date
+  cs.forEach(x=>{ if(x.commentaire) ev.push([x.comDate||dateExamen(x)||x.date||'','💬',`Commentaire${x.comDate?'':' de la consultation'} : ${esc(x.commentaire)}`]); });
+  if((o.install||'').trim()) ev.push([estDate(o.installation)?o.installation:'','🫁',`Commentaire du prestataire (installation)<div class="fp-ev-txt">${esc(o.install.trim())}</div>`]);
+  if((o.prep||{}).com){ const dx=cs.map(x=>dateExamen(x)||x.date).filter(estDate).sort().pop()||''; ev.push([dx,'🧪',`Préparation de l’examen : ${esc(o.prep.com)}`]); }
+  (o.notes||[]).forEach(n=>ev.push([n.date,'💬',`<b>${esc(n.src||'Note')}</b> : <span style="white-space:pre-line">${esc(n.txt)}</span>`]));
+  // documents : en face de l'événement du même jour (examen, rapport, mail…), sinon sur une ligne à leur date
+  const docs=documentsParPatient().get(k)||[];
+  docs.forEach(x=>{ const d=(x.date||'').slice(0,10), e=ev.find(y=>y[0]===d && ['🧪','📈','✉️','🫁'].includes(y[1])) || ev.find(y=>y[0]===d);
+    if(e && d) (e[3]=e[3]||[]).push(x); else ev.push([d,'📄',esc((DOC_TYPES[x.type]||DOC_TYPES.autre).lib),[x]]); });
   ev.sort((a,b)=>(b[0]||'').localeCompare(a[0]||''));
-  const tEv=ev.length?`<div class="fp-ev">${ev.map(([d,ic,t])=>`<div class="fp-ev-l"><span class="fp-ev-d">${fmtDate(d)||''}</span><span>${ic}</span><div>${t}</div></div>`).join('')}</div>`:'<p class="muted" style="margin:0">Aucun événement daté.</p>';
+  const tEv=ev.length?`<div class="fp-ev">${ev.map(([d,ic,t,dl])=>`<div class="fp-ev-l"><span class="fp-ev-d">${fmtDate(d)||'<span class="muted">sans date</span>'}</span><span>${ic}</span><div>${t}</div><span class="fp-ev-docs">${(dl||[]).map(docBouton).join('')}</span></div>`).join('')}</div>`:'<p class="muted" style="margin:0">Aucun événement daté.</p>';
   // 3) comptabilité (PMB : propositions comprises ; Somnum : valeurs notées)
   const A=actesCompta().filter(a=>a.k===k && !a.d.masque).sort((a,b)=>b.date.localeCompare(a.date));
   const totF=A.reduce((t,a)=>t+nbEuro(a.e.fact),0), totR=A.reduce((t,a)=>t+nbEuro(a.e.regl),0);
@@ -2786,9 +2806,38 @@ function blocHistoriquePatient(c, k, o){
     <td class="st-v">${a.e.fact?fmtEuro(nbEuro(a.e.fact)):'<span class="muted">—</span>'}</td><td class="st-v">${a.e.regl?fmtEuro(nbEuro(a.e.regl)):'<span class="muted">—</span>'}</td><td>${(a.e.fact||a.e.regl)?esc(a.e.mode||''):''}</td><td class="hint">${esc(a.d.com||'')}</td></tr>`).join('')}
     <tr class="fp-tot"><td colspan="5">Total (${A.length} acte${A.length>1?'s':''})</td><td class="st-v">${fmtEuro(totF)}</td><td class="st-v">${fmtEuro(totR)}</td><td colspan="2"></td></tr></tbody></table>`:'<p class="muted" style="margin:0">Aucun acte en comptabilité.</p>';
   return `<details class="fp-hist fp-h-cons" open><summary>🗂 Consultations <span class="hint">${cs.length}</span></summary>${tCons}</details>
-    <details class="fp-hist fp-h-ev" open><summary>📅 Historique : rendez-vous, messages, échanges avec le prestataire <span class="hint">${ev.length}</span></summary>${tEv}</details>
+    <details class="fp-hist fp-h-ev" open><summary>📅 Historique : rendez-vous, documents, commentaires, échanges avec le prestataire <span class="hint">${ev.length}</span></summary>${tEv}</details>
     <details class="fp-hist fp-h-cpt" open><summary>💶 Comptabilité <span class="hint">${A.length?`${A.length} acte${A.length>1?'s':''} · facturé ${fmtEuro(totF)} · réglé ${fmtEuro(totR)}`:'aucun acte'}</span></summary>${tCpt}</details>`;
 }
+// Bouton d'un document (compte rendu, rapport, courrier…) : ouvre le document
+function docBouton(x){ const t0=DOC_TYPES[x.type]||DOC_TYPES.autre, t=x.type==='cr'?{...t0, lib:x.c.analyse==='PSG'?'Compte rendu de polysomnographie':'Compte rendu de polygraphie'}:t0;
+  return `<button class="doc-ic fp-doc-b" style="--dc:${t.coul}" data-doc="${esc(x.c.id)}|${esc(x.d?x.d.id:'cr')}" title="${esc([t.lib+(x.date?' du '+fmtDate(x.date):''), x.nom].filter(Boolean).join('\n'))}">${t.ic} <span>${esc(t.lib)}</span></button>`; }
+// Médecin adresseur : tous les patients qu'il a adressés
+const cleAdr = a => normText(formaterAdresseur(a||'')).replace(/^(dr|docteur|pr)\.?\s+/,'').replace(/[^a-z]/g,'');
+function patientsAdresseur(nom){ const c0=cleAdr(nom), m=new Map(); if(!c0) return [];
+  for(const c of state.consults){ if(!c.nom || !c.adresseur || cleAdr(c.adresseur)!==c0) continue; const k=patientKey(c), x=m.get(k);
+    if(!x || (dateExamen(c)||c.date||'')>(dateExamen(x)||x.date||'')) m.set(k,c); }
+  return [...m.values()].sort((a,b)=>(dateExamen(b)||b.date||'').localeCompare(dateExamen(a)||a.date||'')); }
+function fenetreAdresseur(nom){
+  const L=patientsAdresseur(nom), ans={}; L.forEach(c=>{ const a=(dateExamen(c)||c.date||'').slice(0,4)||'sans date'; ans[a]=(ans[a]||0)+1; });
+  const n=f=>L.filter(f).length, stLib=x=>(STATUTS.find(y=>y.v===(x.statut||'rien'))||{}).label||'';
+  const fond=document.createElement('div'); fond.className='cr-modal adr-modal';
+  const lignes=q=>L.filter(c=>!q || norm(c.nom+' '+(c.prenom||'')).includes(norm(q))).map(c=>`<tr><td><button class="sv2-nom" data-fiche-id="${esc(c.id)}" title="Ouvrir la fiche"><b>${esc(c.nom)}</b> ${esc(c.prenom||'')}</button></td><td>${fmtDate(dateExamen(c)||c.date)||'<span class="muted">—</span>'}</td><td>${c.analyse&&c.analyse!=='?'?logoAnalyse(c.analyse)+esc(LIB_ANALYSE[c.analyse]||''):''}</td><td><span class="${classeIAH(c.iah)}">${esc(c.iah||'—')}</span></td><td>${esc(stLib(c))}</td><td>${esc(c.traitement||'')}${c.traitement==='PPC'&&c.prestataire?' '+logoPresta(c.prestataire):''}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">Aucun patient.</td></tr>';
+  fond.innerHTML=`<div class="cr-boite" style="width:min(920px,100%)">
+    <div class="toolbar" style="margin:0 0 10px"><h3 style="margin:0">🩺 ${esc(formaterAdresseur(nom))}</h3><span class="hint">${L.length} patient${L.length>1?'s':''} adressé${L.length>1?'s':''}</span><div class="spacer"></div><button class="small" data-x>✕ Fermer</button></div>
+    <div class="adr-kpis">${Object.entries(ans).sort((a,b)=>b[0].localeCompare(a[0])).map(([a,v])=>`<span class="adr-k"><b>${v}</b> en ${esc(a)}</span>`).join('')}
+      <span class="adr-k">🫁 PPC <b>${n(c=>c.traitement==='PPC')}</b></span><span class="adr-k">🦷 OAM <b>${n(c=>c.traitement==='OAM')}</b></span><span class="adr-k">${logoAnalyse('PG')} PMB <b>${n(c=>c.analyse==='PG')}</b></span><span class="adr-k">${logoAnalyse('PSG')} Somnum <b>${n(c=>c.analyse==='PSG')}</b></span></div>
+    <input type="search" data-q placeholder="Rechercher un patient…" style="margin:8px 0;min-width:240px">
+    <div class="tablewrap"><table class="fp-t"><thead><tr><th>Patient</th><th>Examen</th><th>Lieu</th><th>IAH</th><th>Statut</th><th>Traitement</th></tr></thead><tbody>${lignes('')}</tbody></table></div>
+    <p class="hint" style="margin:8px 0 0">Cliquez sur un patient pour ouvrir sa fiche ; en la fermant, vous revenez à cette liste.</p></div>`;
+  const fermer=()=>{ fond.remove(); document.removeEventListener('keydown',ech); };
+  const ech=e=>{ if(e.key==='Escape' && [...document.querySelectorAll('.cr-modal')].pop()===fond) fermer(); };
+  document.addEventListener('keydown',ech); fond.onclick=e=>{ if(e.target===fond) fermer(); };
+  fond.querySelector('[data-x]').onclick=fermer;
+  const qi=fond.querySelector('[data-q]'); qi.oninput=()=>{ fond.querySelector('tbody').innerHTML=lignes(qi.value); };
+  document.body.appendChild(fond);
+}
+document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-adr]'); if(!b) return; e.preventDefault(); e.stopPropagation(); fenetreAdresseur(b.dataset.adr); }, true);
 // Ouvrir la fiche d'un patient depuis n'importe quelle page : élément avec data-fiche-id (identifiant de consultation) ou data-fiche-k (clé du patient)
 document.addEventListener('click', e=>{
   const b=e.target.closest && e.target.closest('[data-fiche-id],[data-fiche-k]'); if(!b) return;
@@ -2816,7 +2865,7 @@ function blocDossierPPC(c, k, o){
       ${ligne('Examen', init.analyse?`${logoAnalyse(init.analyse)} ${esc(LIB_ANALYSE[init.analyse]||init.analyse)} (${init.analyse==='PSG'?'polysomnographie':'polygraphie'})`:'')}
       ${ligne('IAH initial', init.iah?`<span class="${classeIAH(init.iah)}">${esc(init.iah)} /h</span>${sev?` <span class="badge ${sev.cls}">${sev.label}</span>`:''}`:'—')}
       ${detailsPoly?`<div class="dp-l dp-pl"><span>Détails</span><b>${esc(detailsPoly)}</b></div>`:''}
-      ${ligne('Adressé par', esc(init.adresseur||''))}
+      ${ligne('Adressé par', init.adresseur?`<button class="lien-adr" data-adr="${esc(init.adresseur)}" title="Voir tous les patients adressés par ce médecin">${esc(init.adresseur)}</button>`:'')}
       ${exams.length>1?`<div class="dp-l dp-pl"><span>Autres examens</span><b>${exams.slice(1).map(x=>`${fmtDate(dateExamen(x))} (IAH ${esc(x.iah||'?')})`).join(' · ')}</b></div>`:''}</div>
     <div class="dp-c dp-app"><h4><i>🫁</i> Appareillage</h4>
       ${ligne('Prestataire', presta?`${logoPresta(presta)} ${esc(presta)}`:'<span class="muted">non renseigné</span>')}
@@ -2855,7 +2904,7 @@ function fichePatient(c){
     <div class="fp-hero" style="--hc:${c.analyse==='PSG'?'#3d3a7a':c.analyse==='PG'?'#1f3366':'#5b4fc9'};--hc2:${c.analyse==='PSG'?'#8a4f80':'#3f62b5'}">
       <div class="fp-av" aria-hidden="true">${esc(((c.nom||'?')[0]+((c.prenom||'')[0]||'')).toUpperCase())}</div>
       <div class="fp-hero-t"><div class="fp-nom">${esc(c.nom)} <span>${esc(c.prenom||'')}</span></div>
-      <div class="fp-chips">${lieuxPatient(k).map(a=>`<span class="fp-chip fp-chip-lieu">${logoAnalyse(a)}${esc(LIB_ANALYSE[a])}</span>`).join('')}${c.iah?`<span class="fp-chip fp-chip-iah ${sev?sev.cls:''}">IAH <b>${esc(c.iah)}</b>${sev?' · '+esc(sev.label):''}</span>`:''}<span class="fp-chip fp-chip-st st-${st}">${esc((STATUTS.find(y=>y.v===st)||{}).label||'')}</span>${c.traitement?`<span class="fp-chip fp-chip-tt">${c.traitement==='PPC'?'🫁':c.traitement==='OAM'?'🦷':'💊'} ${esc(c.traitement)}${c.prestataire&&c.traitement==='PPC'?' · '+esc(c.prestataire):''}</span>`:''}${aInformer(c)?'<span class="fp-chip fp-chip-inf">⚠ À informer</span>':''}</div>
+      <div class="fp-chips">${(()=>{ const ad=c.adresseur||(autres.find(x=>x.adresseur)||{}).adresseur; return ad?`<button class="fp-chip fp-chip-adr" data-adr="${esc(ad)}" title="Voir tous les patients adressés par ce médecin">🩺 ${esc(ad)} · ${patientsAdresseur(ad).length} patient${patientsAdresseur(ad).length>1?'s':''}</button>`:''; })()}${lieuxPatient(k).map(a=>`<span class="fp-chip fp-chip-lieu">${logoAnalyse(a)}${esc(LIB_ANALYSE[a])}</span>`).join('')}${c.iah?`<span class="fp-chip fp-chip-iah ${sev?sev.cls:''}">IAH <b>${esc(c.iah)}</b>${sev?' · '+esc(sev.label):''}</span>`:''}<span class="fp-chip fp-chip-st st-${st}">${esc((STATUTS.find(y=>y.v===st)||{}).label||'')}</span>${c.traitement?`<span class="fp-chip fp-chip-tt">${c.traitement==='PPC'?'🫁':c.traitement==='OAM'?'🦷':'💊'} ${esc(c.traitement)}${c.prestataire&&c.traitement==='PPC'?' · '+esc(c.prestataire):''}</span>`:''}${aInformer(c)?'<span class="fp-chip fp-chip-inf">⚠ À informer</span>':''}</div>
       <span class="fp-sous">${[o.ddn?'né(e) le '+fmtDate(o.ddn)+(age!=null?` (${age} ans)`:''):'', !o.ddn&&o.age&&o.age.ans?`${o.age.ans} ans (au ${fmtDate(o.age.le)})`:'', o.ville&&o.ville!==o.adresse?esc(o.ville):'', o.tel?'📱 '+esc(o.tel):'', o.telFixe?'☎ '+esc(o.telFixe):''].filter(Boolean).join(' · ')}</span></div>
       <button class="fp-x" id="fp-fermer" title="Fermer (Échap)">✕</button></div>
     ${frisePatient(k)}
@@ -2870,7 +2919,7 @@ function fichePatient(c){
       ${champ('Contact avec le patient',`<select data-ff="info">${opt([['','Pas encore informé'],['Doctolib','Doctolib'],['Appel','Téléphone']],c.info)}</select>`)}
       ${champ('Traitement',`<select data-ff="traitement">${opt(TRAITEMENTS,c.traitement)}</select>`)}
       ${c.traitement==='PPC'?champ('Prestataire PPC',`<select data-ff="prestataire">${opt([['','— choisir —'],...PRESTATAIRES.map(p=>[p,p])],c.prestataire)}</select>`):''}
-      ${champ('Médecin adresseur',`<input data-ff="adresseur" list="dl-adresseurs" value="${esc(c.adresseur||'')}" title="${esc(c.adresseurDetail||'')}">`)}
+      ${champ('Médecin adresseur'+(c.adresseur?` <button type="button" class="lien-adr" data-adr="${esc(c.adresseur)}" title="Voir tous les patients adressés par ce médecin">👥 ses patients</button>`:''),`<input data-ff="adresseur" list="dl-adresseurs" value="${esc(c.adresseur||'')}" title="${esc(c.adresseurDetail||'')}">`)}
       ${champ('Téléphone',`<input data-fr="tel" value="${esc(o.tel||'')}">`)}
       ${champ('Téléphone fixe',`<input data-fr="telFixe" value="${esc(o.telFixe||'')}">`)}
       ${champ('E-mail',`<input type="email" data-fr="email" value="${esc(o.email||'')}" placeholder="pour lui écrire">`)}
@@ -2886,6 +2935,9 @@ function fichePatient(c){
     <div class="fp-bloc"><b>Documents</b> <span class="docs-cell">${iconesDocs(c)||'<span class="hint">aucun</span>'}</span></div>
     ${c.traitement==='PPC'||c.traitement==='OAM'?blocAlertesPatient(k):''}
     ${c.traitement==='PPC'?blocDossierPPC(c,k,o):''}
+    <div class="fp-bloc fp-notes"><b>💬 Commentaires datés</b>
+      <div class="fp-notes-add"><input type="date" data-note-d value="${today()}"><select data-note-s>${['Médecin','Secrétariat','Prestataire (appareillage)','Patient','Autre'].map(x=>`<option>${x}</option>`).join('')}</select><textarea data-note-t rows="1" placeholder="Nouveau commentaire…"></textarea><button class="small primary" data-note-add>➕ Ajouter</button></div>
+      ${(o.notes||[]).length?`<div class="fp-notes-l">${(o.notes||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(n=>`<div class="fp-note"><span class="fp-ev-d">${fmtDate(n.date)}</span><span class="fp-note-s">${esc(n.src||'')}</span><span style="white-space:pre-line">${esc(n.txt)}</span><button class="small" data-note-del="${esc(n.id)}" title="Supprimer ce commentaire">✕</button></div>`).join('')}</div>`:'<span class="hint">aucun · ils apparaissent aussi dans l’historique, à leur date</span>'}</div>
     ${blocHistoriquePatient(c, k, o)}
     <div class="toolbar" style="margin:14px 0 0;gap:8px;flex-wrap:wrap">
       ${c.traitement==='PPC'?'<button class="small" id="fp-ppc">Fiche PPC →</button><button class="small" id="fp-mail">✉️ Mail au prestataire</button>'+boutonTelesuivi(c.prestataire,true):''}
@@ -2904,13 +2956,16 @@ function fichePatient(c){
   fond.querySelectorAll('[data-ff]').forEach(el=>el.onchange=()=>{
     const f=el.dataset.ff; let v=el.value.trim();
     if(f==='nom') v=v.toUpperCase(); if(f==='prenom') v=capName(v); if(f==='adresseur') v=formaterAdresseur(v);
-    c[f]=v; save(); modifie=true;
+    c[f]=v; if(f==='commentaire') c.comDate=today(); save(); modifie=true;
     if(['statut','traitement','iah','info','nom','prenom'].includes(f)){ render(); modifie=false; fichePatient(c); }
   });
   fond.querySelectorAll('[data-fr]').forEach(el=>el.onchange=()=>{ const f=el.dataset.fr; rdvInfo(k)[f]=f==='nir'?el.value.replace(/\D/g,''):el.value.trim(); save(); if(f==='nir') el.value=fmtNir(rdvInfo(k).nir); });
   fond.querySelectorAll('[data-lieu]').forEach(b=>b.onclick=e=>{ e.preventDefault(); const a=b.dataset.lieu; if(lieuxExamens(k).includes(a)){ toast('Examen fait à '+LIB_ANALYSE[a]+' : ce lieu est noté d’office'); return; }
     const r=rdvInfo(k), l=new Set(r.lieux||[]); l.has(a)?l.delete(a):l.add(a); r.lieux=[...l]; if(!r.lieux.length) delete r.lieux; save(); modifie=true; render(); modifie=false; fichePatient(c); });
   bindIconesDocs(fond); bindTelesuivi(fond);
+  const nAdd=fond.querySelector('[data-note-add]'); if(nAdd) nAdd.onclick=()=>{ const t=fond.querySelector('[data-note-t]').value.trim(), d=fond.querySelector('[data-note-d]').value; if(!t){ toast('Écrivez le commentaire'); return; }
+    const r=rdvInfo(k); r.notes=[...(r.notes||[]), {id:uid(), date:estDate(d)?d:today(), src:fond.querySelector('[data-note-s]').value, txt:t}]; save(); toast('💬 Commentaire ajouté'); fichePatient(c); };
+  fond.querySelectorAll('[data-note-del]').forEach(b=>b.onclick=()=>{ if(!confirm('Supprimer ce commentaire ?')) return; const r=rdvInfo(k); r.notes=(r.notes||[]).filter(n=>n.id!==b.dataset.noteDel); save(); fichePatient(c); });
   const cbA=fond.querySelector('[data-alertes-pat]'); if(cbA) cbA.onchange=()=>{ rdvInfo(k).alertes=cbA.checked; save(); majBadgeAlertes(); toast(cbA.checked?'🔔 Alertes de suivi activées pour ce patient':'Alertes désactivées pour ce patient'); };
   fond.querySelectorAll('[data-autre]').forEach(b=>b.onclick=()=>{ const x=state.consults.find(y=>y.id===b.dataset.autre); if(x){ fermer(); fichePatient(x); } });
   const go=(sel,f)=>{ const b=q(sel); if(b) b.onclick=()=>{ fermer(); f(); }; };
