@@ -1253,6 +1253,13 @@ nav a.active{color:var(--accent);box-shadow:0 1px 2px rgba(16,24,40,.08),0 0 0 1
 .fiche-pat .fp-ev-l>div{padding:3px 10px;border-radius:10px;background:var(--surface2)}
 .fiche-pat .fp-ev-d{padding-top:5px;font-weight:600}
 .fiche-pat .cr-boite>.toolbar:last-child button{border-radius:10px;padding:5px 12px}
+.rl-choix{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rl-b{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px;border-radius:14px;border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line));background:color-mix(in srgb,var(--accent) 6%,var(--card));cursor:pointer}
+.rl-b b{font-size:22px;color:var(--accent)}.rl-b span{font-size:12px;color:var(--muted)}.rl-b:hover{background:color-mix(in srgb,var(--accent) 14%,var(--card))}
+.ms-res{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto}
+.ms-mail{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;background:var(--surface2);cursor:pointer}
+.ms-tete{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}.ms-tete img.logo-p{height:16px;margin:0}
+.ms-extrait{font-size:12.5px;color:var(--muted);margin-top:4px}
 .hd-saut{flex-basis:100%;height:0;order:8}
 header .nav-rubriques{order:9}
 header .sous-nav{order:10;flex-basis:auto!important;margin-top:0!important;align-self:center;padding-left:6px!important;border-left:1px solid color-mix(in srgb,var(--site-c) 18%,var(--line))!important;border-radius:0!important}
@@ -2776,6 +2783,7 @@ function fichePatient(c){
     <div class="toolbar" style="margin:14px 0 0;gap:8px;flex-wrap:wrap">
       ${c.traitement==='PPC'?'<button class="small" id="fp-ppc">Fiche PPC →</button><button class="small" id="fp-mail">✉️ Mail au prestataire</button>'+boutonTelesuivi(c.prestataire,true):''}
       ${c.traitement==='OAM'?'<button class="small" id="fp-oam">Suivi OAM →</button>':''}
+      <button class="small" id="fp-mails" title="Chercher ce patient dans tous les mails des prestataires (nom et prénom, n° de sécurité sociale, date de naissance)">🔎 Chercher dans les mails</button>
       <div class="spacer"></div><button class="small danger" id="fp-suppr">Supprimer cette consultation</button></div>
   </div>`;
   document.body.appendChild(fond);
@@ -2800,6 +2808,7 @@ function fichePatient(c){
   const go=(sel,f)=>{ const b=q(sel); if(b) b.onclick=()=>{ fermer(); f(); }; };
   go('#fp-ppc',()=>{ location.hash='fiche/'+encodeURIComponent(k); });
   go('#fp-mail',()=>fenetreMailPresta(k));
+  q('#fp-mails').onclick=()=>chercherMailsPatient(c);
   go('#fp-oam',()=>{ viewOAM.q=c.nom; viewOAM.filtre=''; location.hash='oam'; });
   q('#fp-suppr').onclick=()=>{ if(!confirm(`Supprimer la consultation de ${c.nom} ${c.prenom||''} du ${fmtDate(c.date)||'(sans date)'} ?`)) return;
     state.consults=state.consults.filter(x=>x!==c); save(); modifie=true; fermer(); };
@@ -8837,7 +8846,7 @@ function fenetreTelesuivi(d){
 // Rien d'autre n'a accès aux mails : ni Suivi sommeil sur Internet, ni Claude.
 const DOMAINES_PRESTA={'helli-sante.fr':'Helli Santé','bastide-medical.fr':'Bastide','asd-medical.fr':'ASD','odalysante.fr':'Odalys'};
 const dossierMails = () => state.reglages && state.reglages.dossierMails || {};
-let mailsAttente=false, mailsEnCours=false, mailsEnAttente=[];
+let mailsAttente=false, mailsEnCours=false, mailsEnAttente=[], mailsTitre='';
 const SCRIPT_GMAIL=`// Suivi sommeil — enregistre les mails des prestataires PPC dans Google Drive (fichiers .eml)
 // Dossier : « Mails prestataires », à côté de suivi_sommeil.html (dossier Suivi sommeil de votre Drive)
 // Ce script tourne dans VOTRE compte Google ; il ne lit que les mails venant de ces domaines.
@@ -8958,7 +8967,9 @@ async function choisirDossierMails(){
   verifierMails(true);
 }
 // Lecture des nouveaux .eml ; parUtilisateur = clic (peut redemander l'accès au dossier)
-async function verifierMails(parUtilisateur=false, relireJours=0){
+// relire : nombre de jours (mails déjà traités des N derniers jours aussi), ou {n:10} = les N derniers mails, ou {jour:'AAAA-MM-JJ'}
+async function verifierMails(parUtilisateur=false, relire=0){
+  const relireJours=typeof relire==='number'?relire:0;
   if(mailsEnCours) return;
   let h; try{ h=await DocsCR.get('dossierMails'); }catch(e){}
   if(!h){ if(parUtilisateur) fenetreConfigMails(); return; }
@@ -8969,9 +8980,14 @@ async function verifierMails(parUtilisateur=false, relireJours=0){
   const vus=dossierMails().vus||{}, nouveaux=[];
   // relireJours : mails déjà traités des N derniers jours relus aussi (nom du fichier « AAAA-MM-JJ_… »)
   const depuis=relireJours?isoLocal(new Date(Date.now()-relireJours*864e5)):'';
-  try{ for await (const [nom,e] of h.entries()) if(e.kind==='file' && /\.eml$/i.test(nom) && (!vus[nom] || (depuis && nom.slice(0,10)>=depuis))) nouveaux.push({nom,e}); }
+  const tousEml=[];
+  try{ for await (const [nom,e] of h.entries()) if(e.kind==='file' && /\.eml$/i.test(nom)) tousEml.push({nom,e}); }
   catch(e){ console.error(e); toast('❌ Lecture du dossier des mails impossible'); }
-  nouveaux.sort((a,b)=>a.nom.localeCompare(b.nom));
+  tousEml.sort((a,b)=>a.nom.localeCompare(b.nom));
+  if(relire && relire.n) nouveaux.push(...tousEml.slice(-relire.n));
+  else if(relire && relire.jour) nouveaux.push(...tousEml.filter(x=>x.nom.slice(0,10)===relire.jour));
+  else nouveaux.push(...tousEml.filter(x=>!vus[x.nom] || (depuis && x.nom.slice(0,10)>=depuis)));
+  mailsTitre=relire&&relire.n?`relus (les ${relire.n} derniers)`:relire&&relire.jour?`relus (reçus le ${fmtDate(relire.jour)})`:relireJours?`relus (${relireJours} derniers jours)`:'';
   const props=[];
   for(const [i,x] of nouveaux.entries()){
     try{
@@ -8982,7 +8998,7 @@ async function verifierMails(parUtilisateur=false, relireJours=0){
   }
   state.reglages={...(state.reglages||{}), dossierMails:{...dossierMails(), nom:h.name, derniere:new Date().toISOString()}}; save();
   mailsEnCours=false; mailsEnAttente=props;
-  if(props.length) fenetreMailsPresta(); else { if(parUtilisateur) toast('📨 Aucun nouveau mail de prestataire'); render(); }
+  if(props.length) fenetreMailsPresta(); else { if(parUtilisateur) toast(relire&&relire.jour?'📨 Aucun mail à cette date':'📨 Aucun nouveau mail de prestataire'); render(); }
 }
 // Un mail → propositions : patients (message à ajouter, prestataire à attribuer) et pièces jointes à intégrer
 /* ---- Documents Word (.docx) joints aux mails : lecture des tableaux (ex. tableau des patients envoyé par ASD) ---- */
@@ -9130,7 +9146,7 @@ function fenetreMailsPresta(){
   const opts=k=>`<option value="">— patient non reconnu : choisir —</option>${tous.map(c=>`<option value="${esc(patientKey(c))}" ${patientKey(c)===k?'selected':''}>${esc(c.nom)} ${esc(c.prenom||'')}</option>`).join('')}`;
   const fond=document.createElement('div'); fond.className='cr-modal mails-modal';
   fond.innerHTML=`<div class="cr-boite" style="width:min(1000px,100%)">
-    <div class="toolbar" style="margin:0 0 8px"><b>📨 Mails des prestataires — ${L.length} nouveau${L.length>1?'x':''}</b><div class="spacer"></div><button class="small" id="ml-fermer" title="Fermer sans rien décider : ces mails seront reproposés à la prochaine ouverture">✕ Plus tard</button></div>
+    <div class="toolbar" style="margin:0 0 8px"><b>📨 Mails des prestataires — ${L.length} ${mailsTitre?`mail${L.length>1?'s':''} ${esc(mailsTitre)}`:`nouveau${L.length>1?'x':''}`}</b><div class="spacer"></div><button class="small" id="ml-fermer" title="Fermer sans rien décider : ces mails seront reproposés à la prochaine ouverture">✕ Plus tard</button></div>
     <p class="hint" style="margin-top:0">Vérifiez chaque proposition puis « Intégrer ». Le texte s'ajoute à la suite de ce qui est déjà noté ; le prestataire n'est attribué qu'aux patients qui n'en ont pas encore.</p>
     <div class="ml-liste">${L.map((m,i)=>`<div class="card ml-mail" data-m="${i}">
       <div class="toolbar" style="margin:0 0 6px">${m.presta?logoPresta(m.presta)+'<b>'+esc(m.presta)+'</b>':'<span class="muted">prestataire inconnu</span>'}<span class="hint">${esc(m.date?new Date(m.date).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'')}</span><b>${esc(m.objet||'(sans objet)')}</b>
@@ -9220,7 +9236,7 @@ function fenetreConfigMails(){
         <div class="toolbar" style="margin:6px 0 0"><button class="small primary" id="mc-copier">📋 Copier le script Google</button><span class="hint">ou <a href="#" id="mc-voir">l'afficher</a></span></div>
         <textarea id="mc-script" rows="10" style="width:100%;font-family:monospace;font-size:11.5px;margin-top:6px" hidden readonly></textarea></li>
       <li><b>Ici</b> : choisissez le dossier <code>G:\\Mon Drive\\Professionnel\\Logiciels Pro (CLAUDE)\\Suivi sommeil\\Mails prestataires</code> (une fois).
-        <div class="toolbar" style="margin:6px 0 0"><button class="small${d.nom?'':' primary'}" id="mc-dossier">📁 ${d.nom?`Dossier choisi : « ${esc(d.nom)} » — changer`:'Choisir le dossier'}</button>${d.nom?'<button class="small primary" id="mc-verifier">🔄 Relire les mails maintenant</button><button class="small" id="mc-relire" title="Repropose aussi les mails déjà intégrés ou ignorés des 30 derniers jours (le texte est relu avec la lecture actuelle)">🔁 Relire aussi les mails déjà traités (30 jours)</button>':''}</div></li>
+        <div class="toolbar" style="margin:6px 0 0"><button class="small${d.nom?'':' primary'}" id="mc-dossier">📁 ${d.nom?`Dossier choisi : « ${esc(d.nom)} » — changer`:'Choisir le dossier'}</button>${d.nom?'<button class="small primary" id="mc-verifier">🔄 Relire les mails maintenant</button><button class="small" id="mc-relire" title="Repropose aussi les mails déjà intégrés ou ignorés des 30 derniers jours (le texte est relu avec la lecture actuelle)">🔁 Relire des mails déjà lus…</button>':''}</div></li>
     </ol></div>`;
   document.body.appendChild(fond);
   const q=s=>fond.querySelector(s), fermer=()=>fond.remove();
@@ -9230,7 +9246,62 @@ function fenetreConfigMails(){
   q('#mc-voir').onclick=e=>{ e.preventDefault(); q('#mc-script').hidden=!q('#mc-script').hidden; };
   q('#mc-dossier').onclick=()=>{ fermer(); choisirDossierMails(); };
   const v=q('#mc-verifier'); if(v) v.onclick=()=>{ fermer(); verifierMails(true); };
-  const rl=q('#mc-relire'); if(rl) rl.onclick=()=>{ fermer(); verifierMails(true, 30); };
+  const rl=q('#mc-relire'); if(rl) rl.onclick=()=>{ fermer(); fenetreRelireMails(); };
+}
+// Relire des mails déjà lus (ils sont reproposés à l'intégration, sans doublon : un mail déjà intégré remplace sa version précédente)
+function fenetreRelireMails(){
+  if(!dossierMails().nom){ fenetreConfigMails(); return; }
+  document.querySelector('.mails-modal')?.remove();
+  const fond=document.createElement('div'); fond.className='cr-modal mails-modal';
+  fond.innerHTML=`<div class="cr-boite" style="width:min(560px,100%)">
+    <div class="toolbar" style="margin:0 0 10px"><b>🔁 Relire des mails déjà lus</b><div class="spacer"></div><button class="small" data-x>✕ Fermer</button></div>
+    <div class="rl-choix">
+      <button class="rl-b" data-n="10"><b>10</b><span>derniers mails</span></button>
+      <button class="rl-b" data-n="50"><b>50</b><span>derniers mails</span></button>
+      <button class="rl-b" data-j="30"><b>30 j</b><span>derniers jours</span></button>
+    </div>
+    <div class="toolbar" style="margin:12px 0 0;gap:8px"><label>Mails reçus le <input type="date" id="rl-date" value="${today()}"></label><button class="small primary" id="rl-jour">Relire ce jour</button></div>
+    <p class="hint" style="margin:10px 0 0">Les mails relus s'affichent comme d'habitude : vous choisissez ce qu'il faut intégrer. Pour chercher les mails d'un patient précis : bouton « 🔎 Chercher dans les mails » de sa fiche.</p></div>`;
+  document.body.appendChild(fond);
+  const fermer=()=>fond.remove(); fond.onclick=e=>{ if(e.target===fond) fermer(); }; fond.querySelector('[data-x]').onclick=fermer;
+  fond.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{ fermer(); verifierMails(true, {n:+b.dataset.n}); });
+  fond.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ fermer(); verifierMails(true, +b.dataset.j); });
+  fond.querySelector('#rl-jour').onclick=()=>{ const d=fond.querySelector('#rl-date').value; if(!estDate(d)){ toast('Choisissez une date'); return; } fermer(); verifierMails(true, {jour:d}); };
+}
+// Fiche patient → recherche de ses informations dans tous les mails du dossier (nom + prénom, n° de sécurité sociale, date de naissance)
+async function chercherMailsPatient(c){
+  if(!dossierMails().nom){ fenetreConfigMails(); return; }
+  if(mailsEnCours){ toast('Lecture des mails déjà en cours…'); return; }
+  let h; try{ h=await DocsCR.get('dossierMails'); }catch(e){} if(!h){ fenetreConfigMails(); return; }
+  let perm=await h.queryPermission({mode:'read'}); if(perm!=='granted') perm=await h.requestPermission({mode:'read'});
+  if(perm!=='granted'){ toast('Accès au dossier des mails refusé'); return; }
+  const k=patientKey(c), o=(state.rdv||{})[k]||{}, nom=norm(c.nom||''), pre=norm(c.prenom||''), nir=String(o.nir||'').replace(/\D/g,'');
+  const ddn=estDate(o.ddn)?[fmtDate(o.ddn), o.ddn.split('-').reverse().join('.'), o.ddn.split('-').reverse().join('-')]:[];
+  if(nom.length<2){ toast('Nom du patient manquant'); return; }
+  const fichiers=[]; for await (const [n,e] of h.entries()) if(e.kind==='file' && /\.eml$/i.test(n)) fichiers.push({nom:n,e});
+  fichiers.sort((a,b)=>b.nom.localeCompare(a.nom)); mailsEnCours=true; const trouves=[];
+  try{ for(const [i,x] of fichiers.entries()){
+    if(i%15===0) toast(`🔎 Recherche dans les mails… ${i+1}/${fichiers.length}`);
+    try{ const brut=octetsVersTexte(new Uint8Array(await (await x.e.getFile()).arrayBuffer())), m=lireEml(brut);
+      const txt=norm([m.objet, m.corps, ...(m.pj||[]).map(p=>p.nom||p.name||'')].join(' ')), chiffres=(m.corps||'').replace(/\D/g,'');
+      const parNom=txt.includes(nom) && (!pre || txt.includes(pre.split(/\s|-/)[0])), parNir=nir.length>=13 && chiffres.includes(nir), parDdn=ddn.some(d=>(m.corps||'').includes(d)) && txt.includes(nom);
+      if(parNom||parNir||parDdn){ const rx=new RegExp((c.nom||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'), t=(m.corps||'').replace(/\s+/g,' '), j=Math.max(0,t.search(rx));
+        trouves.push({x, m, brut, extrait:t.slice(Math.max(0,j-90), j+180), pour:[parNom&&'nom',parNir&&'n° SS',parDdn&&'naissance'].filter(Boolean).join(', ')}); } }
+    catch(e){ console.error(e); } } }
+  finally{ mailsEnCours=false; }
+  const fond=document.createElement('div'); fond.className='cr-modal mails-modal';
+  fond.innerHTML=`<div class="cr-boite" style="width:min(900px,100%)">
+    <div class="toolbar" style="margin:0 0 8px"><b>🔎 Mails concernant ${esc(c.nom)} ${esc(c.prenom||'')}</b><span class="hint">${trouves.length} trouvé${trouves.length>1?'s':''} sur ${fichiers.length} mails</span><div class="spacer"></div><button class="small" data-x>✕ Fermer</button></div>
+    ${trouves.length?`<div class="ms-res">${trouves.map((r,i)=>`<label class="ms-mail"><input type="checkbox" data-i="${i}" checked>
+      <div><div class="ms-tete">${prestaDuMail(r.m,r.brut)?logoPresta(prestaDuMail(r.m,r.brut)):''}<b>${esc(r.m.date?new Date(r.m.date).toLocaleDateString('fr-FR'):r.x.nom.slice(0,10))}</b> <span>${esc(r.m.objet||'(sans objet)')}</span><span class="hint">trouvé par ${esc(r.pour)}${(r.m.pj||[]).length?` · 📎 ${(r.m.pj||[]).length}`:''}</span></div>
+      <div class="ms-extrait">${esc(r.extrait)}${r.extrait.length>=260?'…':''}</div></div></label>`).join('')}</div>
+      <div class="toolbar" style="margin:10px 0 0"><span class="hint">Les mails cochés sont proposés à l'intégration (texte, pièces jointes, rapports de télésuivi), comme les nouveaux mails.</span><div class="spacer"></div><button class="primary" id="ms-integrer">📥 Intégrer les mails cochés</button></div>`
+      :'<p class="muted">Aucun mail ne mentionne ce patient (nom et prénom, n° de sécurité sociale ou date de naissance).</p>'}</div>`;
+  document.body.appendChild(fond);
+  const fermer=()=>fond.remove(); fond.onclick=e=>{ if(e.target===fond) fermer(); }; fond.querySelector('[data-x]').onclick=fermer;
+  const bi=fond.querySelector('#ms-integrer'); if(bi) bi.onclick=async()=>{ const sel=[...fond.querySelectorAll('[data-i]:checked')].map(x=>trouves[+x.dataset.i]); if(!sel.length){ toast('Aucun mail coché'); return; }
+    fermer(); const props=[]; for(const r of sel){ try{ props.push(await analyserMail(r.x.nom, r.m, prestaDuMail(r.m, r.brut))); }catch(e){ console.error(e); } }
+    mailsEnAttente=props; mailsTitre=`concernant ${c.nom}`; if(fermerFiche) fermerFiche(true); fenetreMailsPresta(); };
 }
 // À chaque ouverture de la page : si l'accès au dossier est déjà autorisé, lecture silencieuse ; sinon un clic sera demandé
 async function verifierMailsAuto(){
@@ -9242,13 +9313,14 @@ async function verifierMailsAuto(){
 function boutonMailsHTML(){
   const d=dossierMails(), n=mailsEnAttente.length;
   const lib=!d.nom?'📨 Mails prestataires':mailsAttente?'📨 Mails : autoriser la lecture':n?`📨 ${n} mail${n>1?'s':''} à traiter`:'📨 Relire les mails';
-  return `<button id="btn-mails" class="${mailsAttente||n?'primary':''}" title="${d.nom?`Dossier « ${esc(d.nom)} »${d.derniere?' · lu le '+new Date(d.derniere).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):''}`:'Mise en place de la lecture automatique des mails des prestataires'}">${lib}</button>${d.nom?'<button class="small" id="btn-mails-cfg" title="Mise en place : règle Hotmail, script Google, dossier">⚙️</button>':''}`;
+  return `<button id="btn-mails" class="${mailsAttente||n?'primary':''}" title="${d.nom?`Dossier « ${esc(d.nom)} »${d.derniere?' · lu le '+new Date(d.derniere).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):''}`:'Mise en place de la lecture automatique des mails des prestataires'}">${lib}</button>${d.nom?'<button class="small" id="btn-mails-relire" title="Relire des mails déjà lus : 10 ou 50 derniers, un jour donné…">🔁</button><button class="small" id="btn-mails-cfg" title="Mise en place : règle Hotmail, script Google, dossier">⚙️</button>':''}`;
 }
 function bindBoutonMails(app){
   const b=app.querySelector('#btn-mails'); if(!b) return;
   b.onclick=()=>{ if(!dossierMails().nom) fenetreConfigMails(); else if(mailsEnAttente.length) fenetreMailsPresta(); else verifierMails(true); };
   b.oncontextmenu=e=>{ e.preventDefault(); fenetreConfigMails(); };
   const g=app.querySelector('#btn-mails-cfg'); if(g) g.onclick=fenetreConfigMails;
+  const rr=app.querySelector('#btn-mails-relire'); if(rr) rr.onclick=fenetreRelireMails;
 }
 
 /* ============ Sauvegarde automatique dans un dossier (Google Drive…) ============ */
