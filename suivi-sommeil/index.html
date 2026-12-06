@@ -1260,6 +1260,43 @@ nav a.active{color:var(--accent);box-shadow:0 1px 2px rgba(16,24,40,.08),0 0 0 1
 .ms-mail{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;background:var(--surface2);cursor:pointer}
 .ms-tete{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}.ms-tete img.logo-p{height:16px;margin:0}
 .ms-extrait{font-size:12.5px;color:var(--muted);margin-top:4px}
+.sv-vues{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--accent) 6%,var(--surface2));border:1px solid color-mix(in srgb,var(--accent) 14%,var(--line))}
+.sv-vues button{border:0;background:transparent;border-radius:9px;padding:5px 12px;font-weight:600;color:var(--muted);cursor:pointer}
+.sv-vues button.on{background:var(--card);color:var(--accent);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.sv-regl{font-size:12.5px;color:var(--muted);display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}.sv-regl select{font-size:12.5px;padding:2px 4px}
+.sv2-sem{display:flex;align-items:center;gap:8px;margin:4px 0 12px;font-size:15px}
+.sv2-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+.sv2-kpi{--kc:#7048e8;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--kc) 14%,var(--card)),var(--card));border:1px solid color-mix(in srgb,var(--kc) 25%,var(--line))}
+.sv2-kpi>span{grid-row:1/3;font-size:24px;width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:color-mix(in srgb,var(--kc) 16%,transparent)}
+.sv2-kpi b{font-size:26px;line-height:1;color:var(--kc)}.sv2-kpi small{font-size:12.5px;color:var(--muted)}
+.sv2-kpi.rouge{--kc:#e03131}.sv2-kpi.bleu{--kc:#1c7ed6}.sv2-kpi.orange{--kc:#e8590c}.sv2-kpi.mauve{--kc:#9a4f82}.sv2-kpi.violet{--kc:#7048e8}
+.sv2-sect,.sv2-mois{--sc:#7048e8;margin-bottom:14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--sc) 20%,var(--line));background:var(--card);overflow:hidden}
+.sv2-rdv{--sc:#1c7ed6}.sv2-contact{--sc:#e8590c}.sv2-annonce{--sc:#9a4f82}.sv2-mois{--sc:#0f9488}
+.sv2-sect h3,.sv2-mois h3{margin:0;padding:10px 16px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:color-mix(in srgb,var(--sc) 9%,var(--card));color:color-mix(in srgb,var(--sc) 75%,var(--ink));border-bottom:1px solid color-mix(in srgb,var(--sc) 15%,var(--line))}
+.sv2-n{display:inline-block;min-width:22px;text-align:center;padding:0 8px;border-radius:999px;background:var(--sc,#7048e8);color:#fff;font-size:12px;font-weight:700}
+.sv2-vide{margin:10px 16px}
+.sv2-l{display:grid;grid-template-columns:86px minmax(170px,1.3fr) minmax(200px,2fr) minmax(130px,1fr) auto;gap:12px;align-items:center;padding:8px 16px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.sv2-l:last-child{border-bottom:0}.sv2-l:hover{background:color-mix(in srgb,var(--sc) 5%,transparent)}
+.sv2-retard{background:color-mix(in srgb,#e03131 5%,transparent);box-shadow:inset 4px 0 0 #e03131}
+.sv2-d{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;border-radius:12px;background:color-mix(in srgb,var(--sc) 10%,var(--surface2));line-height:1.15}
+.sv2-d small{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.sv2-d b{font-size:13.5px}.sv2-d em{font-style:normal;font-size:10.5px;font-weight:700;color:#e03131}
+.sv2-qui{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sv2-nom{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-size:14px}.sv2-nom:hover b{text-decoration:underline}.sv2-nom img.logo-an{height:16px;margin:0}
+.sv2-quoi{display:flex;flex-direction:column;gap:2px;font-size:13px;min-width:0}
+.sv2-tel{font-weight:600;text-decoration:none;color:var(--accent);font-size:13px}
+.sv2-act{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;font-size:12.5px}.sv2-act input[type=date]{font-size:12.5px}
+.sv2-tr{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:#e6f6f4;color:#0b6b63}.sv2-oam{background:#f3ecfd;color:#6741d9}
+.sv2-qui img.logo-p,.sv2-carte img.logo-p{height:14px;margin:0 0 0 4px;vertical-align:middle}
+.sv2-st{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--surface2);color:var(--muted)}.sv2-st.ok{background:#e3f6ea;color:#11633a}.sv2-st.bad{background:#ffe3e0;color:#a61e12;font-weight:700}
+.sv2-kanban{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:10px;align-items:start;overflow-x:auto;padding-bottom:6px}
+.sv2-col{border-radius:16px;background:color-mix(in srgb,var(--cc) 6%,var(--surface2));border:1px solid color-mix(in srgb,var(--cc) 22%,var(--line));border-top:4px solid var(--cc);min-width:0}
+.sv2-col-t{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 12px 2px;font-size:14px;color:color-mix(in srgb,var(--cc) 75%,var(--ink))}
+.sv2-col-t .sv2-n{background:var(--cc)}
+.sv2-col-s{font-size:11.5px;color:var(--muted);padding:0 12px 8px}
+.sv2-col-l{display:flex;flex-direction:column;gap:6px;padding:0 8px 8px;max-height:68vh;overflow:auto}
+.sv2-carte{background:var(--card);border-radius:12px;padding:8px 10px;border:1px solid var(--line);box-shadow:0 4px 10px -8px rgba(20,20,60,.35);display:flex;flex-direction:column;gap:4px}
+.sv2-c-i{font-size:12px;color:var(--muted)}.sv2-c-a{display:flex;gap:4px;flex-wrap:wrap}.sv2-c-a .small{font-size:11.5px;padding:2px 7px}
+@media (max-width:1000px){.sv2-l{grid-template-columns:70px 1fr}.sv2-quoi,.sv2-tel-c,.sv2-act{grid-column:2}.sv2-act{justify-content:flex-start}}
 .hd-saut{flex-basis:100%;height:0;order:8}
 header .nav-rubriques{order:9}
 header .sous-nav{order:10;flex-basis:auto!important;margin-top:0!important;align-self:center;padding-left:6px!important;border-left:1px solid color-mix(in srgb,var(--site-c) 18%,var(--line))!important;border-radius:0!important}
@@ -1609,7 +1646,7 @@ function renderAFaire(){
 // Une alerte disparaît quand la visite est notée (colonnes « Suivi à 4 mois » / « Suivi annuel », ou « ✓ Faite » ici).
 // Activation : case « 🔔 » dans la fiche du patient, ou pour tous les patients PPC / OAM (réglage dans la fenêtre Alertes).
 const ALERTE_RETARD_MOIS=3; // une échéance dépassée depuis plus de 3 mois n'est plus signalée (la visite a sans doute eu lieu)
-const alertesDefaut = () => !!(state.reglages||{}).alertesDefaut;
+const alertesDefaut = () => (state.reglages||{}).alertesDefaut!==false; // rappels automatiques pour tous les patients PPC / OAM (sauf réglage contraire)
 const alertesActives = k => { const v=((state.rdv||{})[k]||{}).alertes; return v==null ? alertesDefaut() : !!v; };
 const plus15j = d => { const x=new Date(d+'T12:00'); x.setDate(x.getDate()+15); return isoLocal(x); };
 function echeancesPatient(k){
@@ -1618,20 +1655,22 @@ function echeancesPatient(k){
   const o=(state.rdv||{})[k]||{}, ex=cs.map(dateExamen).filter(estDate).sort(), debut=ex[0]?plus15j(ex[0]):'', limite=plusMois(today(),-ALERTE_RETARD_MOIS), out=[];
   if(!o.suivi4){ const base=estDate(o.annonce)?o.annonce:debut;
     if(base){ const d=plusMois(base,4); if(d>=limite) out.push({k, type:'suivi4', tr, lib:'Visite des 4 mois', date:d, base:estDate(o.annonce)?'annonce + 4 mois':'examen + 15 j + 4 mois'}); } }
-  if(tr==='PPC'){ const inst=estDate(o.installation)?o.installation:debut;
+  if(tr){ const inst=estDate(o.annonce)?o.annonce:estDate(o.installation)?o.installation:debut; // annonce + 1 an (sinon installation, sinon examen + 15 j)
     if(inst){ let n=1; const der=estDate(o.suiviAn)?o.suiviAn:'';
       if(der) while(plusMois(inst,12*n)<=plusMois(der,6)) n++;  // la visite annuelle de cette année est faite
       else if(o.suiviAn==='fait') n=2;
       while(plusMois(inst,12*n)<limite) n++;                    // échéances trop anciennes : la suivante
-      out.push({k, type:'suiviAn', tr, lib:`Visite annuelle (${n} an${n>1?'s':''})`, date:plusMois(inst,12*n), base:estDate(o.installation)?'installation + '+n+' an'+(n>1?'s':''):'examen + 15 j + '+n+' an'+(n>1?'s':'')}); } }
-  return out;
+      out.push({k, type:'suiviAn', tr, lib:`Visite annuelle (${n} an${n>1?'s':''})`, date:plusMois(inst,12*n), base:(estDate(o.annonce)?'annonce':estDate(o.installation)?'installation':'examen + 15 j')+' + '+n+' an'+(n>1?'s':'')}); } }
+  // date du rappel (N jours avant, réglable) et rendez-vous déjà planifié
+  return out.map(e=>({...e, rappel:moinsJours(e.date, delaiRappel(e.type)),
+    planif:e.type==='suivi4'?(estDate(o.rdv4)?o.rdv4:''):(estDate(o.rdvAn)&&o.rdvAn>=plusMois(e.date,-6)?o.rdvAn:'')}));
 }
 const finSemaine = () => { const x=new Date(); x.setHours(12,0,0,0); x.setDate(x.getDate()+(7-(x.getDay()||7))); return isoLocal(x); }; // dimanche
 function listeAlertes(toutes=false){
   const cles=[...new Set(state.consults.filter(c=>c.nom&&(c.traitement==='PPC'||c.traitement==='OAM')).map(patientKey))];
   const auj=today(), fs=finSemaine(), m1=plusMois(auj,1), L=[];
   for(const k of cles){ if(!toutes && !alertesActives(k)) continue;
-    for(const e of echeancesPatient(k)) L.push({...e, quand:e.date<auj?'retard':e.date<=fs?'semaine':e.date<=m1?'mois':'tard'}); }
+    for(const e of echeancesPatient(k)) L.push({...e, quand:e.planif?'planifie':e.rappel<lundiDe(auj)?'retard':e.rappel<=fs?'semaine':e.rappel<=m1?'mois':'tard'}); }
   return L.sort((a,b)=>a.date.localeCompare(b.date));
 }
 function majBadgeAlertes(){ const b=document.getElementById('alertes-n'); if(!b) return;
@@ -1650,7 +1689,7 @@ function fenetreAlertes(hebdo=false){
       <button class="al-nom" data-ouvrir title="Ouvrir la fiche"><b>${esc(c.nom)}</b> ${esc(c.prenom||'')}</button>
       <span class="al-lib">${esc(a.lib)} <span class="muted">(${esc(a.base)})</span></span>
       <span class="al-act"><button class="small" data-faite title="Noter la visite comme faite aujourd’hui">✓ Faite</button><button class="small" data-coupe title="Ne plus recevoir d’alertes pour ce patient">🔕</button></span></div>`; };
-  const SECT=[['retard','⚠️ En retard'],['semaine','📅 Cette semaine'],['mois','🗓️ Dans le mois'],['tard','Plus tard']];
+  const SECT=[['retard','⚠️ Rappels en retard'],['semaine','📅 Rappels de la semaine'],['mois','🗓️ Rappels du mois'],['tard','Plus tard'],['planifie','✅ Rendez-vous planifiés']];
   const d0=new Date(); d0.setDate(d0.getDate()-((d0.getDay()+6)%7));
   const fond=document.createElement('div'); fond.className='cr-modal al-modal';
   fond.innerHTML=`<div class="cr-boite" style="width:min(900px,100%)">
@@ -1677,7 +1716,8 @@ function alertesHebdo(){
   if((state.reglages||{}).alertesVues===sem) return;
   const L=listeAlertes().filter(a=>a.quand==='retard'||a.quand==='semaine'); if(!L.length) return;
   state.reglages={...(state.reglages||{}), alertesVues:sem}; save();
-  fenetreAlertes(true);
+  viewSuivi.vue='semaine'; viewSuivi.sem=0; if(location.hash==='#suivi') renderSuivi(); else location.hash='suivi';
+  toast(`🔔 ${L.length} rappel${L.length>1?'s':''} de suivi à traiter cette semaine`);
 }
 
 /* ---- Calendrier : événements affichés ----
@@ -2767,6 +2807,7 @@ function fichePatient(c){
       ${champ('Médecin adresseur',`<input data-ff="adresseur" list="dl-adresseurs" value="${esc(c.adresseur||'')}" title="${esc(c.adresseurDetail||'')}">`)}
       ${champ('Téléphone',`<input data-fr="tel" value="${esc(o.tel||'')}">`)}
       ${champ('Téléphone fixe',`<input data-fr="telFixe" value="${esc(o.telFixe||'')}">`)}
+      ${champ('E-mail',`<input type="email" data-fr="email" value="${esc(o.email||'')}" placeholder="pour lui écrire">`)}
       ${champ('Date de naissance',`<input type="date" data-fr="ddn" value="${esc(o.ddn||'')}">`)}
       ${champ('Annonce des résultats',`<input type="date" data-fr="annonce" value="${esc(estDate(o.annonce)?o.annonce:'')}">`)}
       ${champ('N° de sécurité sociale',`<input data-fr="nir" value="${esc(o.nir?fmtNir(o.nir):'')}" inputmode="numeric">`)}
@@ -2783,6 +2824,7 @@ function fichePatient(c){
     <div class="toolbar" style="margin:14px 0 0;gap:8px;flex-wrap:wrap">
       ${c.traitement==='PPC'?'<button class="small" id="fp-ppc">Fiche PPC →</button><button class="small" id="fp-mail">✉️ Mail au prestataire</button>'+boutonTelesuivi(c.prestataire,true):''}
       ${c.traitement==='OAM'?'<button class="small" id="fp-oam">Suivi OAM →</button>':''}
+      <button class="small" id="fp-consult" title="Ajouter une consultation (visite ponctuelle), même sans suivi prévu">➕ Ajouter une consultation</button>
       <button class="small" id="fp-mails" title="Chercher ce patient dans tous les mails des prestataires (nom et prénom, n° de sécurité sociale, date de naissance)">🔎 Chercher dans les mails</button>
       <div class="spacer"></div><button class="small danger" id="fp-suppr">Supprimer cette consultation</button></div>
   </div>`;
@@ -2809,6 +2851,8 @@ function fichePatient(c){
   go('#fp-ppc',()=>{ location.hash='fiche/'+encodeURIComponent(k); });
   go('#fp-mail',()=>fenetreMailPresta(k));
   q('#fp-mails').onclick=()=>chercherMailsPatient(c);
+  q('#fp-consult').onclick=()=>{ const v=prompt('Date de la consultation (JJ/MM/AAAA)', fmtDate(today())); if(v==null) return; const m=v.trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+    if(!m){ toast('Date non reconnue (JJ/MM/AAAA)'); return; } const d=`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`; noterSuivi(k,{date:d, suiviType:'ponctuel'}); save(); modifie=true; toast('Consultation ajoutée le '+fmtDate(d)); render(); modifie=false; fichePatient(c); };
   go('#fp-oam',()=>{ viewOAM.q=c.nom; viewOAM.filtre=''; location.hash='oam'; });
   q('#fp-suppr').onclick=()=>{ if(!confirm(`Supprimer la consultation de ${c.nom} ${c.prenom||''} du ${fmtDate(c.date)||'(sans date)'} ?`)) return;
     state.consults=state.consults.filter(x=>x!==c); save(); modifie=true; fermer(); };
@@ -3986,14 +4030,14 @@ function tableReglable(table, id, opts={}){
 // Une ligne par patient (dernier examen), PMB ou Somnum selon la bascule. Données dans state.rdv[clé] :
 //   appel {etat, date} · rdv4 (date prévue) · rdvAn (date prévue) · suivi4 / suiviAn (visite faite) · comSuivi
 const ETATS_APPEL=[['','— à appeler'],['appele','📞 Appelé'],['message','💬 Message laissé'],['sms','✉️ SMS envoyé'],['injoignable','❌ Injoignable']];
-let viewSuivi={q:'', filtre:'', nb:200};
+let viewSuivi={q:'', filtre:'', nb:200, vue:'semaine', sem:0};
 function patientsSuivi(){
   const m=new Map();
   for(const c of state.consults){ if(!c.nom || estNonPatient(c.nom,c.prenom)) continue; const k=patientKey(c), d=dateExamen(c)||c.date||'';
     const x=m.get(k); if(!x || d>(x.d||'') || (c.traitement && !x.c.traitement)) m.set(k,{k, c, d:x&&x.d>d?x.d:d}); }
   return [...m.values()];
 }
-function renderSuivi(){
+function renderSuiviTableau(){
   const app=document.getElementById('app'), q=norm(viewSuivi.q), auj=today();
   let L=patientsSuivi().filter(p=>duSite(p.c) && (!q || norm(p.c.nom+' '+(p.c.prenom||'')).includes(q) || norm((p.c.prenom||'')+' '+p.c.nom).includes(q)));
   const o=k=>(state.rdv||{})[k]||{};
@@ -4004,7 +4048,7 @@ function renderSuivi(){
   L.sort((a,b)=>(b.d||'').localeCompare(a.d||''));
   const vis=L.slice(0,viewSuivi.nb);
   const chip=(v,t,n)=>`<button class="chip${viewSuivi.filtre===v?' on':''}" data-sf="${v}">${t}${n!=null?`<span class="n">${n}</span>`:''}</button>`;
-  app.innerHTML=`<div class="toolbar"><h2 style="margin:0">📞 Suivi des patients</h2>${basculeSiteHTML('multi')}
+  app.innerHTML=`<div class="toolbar"><h2 style="margin:0">📞 Organisation du suivi</h2>${vuesSuiviHTML()}
       <input type="search" id="q-suivi" placeholder="Rechercher un patient…" value="${esc(viewSuivi.q)}" style="min-width:200px">
       <span class="hint">${L.length} patient${L.length>1?'s':''}</span></div>
     <div class="chips">${chip('','Tous')}${chip('rappeler','📞 À appeler / rappeler',nF.rappeler)}${chip('rdv4','🗓️ RDV 4 mois à prendre',nF.rdv4)}${chip('prevus','📅 RDV prévus',nF.prevus)}</div>
@@ -4027,7 +4071,7 @@ function renderSuivi(){
     </tbody></table></div>
     ${L.length>viewSuivi.nb?`<button id="sv-plus" style="margin-top:8px">Afficher plus (${L.length-viewSuivi.nb})</button>`:''}
     <p class="hint">Appel : la date est notée automatiquement. RDV : choisissez la date prévue dans le calendrier, puis ✓ quand la visite a eu lieu (elle apparaît alors dans « Suivi à 4 mois » / « Suivi annuel » et l’alerte disparaît).</p>`;
-  bindBasculeSite(app, renderSuivi);
+  bindBasculeSite(app, renderSuivi); bindVuesSuivi(app);
   tableReglable(app.querySelector('.sv-t'), 'suivi', {fixes:['Patient'], cachees:['Date de naissance','N° de sécurité sociale','Adresse','Médecin adresseur','Annonce','Statut']});
   const qi=app.querySelector('#q-suivi'); qi.oninput=()=>{ viewSuivi.q=qi.value; renderSuivi(); const n=document.getElementById('q-suivi'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); };
   app.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{ viewSuivi.filtre=b.dataset.sf; renderSuivi(); });
@@ -4040,6 +4084,137 @@ function renderSuivi(){
     tr.querySelectorAll('[data-fait]').forEach(b=>b.onclick=()=>{ const r=rdvInfo(k), d=r[b.dataset.de]; r[b.dataset.fait]=estDate(d)&&d<=today()?d:today(); save(); toast('Visite notée faite ✔'); renderSuivi(); });
     tr.querySelectorAll('[data-annule]').forEach(b=>b.onclick=()=>{ rdvInfo(k)[b.dataset.annule]=''; save(); renderSuivi(); });
   });
+}
+
+/* ============ Organisation du suivi : parcours du patient, rappels, vues ============
+   Parcours : rendez-vous pris (Doctolib) → informer le patient (Doctolib, mail ou appel) → examen (PSG posée par l'assistante)
+   → consultation d'annonce (médecin) → si PPC ou OAM : visite à 4 mois puis chaque année après l'annonce ; sinon parcours terminé
+   (une consultation peut toujours être ajoutée depuis la fiche). Rappel = N jours avant l'échéance (réglable, 14 par défaut). */
+const RAPPEL_DEFAUT=14;
+function delaiRappel(t){ const r=(typeof state!=='undefined'&&state&&state.reglages)||{}, v=t==='suivi4'?r.rappel4Jours:r.rappelAnJours; return v!=null&&v!==''?+v:RAPPEL_DEFAUT; }
+function moinsJours(d,n){ const x=new Date(d+'T12:00'); x.setDate(x.getDate()-n); return isoLocal(x); }
+function plusJours(d,n){ return moinsJours(d,-n); }
+const ETAPES=[['contact','🆕 À contacter','Rendez-vous pris : informer le patient (Doctolib, mail ou appel)','#e8590c'],
+  ['psg','🧪 Examen prévu','Patient informé : examen (PSG) à venir','#4c5bd4'],
+  ['annonce','📣 Annonce','Examen fait : consultation d’annonce à programmer ou prévue','#7048e8'],
+  ['suivi','🫁 Suivi PPC / OAM','Traitement : rappels à 4 mois puis chaque année après l’annonce','#0f9488'],
+  ['termine','✅ Parcours terminé','Annonce faite, sans PPC ni OAM : pas de suivi proposé (consultation possible à la demande)','#2f9e44']];
+function parcoursPatient(k){
+  const cs=state.consults.filter(x=>patientKey(x)===k), o=(state.rdv||{})[k]||{}, auj=today();
+  const tr=cs.some(x=>x.traitement==='PPC')?'PPC':cs.some(x=>x.traitement==='OAM')?'OAM':'';
+  const ex=cs.map(x=>dateExamen(x)||x.date).filter(estDate).sort(), dEx=ex[ex.length-1]||'';
+  const contact=!!((o.messages||[]).length || (o.appel&&o.appel.etat));
+  const annonce=estDate(o.annonce)?o.annonce:'';
+  const annonceFaite=(annonce&&annonce<=auj) || (!annonce && cs.some(x=>x.analyse!=='PSG'&&x.info)) || (dEx && dEx<plusMois(auj,-6));
+  let etape;
+  if(annonceFaite || (!dEx && !annonce && (tr || cs.some(x=>x.statut==='termine'&&x.iah)))) etape=tr?'suivi':'termine';
+  else if(annonce || (dEx && dEx<=auj)) etape='annonce';
+  else etape=contact?'psg':'contact';
+  return {etape, tr, dEx, contact, annonce, o};
+}
+const VUES_SUIVI=[['semaine','📅 Ma semaine','Rappels, rendez-vous et patients à contacter de la semaine'],['parcours','🧭 Parcours','Chaque patient à son étape : à contacter, examen, annonce, suivi, terminé'],['echeancier','🗓️ Échéancier','Visites à 4 mois et annuelles des 12 prochains mois, avec la date du rappel'],['tableau','☰ Tableau','Tableau complet (appels, RDV, coordonnées)']];
+function vuesSuiviHTML(){ const v=viewSuivi.vue||'semaine'; return `<span class="sv-vues" role="group" aria-label="Affichage">${VUES_SUIVI.map(([k,l,t])=>`<button class="${v===k?'on':''}" data-svue="${k}" title="${esc(t)}">${l}</button>`).join('')}</span>`; }
+function bindVuesSuivi(app){
+  app.querySelectorAll('[data-svue]').forEach(b=>b.onclick=()=>{ viewSuivi.vue=b.dataset.svue; renderSuivi(); });
+  app.querySelectorAll('[data-rappel]').forEach(sl=>sl.onchange=()=>{ state.reglages={...(state.reglages||{}), [sl.dataset.rappel==='suivi4'?'rappel4Jours':'rappelAnJours']:+sl.value}; save(); majBadgeAlertes(); renderSuivi(); });
+}
+const reglagesRappelHTML = () => `<span class="sv-regl" title="Quand le rappel apparaît, par rapport à la date de la visite">🔔 Rappel ${[['suivi4','4 mois'],['suiviAn','annuel']].map(([t,l])=>`${l} <select data-rappel="${t}">${[0,7,10,14,21,30,45,60].map(n=>`<option value="${n}"${n===delaiRappel(t)?' selected':''}>${n?n+' j avant':'le jour même'}</option>`).join('')}</select>`).join(' · ')}</span>`;
+function renderSuivi(){ return (viewSuivi.vue||'semaine')==='tableau' ? renderSuiviTableau() : renderSuiviVue(viewSuivi.vue||'semaine'); }
+const jourCourt = d => { const x=new Date(d+'T12:00'); return x.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.',''); };
+const URL_QUESTIONNAIRE={PSG:'https://cs-sommeil-dr-pauze.github.io/', PG:'https://cs-sommeil-dr-pauze.github.io/questionnaire-polygraphie/'};
+function mailPatient(k, c){
+  const o=rdvInfo(k); let em=o.email;
+  if(!em){ em=(prompt('Adresse e-mail du patient :')||'').trim(); if(!em) return; if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ toast('Adresse e-mail non valide'); return; } o.email=em; }
+  const site=c&&c.analyse==='PSG'?'PSG':'PG', d=(c&&c.date&&c.date>=today())?' du '+fmtDate(c.date):'';
+  const R=state.reglages||{}, objet=R.mailObjet||'Votre rendez-vous au centre du sommeil';
+  const corps=(R.mailCorps||'Bonjour,\n\nVotre rendez-vous{date} est bien enregistré.\nMerci de remplir avant votre venue le questionnaire en ligne : {lien}\n\nBien cordialement,\nLe secrétariat du Dr Antoine Pauze').replace('{date}',d).replace('{lien}',URL_QUESTIONNAIRE[site]);
+  o.messages=[...(o.messages||[]), {date:today(), modele:'Mail', mail:true}]; save();
+  location.href=`mailto:${encodeURIComponent(em)}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps)}`;
+  toast('✉️ Mail préparé dans votre messagerie : contact noté');
+}
+function renderSuiviVue(v){
+  const app=document.getElementById('app'), q=norm(viewSuivi.q), auj=today();
+  const P=patientsSuivi().filter(p=>(duSite(p.c)||siteOkA(p.c.analyse,p.k)) && (!q || norm(p.c.nom+' '+(p.c.prenom||'')).includes(q) || norm((p.c.prenom||'')+' '+p.c.nom).includes(q)))
+    .map(p=>({...p, par:parcoursPatient(p.k)})).map(p=>({...p, ech:p.par.tr&&alertesActives(p.k)?echeancesPatient(p.k):[]}));
+  const nomH=p=>`<button class="sv2-nom" data-fiche-k="${esc(p.k)}" title="Ouvrir la fiche">${p.c.analyse&&p.c.analyse!=='?'?logoAnalyse(p.c.analyse):''}<b>${esc(p.c.nom)}</b> ${esc(p.c.prenom||'')}</button>`;
+  const trH=p=>p.par.tr?`<span class="sv2-tr sv2-${p.par.tr.toLowerCase()}">${p.par.tr==='PPC'?'🫁':'🦷'} ${p.par.tr}</span>${p.par.tr==='PPC'&&p.c.prestataire?logoPresta(p.c.prestataire):''}`:'';
+  const telH=p=>{ const o=p.par.o; return o.tel?`<a class="sv2-tel" href="tel:${esc(o.tel.replace(/\s/g,''))}">📱 ${esc(o.tel)}</a>`:o.telFixe?`<a class="sv2-tel" href="tel:${esc(o.telFixe.replace(/\s/g,''))}">☎ ${esc(o.telFixe)}</a>`:'<span class="muted">pas de téléphone</span>'; };
+  const dernierContact=p=>{ const m=(p.par.o.messages||[]).slice(-1)[0], a=p.par.o.appel; const x=[a&&a.etat&&`📞 ${fmtDate(a.date)}`, m&&`${m.appel?'📞':m.mail?'✉️':'📨'} ${fmtDate(m.date)}`].filter(Boolean); return x.length?`<span class="hint">dernier contact : ${x[0]}</span>`:''; };
+  const contactBtns=k=>`<button class="small" data-doc="${esc(k)}" title="Message Doctolib">📨 Doctolib</button><button class="small" data-mail="${esc(k)}" title="Préparer un mail (questionnaire, consignes)">✉️ Mail</button><button class="small" data-appele="${esc(k)}" title="Noter l’appel d’aujourd’hui">📞 Appelé</button>`;
+  let corps='';
+  if(v==='semaine'){
+    const lun=plusJours(lundiDe(auj), 7*(viewSuivi.sem||0)), dim=plusJours(lun,6), cur=!(viewSuivi.sem||0);
+    const R=[]; P.forEach(p=>p.ech.forEach(e=>{ if(!e.planif && e.rappel<=dim && (cur || e.rappel>=lun)) R.push({p,e,retard:e.rappel<lun}); })); R.sort((a,b)=>a.e.rappel.localeCompare(b.e.rappel));
+    const V=[]; P.forEach(p=>{ const o=p.par.o;
+      if(estDate(o.rdv4) && !o.suivi4 && o.rdv4>=lun && o.rdv4<=dim) V.push({p, d:o.rdv4, lib:'Visite des 4 mois', type:'suivi4', de:'rdv4'});
+      if(estDate(o.rdvAn) && o.rdvAn>=lun && o.rdvAn<=dim && !(estDate(o.suiviAn)&&o.suiviAn>=o.rdvAn)) V.push({p, d:o.rdvAn, lib:'Visite annuelle', type:'suiviAn', de:'rdvAn'});
+      if(p.par.annonce && p.par.annonce>=lun && p.par.annonce<=dim) V.push({p, d:p.par.annonce, lib:'Consultation d’annonce', type:'annonce'});
+      if(p.par.dEx && p.par.dEx>=lun && p.par.dEx<=dim && p.c.analyse==='PSG') V.push({p, d:p.par.dEx, lib:'Pose de la PSG (1re consultation)', type:'psg'}); });
+    V.sort((a,b)=>a.d.localeCompare(b.d));
+    const C=P.filter(p=>p.par.etape==='contact').sort((a,b)=>(a.par.dEx||'9').localeCompare(b.par.dEx||'9'));
+    const A=P.filter(p=>p.par.etape==='annonce' && !p.par.annonce).sort((a,b)=>(a.par.dEx||'').localeCompare(b.par.dEx||''));
+    const nRet=R.filter(x=>x.retard).length;
+    const tuile=(ic,n,l,cls)=>`<div class="sv2-kpi ${cls}"><span>${ic}</span><b>${n}</b><small>${l}</small></div>`;
+    const sect=(id,t,sous,n,html,vide)=>`<section class="sv2-sect sv2-${id}"><h3>${t} <span class="sv2-n">${n}</span><span class="hint">${sous}</span></h3>${n?html:`<p class="muted sv2-vide">${vide}</p>`}</section>`;
+    corps=`<div class="sv2-sem"><button class="small" data-sem="-1" title="Semaine précédente">‹</button><b>Semaine du ${new Date(lun+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})} au ${new Date(dim+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</b><button class="small" data-sem="1" title="Semaine suivante">›</button>${cur?'':'<button class="small" data-sem="0">Cette semaine</button>'}<div class="spacer"></div><button class="small" id="sv2-alertes" title="Liste complète des échéances">🔔 Toutes les échéances</button></div>
+      <div class="sv2-kpis">${tuile('🔔',R.length,`rappel${R.length>1?'s':''} à traiter${nRet?` · ${nRet} en retard`:''}`,nRet?'rouge':'violet')}${tuile('📅',V.length,'rendez-vous cette semaine','bleu')}${tuile('🆕',C.length,`patient${C.length>1?'s':''} à contacter`,'orange')}${tuile('📣',A.length,`annonce${A.length>1?'s':''} à programmer`,'mauve')}</div>
+      ${sect('rappels','🔔 Rappels : rendez-vous de suivi à planifier',`· apparaissent ${delaiRappel('suivi4')} j avant la visite des 4 mois, ${delaiRappel('suiviAn')} j avant la visite annuelle`,R.length,R.map(({p,e,retard})=>`<div class="sv2-l${retard?' sv2-retard':''}" data-k="${esc(p.k)}">
+        <div class="sv2-d"><small>rappel</small><b>${jourCourt(e.rappel)} ${fmtDate(e.rappel).slice(0,5)}</b>${retard?'<em>en retard</em>':''}</div>
+        <div class="sv2-qui">${nomH(p)}<div>${trH(p)}</div></div>
+        <div class="sv2-quoi"><b>${esc(e.lib)}</b><span>vers le <b>${fmtDate(e.date)}</b> <span class="hint">(${esc(e.base)})</span></span>${dernierContact(p)}</div>
+        <div class="sv2-tel-c">${telH(p)}</div>
+        <div class="sv2-act"><label title="Date du rendez-vous pris avec le patient">RDV le <input type="date" data-planif="${e.type}"></label><button class="small" data-appel2="${esc(p.k)}" title="Noter l’appel d’aujourd’hui">📞 Appelé</button></div></div>`).join(''),'Aucun rappel cette semaine 🎉')}
+      ${sect('rdv','📅 Rendez-vous de la semaine','· visites de suivi planifiées, annonces, poses de PSG',V.length,V.map(x=>`<div class="sv2-l" data-k="${esc(x.p.k)}">
+        <div class="sv2-d"><small>${jourCourt(x.d)}</small><b>${fmtDate(x.d).slice(0,5)}</b></div>
+        <div class="sv2-qui">${nomH(x.p)}<div>${trH(x.p)}</div></div>
+        <div class="sv2-quoi"><b>${esc(x.lib)}</b></div><div class="sv2-tel-c">${telH(x.p)}</div>
+        <div class="sv2-act">${x.de?`<button class="small primary" data-faite="${x.type}" data-de="${x.de}" title="La visite a eu lieu">✓ Faite</button>`:''}</div></div>`).join(''),'Aucun rendez-vous noté cette semaine.')}
+      ${sect('contact','🆕 Nouveaux patients à contacter','· rendez-vous pris sur Doctolib, patient pas encore informé',C.length,C.map(p=>`<div class="sv2-l" data-k="${esc(p.k)}">
+        <div class="sv2-d"><small>${p.par.dEx?'examen':'—'}</small><b>${p.par.dEx?jourCourt(p.par.dEx)+' '+fmtDate(p.par.dEx).slice(0,5):'—'}</b></div>
+        <div class="sv2-qui">${nomH(p)}</div><div class="sv2-quoi"><span class="hint">${esc(p.c.adresseur||'')}</span></div><div class="sv2-tel-c">${telH(p)}</div>
+        <div class="sv2-act">${contactBtns(p.k)}</div></div>`).join(''),'Tous les patients ont été contactés.')}
+      ${sect('annonce','📣 Annonces à programmer','· examen fait, consultation d’annonce sans date',A.length,A.map(p=>`<div class="sv2-l" data-k="${esc(p.k)}">
+        <div class="sv2-d"><small>examen</small><b>${fmtDate(p.par.dEx).slice(0,5)}</b></div>
+        <div class="sv2-qui">${nomH(p)}</div><div class="sv2-quoi"><span class="${classeIAH(p.c.iah)}">${p.c.iah?'IAH '+esc(p.c.iah):''}</span></div><div class="sv2-tel-c">${telH(p)}</div>
+        <div class="sv2-act"><label>Annonce le <input type="date" data-annonce></label></div></div>`).join(''),'Aucune annonce en attente.')}`;
+  } else if(v==='parcours'){
+    const col=([id,t,sous,coul])=>{ let l=P.filter(p=>p.par.etape===id);
+      const cle=p=>id==='suivi'?((p.ech.find(e=>!e.planif)||p.ech[0]||{}).rappel||'9'):(p.par.annonce||p.par.dEx||'9');
+      l.sort((a,b)=>id==='termine'?(b.par.annonce||b.par.dEx||'').localeCompare(a.par.annonce||a.par.dEx||''):cle(a).localeCompare(cle(b)));
+      const n=l.length, max=id==='termine'||id==='suivi'?60:200; l=l.slice(0,max);
+      const carte=p=>{ const e=p.ech.find(x=>!x.planif)||p.ech[0];
+        const info=id==='contact'?`${p.par.dEx?'examen le '+fmtDate(p.par.dEx):'sans date'}`:id==='psg'?`examen le ${fmtDate(p.par.dEx)}`:id==='annonce'?(p.par.annonce?`annonce le <b>${fmtDate(p.par.annonce)}</b>`:`examen le ${fmtDate(p.par.dEx)} · <b class="val-warn">annonce à programmer</b>`)
+          :id==='suivi'?(e?`${esc(e.lib)} vers le <b>${fmtDate(e.date)}</b>${e.planif?` · <span class="val-ok">RDV le ${fmtDate(e.planif)}</span>`:e.rappel<=auj?' · <b class="val-bad">à planifier</b>':` · rappel le ${fmtDate(e.rappel)}`}`:'aucune échéance à venir')
+          :`${p.par.annonce?'annonce le '+fmtDate(p.par.annonce):p.par.dEx?'examen le '+fmtDate(p.par.dEx):''}`;
+        return `<div class="sv2-carte" data-k="${esc(p.k)}">${nomH(p)}<div class="sv2-c-i">${trH(p)} <span>${info}</span></div>${id==='contact'?`<div class="sv2-c-a">${contactBtns(p.k)}</div>`:id==='termine'?`<div class="sv2-c-a"><button class="small" data-ajout-c="${esc(p.k)}" title="Ajouter une consultation si besoin">➕ Consultation</button></div>`:''}</div>`; };
+      return `<div class="sv2-col" style="--cc:${coul}"><div class="sv2-col-t"><b>${t}</b><span class="sv2-n">${n}</span></div><div class="sv2-col-s">${sous}</div><div class="sv2-col-l">${l.map(carte).join('')||'<p class="muted" style="margin:6px">—</p>'}${n>max?`<p class="hint" style="margin:6px">… et ${n-max} autres (recherche pour les retrouver)</p>`:''}</div></div>`; };
+    corps=`<div class="sv2-kanban">${ETAPES.map(col).join('')}</div>`;
+  } else {
+    const E=[]; P.forEach(p=>p.ech.forEach(e=>{ if(e.date<=plusMois(auj,12)) E.push({p,e}); })); E.sort((a,b)=>a.e.date.localeCompare(b.e.date));
+    const mois=[...new Set(E.map(x=>x.e.date.slice(0,7)))];
+    corps=mois.length?mois.map(m=>{ const l=E.filter(x=>x.e.date.startsWith(m)), nA=l.filter(x=>x.e.type==='suiviAn').length; return `<section class="sv2-mois"><h3>${esc(nomMois(m))} <span class="sv2-n">${l.length}</span><span class="hint">${l.length-nA} à 4 mois · ${nA} annuelle${nA>1?'s':''}</span></h3>
+      ${l.map(({p,e})=>`<div class="sv2-l" data-k="${esc(p.k)}"><div class="sv2-d"><small>visite</small><b>${fmtDate(e.date).slice(0,5)}</b></div><div class="sv2-qui">${nomH(p)}<div>${trH(p)}</div></div>
+        <div class="sv2-quoi"><b>${esc(e.lib)}</b><span class="hint">${esc(e.base)}</span></div>
+        <div class="sv2-tel-c">${e.planif?`<span class="sv2-st ok">✅ RDV le ${fmtDate(e.planif)}</span>`:e.rappel<=auj?`<span class="sv2-st bad">🔔 à planifier (rappel du ${fmtDate(e.rappel)})</span>`:`<span class="sv2-st">🔔 rappel le ${fmtDate(e.rappel)}</span>`}</div>
+        <div class="sv2-act"><label>RDV le <input type="date" data-planif="${e.type}" value="${esc(e.planif||'')}"></label></div></div>`).join('')}</section>`; }).join('')
+      :'<p class="muted">Aucune visite de suivi dans les 12 prochains mois (patients sous PPC ou OAM, après l’annonce).</p>';
+  }
+  app.innerHTML=`<div class="toolbar"><h2 style="margin:0">📞 Organisation du suivi</h2>${vuesSuiviHTML()}
+      <input type="search" id="q-suivi" placeholder="Rechercher un patient…" value="${esc(viewSuivi.q)}" style="min-width:180px">${reglagesRappelHTML()}</div>${corps}
+    <p class="hint">Parcours : rendez-vous Doctolib → informer le patient → examen (PSG posée par l’assistante) → annonce (médecin) → avec PPC ou OAM : visite à 4 mois puis chaque année après l’annonce ; sans traitement : parcours terminé (« ➕ Consultation » reste possible). Chaque semaine, à la première ouverture, cette page « Ma semaine » s’affiche s’il y a des rappels.</p>`;
+  bindVuesSuivi(app);
+  const qi=app.querySelector('#q-suivi'); qi.oninput=()=>{ viewSuivi.q=qi.value; renderSuivi(); const n=document.getElementById('q-suivi'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); };
+  app.querySelectorAll('[data-sem]').forEach(b=>b.onclick=()=>{ const d=+b.dataset.sem; viewSuivi.sem=d?(viewSuivi.sem||0)+d:0; renderSuivi(); });
+  const al=app.querySelector('#sv2-alertes'); if(al) al.onclick=()=>fenetreAlertes();
+  const cle=el=>el.closest('[data-k]').dataset.k, cOf=k=>state.consults.filter(x=>patientKey(x)===k).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+  app.querySelectorAll('[data-planif]').forEach(i=>i.onchange=()=>{ const k=cle(i); rdvInfo(k)[i.dataset.planif==='suivi4'?'rdv4':'rdvAn']=i.value; save(); majBadgeAlertes(); toast(i.value?'📅 Rendez-vous noté le '+fmtDate(i.value):'Rendez-vous retiré'); renderSuivi(); });
+  app.querySelectorAll('[data-appel2]').forEach(b=>b.onclick=()=>{ rdvInfo(b.dataset.appel2).appel={etat:'appele', date:today()}; save(); toast('📞 Appel noté'); renderSuivi(); });
+  app.querySelectorAll('[data-faite]').forEach(b=>b.onclick=()=>{ const k=cle(b), r=rdvInfo(k), d=r[b.dataset.de]; noterSuivi(k,{date:estDate(d)&&d<=today()?d:today(), suiviType:b.dataset.faite}); save(); majBadgeAlertes(); toast('Visite notée faite ✔'); renderSuivi(); });
+  app.querySelectorAll('[data-annonce]').forEach(i=>i.onchange=()=>{ if(!estDate(i.value)) return; rdvInfo(cle(i)).annonce=i.value; save(); toast('📣 Annonce notée le '+fmtDate(i.value)); renderSuivi(); });
+  app.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>fenetreMessagesSomnum([b.dataset.doc]));
+  app.querySelectorAll('[data-mail]').forEach(b=>b.onclick=()=>{ const k=b.dataset.mail; mailPatient(k, cOf(k)); renderSuivi(); });
+  app.querySelectorAll('[data-appele]').forEach(b=>b.onclick=()=>{ const o=rdvInfo(b.dataset.appele); o.messages=[...(o.messages||[]), {date:today(), modele:'Appel téléphonique', appel:true}]; save(); toast('📞 Appel noté : patient contacté'); renderSuivi(); });
+  app.querySelectorAll('[data-ajout-c]').forEach(b=>b.onclick=()=>{ const c=cOf(b.dataset.ajoutC); if(c) fichePatient(c); setTimeout(()=>document.getElementById('fp-consult')?.click(), 50); });
 }
 
 /* ============ Onglet « Comptabilité » : un acte par ligne (PMB ou Somnum) ============ */
@@ -9572,7 +9747,7 @@ function majBoutonAuto(){
 })();
 render();
 setTimeout(verifierDossierAuto, 1500);
-document.getElementById('btn-alertes').onclick=()=>fenetreAlertes();
+document.getElementById('btn-alertes').onclick=()=>{ viewSuivi.vue='semaine'; viewSuivi.sem=0; if(location.hash==='#suivi') renderSuivi(); else location.hash='suivi'; };
 // Rubriques : dernière vue utilisée
 document.querySelectorAll('[data-rub]').forEach(a=>a.onclick=e=>{ e.preventDefault(); let v='';
   try{ v=localStorage.getItem(a.dataset.rub==='patients'?'suiviSommeil_vuePatients':'suiviSommeil_vueTtt')||''; }catch(x){}
