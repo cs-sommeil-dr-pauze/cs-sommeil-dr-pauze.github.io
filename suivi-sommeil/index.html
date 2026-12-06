@@ -1194,7 +1194,8 @@ nav a.active{color:var(--accent);box-shadow:0 1px 2px rgba(16,24,40,.08),0 0 0 1
 :root.aff-nuit tr.mois td:last-child{border-top-right-radius:14px;border-bottom-right-radius:14px}
 :root.aff-nuit body[data-page="compta"] #app>.toolbar:first-child,:root.aff-nuit body[data-page="calendrier"] #app>.toolbar:first-child{background:color-mix(in srgb,var(--ciel3) 80%,transparent)}
 /* ===== Fiche patient : bandeau, cartes colorées par thème, chronologie ===== */
-.fiche-pat .cr-boite{padding:0;overflow:hidden;border-radius:20px}
+.fiche-pat .cr-boite{padding:0;overflow:hidden;overflow:clip;border-radius:20px}
+.fiche-pat .fp-hero{position:sticky;top:-24px;z-index:6;box-shadow:0 8px 18px -12px rgba(10,14,40,.6)}
 .fiche-pat .cr-boite>*:not(.fp-hero){margin-left:20px!important;margin-right:20px!important}
 .fiche-pat .cr-boite>.toolbar:last-child{margin-bottom:18px!important}
 .fp-hero{position:relative;display:flex;align-items:center;gap:16px;padding:18px 22px 16px;margin-bottom:16px;color:#fff;
