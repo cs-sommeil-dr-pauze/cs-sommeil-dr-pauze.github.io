@@ -1236,6 +1236,7 @@ details.fp-edit[open]>summary{border-bottom:1px solid var(--line)}
 [data-fr-fait]{cursor:pointer}[data-fr-fait]:hover .fr-o{transform:scale(1.25)}
 .fr-ici-t{cursor:pointer}.fr-ici-t:hover{filter:brightness(1.15);text-decoration:underline}
 .fr-pop{width:min(440px,100%)}
+.lien-patient{all:unset;cursor:pointer;border-radius:6px;padding:1px 3px}.lien-patient:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}.lien-patient:hover b{text-decoration:underline}
 .fp-chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff}
 .fp-chip img.logo-an{height:16px;margin:0;background:#fff;border-radius:4px;padding:1px}
 .fp-chip-iah{background:#fff;color:#1d2330;border-color:#fff}.fp-chip-iah b{font-size:14px}
@@ -5301,7 +5302,7 @@ function renderOAM(){
         ${th('controle','Consult. à 3 mois',viewOAM)}${th('dateControle','Date du contrôle',viewOAM)}${th('iahControle','IAH sous OAM',viewOAM)}${th('commentaire','Commentaire',viewOAM)}</tr></thead>
       <tbody>${pts.length?pts.map(p=>{ const o=p.o, sug=!o.medecin&&suggestionMedecin(p.commentaire);
         return `<tr data-k="${esc(p.key)}"${controleAFaire(o)?' class="row-ctrl"':''}>
-          <td class="nom-patient"><b style="font-size:14px">${esc(p.nom)}</b> <span class="nom-pn" style="font-size:14px">${esc(p.prenom)}</span></td>
+          <td class="nom-patient"><button class="lien-patient" data-fiche-k="${esc(p.key)}" title="Ouvrir la fiche du patient"><b style="font-size:14px">${esc(p.nom)}</b> <span class="nom-pn" style="font-size:14px">${esc(p.prenom)}</span></button></td>
           <td>${esc(p.iah)||'—'}</td><td class="hint">${fmtDate((p.poly&&p.poly.date)||p.date)||'—'}</td>
           <td>${sel('realise',OAM_REALISEE,o.realise)}</td>
           <td><div class="iahcell"><input type="text" data-f="medecin" list="dl-medecins" value="${esc(o.medecin||'')}" placeholder="${esc(sug?sug+' ?':'')}" style="min-width:110px">${sug?`<button class="small" data-sug="${esc(sug)}" title="Reprendre « ${esc(sug)} » (trouvé dans le commentaire du tableau)">✓</button>`:''}</div></td>
