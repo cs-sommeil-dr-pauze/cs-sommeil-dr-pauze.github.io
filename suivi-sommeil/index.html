@@ -480,7 +480,26 @@ table.mini{flex:none}
 :root.aff-jours .vg[data-jd]{background-image:linear-gradient(135deg,color-mix(in srgb,var(--jc) 8%,transparent),transparent 55%)}
 :root.aff-zebre #t-consult tbody tr[data-id]:nth-child(even)>td,:root.aff-zebre .cp-t tbody tr[data-id]:nth-child(even)>td,:root.aff-zebre .gd-t tbody tr[data-ligne]:nth-child(even)>td,:root.aff-zebre .table-af tbody tr:nth-child(even)>td,:root.aff-zebre .sv-t tbody tr[data-k]:nth-child(even)>td{background-color:color-mix(in srgb,var(--ink) 4%,transparent)}
 :root.aff-survol #t-consult tbody tr[data-id]:hover>td,:root.aff-survol .cp-t tbody tr[data-id]:hover>td,:root.aff-survol .table-af tbody tr:hover>td,:root.aff-survol .sv-t tbody tr[data-k]:hover>td{background-color:color-mix(in srgb,var(--accent) 12%,transparent)}
-:root.aff-grand #app,:root.aff-grand .cr-boite{zoom:1.1}
+:root[data-aff-taille="90"] #app,:root[data-aff-taille="90"] .cr-boite{zoom:.9}
+:root[data-aff-taille="110"] #app,:root[data-aff-taille="110"] .cr-boite{zoom:1.1}
+:root[data-aff-taille="120"] #app,:root[data-aff-taille="120"] .cr-boite{zoom:1.2}
+:root[data-aff-densite="serree"] #app td{padding-top:0!important;padding-bottom:0!important}
+:root[data-aff-densite="aeree"] #app td{padding-top:7px!important;padding-bottom:7px!important}
+:root[data-aff-largeur="limitee"] main#app{max-width:1440px;margin-left:auto;margin-right:auto}
+:root.aff-carre{--r:4px}:root.aff-carre button,:root.aff-carre input,:root.aff-carre select,:root.aff-carre .card,:root.aff-carre .cr-boite,:root.aff-carre .chip,:root.aff-carre section,:root.aff-carre .tablewrap{border-radius:4px!important}
+:root.aff-colsep #app td+td,:root.aff-colsep #app th+th{border-left:1px solid color-mix(in srgb,var(--line) 80%,transparent)}
+:root.aff-chiffres #app td,:root.aff-chiffres #app input{font-variant-numeric:tabular-nums}
+:root:not(.aff-aide) #app p.hint,:root:not(.aff-aide) #app .tc-aide,:root:not(.aff-aide) #app .sv2-aide{display:none!important}
+:root.aff-liens .lien-adr,:root.aff-liens .lien-patient,:root.aff-liens .sv-nom b,:root.aff-liens #app a{text-decoration:underline!important}
+:root.aff-focus :focus-visible{outline:3px solid #f08c00!important;outline-offset:2px!important}
+.aff-fen{width:min(640px,100%)}.aff-corps{display:flex;flex-direction:column;gap:12px}
+.aff-g{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface2)}.aff-g h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.aff-ligne{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:4px 0}
+.aff-seg{display:inline-flex;flex-wrap:wrap}.aff-seg button{border-radius:0;margin-left:-1px}.aff-seg button:first-child{border-radius:8px 0 0 8px}.aff-seg button:last-child{border-radius:0 8px 8px 0}
+.aff-seg button.on{background:var(--accent);color:#fff;border-color:var(--accent);position:relative}
+.aff-fen .aff-opt{width:100%;justify-content:flex-start;text-align:left;background:none;border:0;padding:5px 2px}.aff-fen .aff-opt>span:last-child{display:flex;flex-direction:column}
+.aff-fen .aff-opt small{font-size:11.5px;color:var(--muted);font-weight:400}
+.aff-sec-fin{order:99}
 :root.aff-contraste{--muted:#454c5a;--line:#b3bac6;--line-strong:#878f9e}
 :root.aff-contraste[data-theme="dark"]{--muted:#c6cddb;--line:#4d5669;--line-strong:#6d778c}
 :root.aff-calme *{transition:none !important;animation:none !important}
@@ -921,6 +940,13 @@ details.tc-repli[open]>summary{color:var(--ink)}
 .sv-filtres{align-items:center}.sv-sep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
 .sv-filtres .chip .ic-ppc,.sv-filtres .chip .ic-oam{width:1.15em;height:1.15em;vertical-align:-.25em}
 .sv-tous{display:inline-flex;align-items:center;gap:5px;font-size:13px;cursor:pointer}
+details.aff-reg{position:relative}
+details.aff-reg>summary{cursor:pointer;list-style:none;font-size:13px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--muted);white-space:nowrap}
+details.aff-reg>summary::-webkit-details-marker{display:none}details.aff-reg>summary:hover,details.aff-reg[open]>summary{color:var(--ink);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.aff-pan{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:min(620px,92vw);max-height:70vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.25)}
+.aff-sec{display:flex;flex-direction:column;gap:4px}.aff-sec+.aff-sec{border-top:1px solid var(--line);padding-top:10px}
+.aff-sec>b{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.aff-sec .tc-barre{margin:0}
+#app > .toolbar > [data-aff-compta]{display:none}
 .tc-barre{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 6px}
 .tc-modes{display:inline-flex}.tc-modes button{border-radius:0}.tc-modes button:first-child{border-radius:8px 0 0 8px}.tc-modes button:last-child{border-radius:0 8px 8px 0}.tc-modes button+button{margin-left:-1px}
 .tc-modes button.on{background:#1971c2;color:#fff;border-color:#1971c2}
@@ -1408,7 +1434,7 @@ header .sous-nav{order:10;flex-basis:auto!important;margin-top:0!important;align
 header .sous-nav[hidden]{display:none!important}
 .site-global{margin-left:6px}
 /* Comptabilité : barre du haut (titre, vues, période, graphique) toujours visible en défilant, juste sous l'en-tête */
-body[data-page="compta"] #app > .toolbar:first-child,body[data-page="calendrier"] #app > .toolbar:first-child{position:sticky;top:var(--hd-h,0px);z-index:4;margin:-6px -22px 10px;padding:8px 22px;
+body[data-page="compta"] #app > .toolbar:first-child,body[data-page="calendrier"] #app > .toolbar:first-child,body[data-page="suivi"] #app > .toolbar:first-child,body[data-page="ppc"] #app > .toolbar:first-child{position:sticky;top:var(--hd-h,0px);z-index:4;margin:-6px -22px 10px;padding:8px 22px;
   background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.3) blur(10px);-webkit-backdrop-filter:saturate(1.3) blur(10px);
   border-bottom:1px solid color-mix(in srgb,var(--site-c) 14%,var(--line));box-shadow:0 8px 16px -14px color-mix(in srgb,var(--site-c) 50%,transparent)}
 .toolbar h2{background:linear-gradient(90deg,var(--ink),color-mix(in srgb,var(--site-c) 75%,var(--ink)));-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -1446,7 +1472,7 @@ body[data-page="compta"] #app > .toolbar:first-child,body[data-page="calendrier"
       <button id="btn-sheet" title="Copier les examens pour les coller dans votre Google Sheet (Etat · Nom · IAH · Action · Prestataire · Commentaire · Médecin adresseur · Date)">📗 Vers Google Sheet</button>
       <div class="dp-titre">Affichage</div>
       <button id="btn-theme" title="Passer en mode sombre / clair"></button>
-      <div id="aff-opts"></div>
+      <button id="btn-aff-plus" title="Thème, taille du texte, densité des tableaux, couleurs, accessibilité…">🎛️ Options d’affichage…</button>
     </div>
   </div>
   </div>
@@ -3506,8 +3532,8 @@ function renderStatsPresta(){
   app.querySelector('#sp-fin').onchange=e=>{ viewSP.fin=e.target.value; renderStatsPresta(); };
   bindImportLog && bindImportLog();
   bulleGraph(app);
-  tableReglable(app.querySelector('.sp-comp'), 'stats-presta-comparaison', {fixes:['Prestataire']});
-  tableReglable(app.querySelector('.sp-mois'), 'stats-presta-mois', {fixes:['Mois']});
+  tableReglable(app.querySelector('.sp-comp'), 'stats-presta-comparaison', {titre:'Tableau de comparaison', fixes:['Prestataire']});
+  tableReglable(app.querySelector('.sp-mois'), 'stats-presta-mois', {titre:'Tableau mois par mois', fixes:['Mois']});
 }
 function renderPPCList(){
   if((state.reglages||{}).ppcVue==='stats') return renderStatsPresta();
@@ -4082,7 +4108,19 @@ function compareTri(a,b,dir){
   if(a.r!==b.r) return (a.r-b.r)*dir;
   return (a.r===0?a.v-b.v:String(a.v).localeCompare(String(b.v),'fr',{sensitivity:'base',numeric:true}))*dir;
 }
-const tcRepliOuvert={};
+const tcRepliOuvert={}; let affRegOuvert=false;
+// Réglages d'affichage regroupés dans un menu « ⚙️ Affichage » de la barre du haut (qui reste visible en défilant)
+function panneauAffichage(){
+  const tb=document.querySelector('#app > .toolbar'); if(!tb) return null;
+  let d=tb.querySelector(':scope > details.aff-reg');
+  if(!d){ d=document.createElement('details'); d.className='aff-reg'; d.open=affRegOuvert;
+    d.innerHTML='<summary title="Réglages d’affichage : couleurs, colonnes, largeur, vues enregistrées">⚙️ Affichage</summary><div class="aff-pan"><div class="aff-sec aff-sec-fin"><button class="small" data-aff-ouvrir>🎛️ Plus d’options d’affichage (thème, taille du texte, hauteur des lignes…)</button></div></div>';
+    const placer=()=>{ const pn=d.querySelector('.aff-pan'), r=d.getBoundingClientRect(); if(r.left+r.width/2<innerWidth/2){ pn.style.left='0'; pn.style.right='auto'; } else { pn.style.right='0'; pn.style.left='auto'; } };
+    d.addEventListener('toggle',()=>{ affRegOuvert=d.open; if(d.open) placer(); }); tb.appendChild(d); if(d.open) requestAnimationFrame(placer); }
+  return d.querySelector('.aff-pan');
+}
+document.addEventListener('click', e=>{ const d=document.querySelector('details.aff-reg[open]'); if(!d || !e.target.isConnected) return;
+  if(e.target.closest('details.aff-reg') || e.target.closest('.tc-menu')) return; d.open=false; });
 function tableReglable(table, id, opts={}){
   if(!table) return;
   const lire=()=>({cachees:opts.cachees||[], larg:{}, mode:'normal', vues:{}, ...(((state.reglages||{}).tables||{})[id]||{})});
@@ -4144,7 +4182,10 @@ function tableReglable(table, id, opts={}){
     <select data-tc-vue title="Revenir à une vue enregistrée"></select><button class="small" data-tc-suppr title="Supprimer cette vue" hidden>🗑</button>
     <button class="small" data-tc-sauver title="Enregistrer les colonnes, leur ordre, leurs largeurs et l’affichage actuels sous un nom">💾 Enregistrer la vue</button>
     <span class="hint tc-aide">Cliquer sur un titre : trier · glisser un titre : déplacer la colonne · glisser son bord : largeur (double-clic : ajustée au contenu)</span>`;
-  if(opts.discret){ const rp=document.createElement('details'); rp.className='tc-repli'; rp.open=!!tcRepliOuvert[id];
+  const pan=opts.panneau!==false && table.closest('#app') ? panneauAffichage() : null;
+  if(pan){ pan.querySelector(`.aff-sec[data-tc-id="${id}"]`)?.remove(); const sec=document.createElement('div'); sec.className='aff-sec'; sec.dataset.tcId=id;
+    sec.innerHTML=`<b>${esc(opts.titre||'Tableau')}</b>`; sec.appendChild(barre); pan.insertBefore(sec, pan.querySelector('.aff-sec-fin')); }
+  else if(opts.discret){ const rp=document.createElement('details'); rp.className='tc-repli'; rp.open=!!tcRepliOuvert[id];
     rp.innerHTML='<summary title="Colonnes affichées, largeur, vues enregistrées">⚙️ Affichage du tableau</summary>'; rp.appendChild(barre);
     rp.addEventListener('toggle',()=>{ tcRepliOuvert[id]=rp.open; }); zone.before(rp); }
   else zone.before(barre);
@@ -4269,7 +4310,7 @@ function renderSuiviTableau(){
     ${L.length>viewSuivi.nb?`<button id="sv-plus" style="margin-top:8px">Afficher plus (${L.length-viewSuivi.nb})</button>`:''}
     <p class="hint">Appel : la date est notée automatiquement. RDV : choisissez la date prévue dans le calendrier, puis ✓ quand la visite a eu lieu (elle apparaît alors dans « Suivi à 4 mois » / « Suivi annuel » et l’alerte disparaît).</p>`;
   bindBasculeSite(app, renderSuivi); bindVuesSuivi(app);
-  tableReglable(app.querySelector('.sv-t'), 'suivi', {discret:true, fixes:['Patient'], cachees:['Date de naissance','N° de sécurité sociale','Adresse','Médecin adresseur','Annonce','Statut']});
+  tableReglable(app.querySelector('.sv-t'), 'suivi', {fixes:['Patient'], cachees:['Date de naissance','N° de sécurité sociale','Adresse','Médecin adresseur','Annonce','Statut']});
   const qi=app.querySelector('#q-suivi'); qi.oninput=()=>{ viewSuivi.q=qi.value; renderSuivi(); const n=document.getElementById('q-suivi'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); };
   app.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{ viewSuivi.filtre=b.dataset.sf; renderSuivi(); });
   app.querySelectorAll('[data-stt]').forEach(b=>b.onclick=()=>{ viewSuivi.tt=viewSuivi.tt===b.dataset.stt?'':b.dataset.stt; renderSuivi(); });
@@ -4780,11 +4821,12 @@ function renderComptaOnglet(){
       <span class="cp-pnav">${portee==='tout'?'':'<button class="small" data-pnav="-1" title="Période précédente">‹</button>'}<b>${esc(libPortee(portee, ref))}</b>${portee==='tout'?'':'<button class="small" data-pnav="1" title="Période suivante">›</button>'}</span>
       <input type="search" id="q-compta" placeholder="Rechercher un patient…" value="${esc(viewCompta.q)}" style="min-width:170px">
       ${site==='PG'?`<label class="hint" title="PV = GLQP007 : tarif proposé et compté automatiquement pour chaque patient PMB">Tarif PV (GLQP007) <input data-tarif-pv class="num" value="${esc(String(tarif('PG')).replace('.',','))}" style="width:58px"> €</label>`:'<span class="hint" title="À Somnum, seules les valeurs notées sont comptées">✍️ saisie manuelle</span>'}
-      <div class="spacer"></div>${nMasques?`<label class="hint"><input type="checkbox" id="cp-masques" ${viewCompta.voirMasques?'checked':''}> lignes supprimées (${nMasques})</label>`:''}
+      <div class="spacer"></div>
       ${(()=>{ const n=L.filter(a=>a.d.aValider&&!a.d.masque).length, ns=L.filter(a=>a.d.aValider&&!a.d.masque&&selValider.has(a.k+'|'+a.id)).length;
         return n?`${ns?`<button class="small primary" id="cp-valider-sel" title="Valider les lignes cochées">✓ Valider ${ns>1?`les ${ns} lignes cochées`:'la ligne cochée'}</button>`:''}<button class="small cp-tout-valider" id="cp-valider-tout" title="Valider toutes les tarifications mises automatiquement (lignes surlignées) de cette période">✓ Tout valider (${n})</button>`:''; })()}
       <button class="primary cp-ajout-fort" id="cp-ajout" title="Ajouter une ligne : patient existant ou nouveau patient">➕ Ajouter une ligne</button>
-      <span class="cp-vues" role="group" aria-label="Couleurs des lignes" title="Couleur des lignes selon le type d’acte">${[['sobre','Sobre'],['discret','Discret'],['marque','Marqué']].map(([v,l])=>`<button class="small${teinteCompta()===v?' on':''}" data-teinte="${v}">${l}</button>`).join('')}</span>
+      <div class="aff-sec" data-aff-compta><b>Lignes du tableau</b><div class="tc-barre"><span class="hint">Couleur selon le type d’acte</span><span class="cp-vues" role="group" aria-label="Couleurs des lignes" title="Couleur des lignes selon le type d’acte">${[['sobre','Sobre'],['discret','Discret'],['marque','Marqué']].map(([v,l])=>`<button class="small${teinteCompta()===v?' on':''}" data-teinte="${v}">${l}</button>`).join('')}</span>
+        <label class="hint"${nMasques?'':' title="Aucune ligne supprimée sur cette période"'}><input type="checkbox" id="cp-masques" ${viewCompta.voirMasques?'checked':''}${nMasques?'':' disabled'}> Afficher les lignes supprimées (${nMasques})</label></div></div>
       <button class="small" id="cp-import" title="Importer un fichier Excel (.xlsx) ou CSV de comptabilité : les colonnes sont reconnues d’après leur titre">📥 Importer Excel</button>
       ${((state.reglages||{}).modelesCompta||{})[site]?`<button class="small" id="cp-modele" title="Exporter ce tableau sur le modèle du fichier importé (« ${esc(state.reglages.modelesCompta[site].fichier)} »)">📊 Export au modèle</button>`:''}
       <button class="small" id="cp-csv" title="Télécharger ce tableau (Excel / CSV)">⬇️ Export</button></div>
@@ -4792,7 +4834,6 @@ function renderComptaOnglet(){
     <datalist id="dl-fact">${FACT_PRESETS.map(v=>`<option value="${v}">${codeDe(v)}</option>`).join('')}</datalist><datalist id="dl-regl">${REGL_PRESETS.map(v=>`<option value="${v}">`).join('')}</datalist>
     <datalist id="dl-code">${[...new Set(CODES_ACTES.map(c=>c[1]).concat(['AMQP015']))].map(v=>`<option value="${v}">`).join('')}</datalist>
     ${Object.keys(COMPTA_TYPES).map(t=>`<datalist id="dl-nat-${t}">${[...new Set([...(NATURES_TYPE[t]||[]), ...(natUtil[t]||[])])].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('')}
-    <button class="cp-ajout-barre" id="cp-ajout2" title="Nouvelle ligne de comptabilité : patient déjà connu (l’acte s’ajoute à son dossier) ou nouveau patient">➕ Ajouter une ligne dans la comptabilité ${esc(LIB_ANALYSE[site])} <span>— patient existant ou nouveau patient</span></button>
     <div class="tablewrap"><table class="cp-t cp-teinte-${teinteCompta()}"><thead><tr><th data-col="" class="cp-gauche" title="Cocher toutes les lignes à valider">${L.some(a=>a.d.aValider&&!a.d.masque)?`<input type="checkbox" id="cp-cbv-tout" ${L.filter(a=>a.d.aValider&&!a.d.masque).every(a=>selValider.has(a.k+'|'+a.id))?'checked':''}>`:''}</th>${site==='PSG'?'<th title="Polysomnographe prêté (couleur)">Poly.</th>':''}<th>Date</th><th>Patient</th><th>Examen / acte</th><th>Nature</th><th>Code</th><th>Facturation (€)</th>${site==='PSG'?'<th>Règlement patient (€)</th><th>Mode</th>':''}<th>Prestataire</th><th>IAH</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Médecin adresseur</th><th data-col=""></th></tr></thead><tbody>
     ${L.map((a,ia)=>{ const r=(state.rdv||{})[a.k]||{}, sug=(v)=>v?'':' cp-sug'; return bandeauCompta(L, ia, site==='PSG'?17:14)+`<tr data-k="${esc(a.k)}" data-id="${esc(a.id)}" style="--tc:${couleurActe(a)}"${a.d.masque?' class="cp-masque"':a.d.aValider?' class="cp-avalider" title="Tarification mise automatiquement : à valider"':''}>
       <td class="cp-gauche"><span class="cp-poignee" title="Glisser pour déplacer la ligne">⋮⋮</span>${a.d.aValider&&!a.d.masque?`<input type="checkbox" class="cp-cbv" data-cbv="${esc(a.k+'|'+a.id)}" ${selValider.has(a.k+'|'+a.id)?'checked':''} title="Cocher pour valider plusieurs lignes d'un coup (Maj+clic : toute une plage)"><button class="cp-ok" data-valider title="Valider cette ligne (tarification mise automatiquement)">✓</button>`:''}</td>${site==='PSG'?`<td class="cp-polyc"><button class="cp-pastille${a.d.poly?'':' vide'}" data-poly style="--pc:${POLY_COULEURS[a.d.poly]||'transparent'}" title="Polysomnographe prêté : ${esc(a.d.poly||'non noté')} (cliquer pour choisir)"></button></td>`:''}
@@ -4812,6 +4853,7 @@ function renderComptaOnglet(){
     </tbody></table></div>
     <p class="hint">Toutes les cases sont modifiables ; ⋮⋮ pour déplacer une ligne ; ✕ pour la supprimer (« lignes supprimées » pour la retrouver). Le petit chiffre après le nom = n° de passage du patient. ${site==='PG'?`PMB est automatique : en gris, les montants proposés (PV = GLQP007 ${esc(String(tarif('PG')).replace('.',','))} € · annonce APC 60 €, ou G 30 € quand vous êtes vous-même l’adresseur · consultation de renouvellement 30 € · dépression 69,12 € ; ni part patient ni mode de règlement), comptés dans les totaux tant que vous ne les changez pas.`:'Somnum : seules les valeurs notées sont comptées (pas de montant automatique) ; la liste de chaque case propose les montants habituels (PSG 254,79 € / 32 €, annonce 60 € / 18 €, renouvellement 30 € / 9 €).'} Noter un code remplit d’emblée la facturation et le règlement patient (mode CB, modifiable) : AMQP014 = 254,79 € / 32 € · APC = 60 € / 18 € · G = 30 € / 9 € · ALQP003 = 69,12 € / 20,74 €. Un compte rendu de PSG importé crée sa ligne remplie (PSG, AMQP014, 254,79 €, 32 €, CB). Pastille = polysomnographe prêté (bleu, rose, jaune, orange).</p>`;
   bindBasculeSite(app, renderComptaOnglet);
+  { const pc=panneauAffichage(), sc=app.querySelector('[data-aff-compta]'); if(pc&&sc) pc.insertBefore(sc, pc.querySelector('.aff-sec-fin')); }
   tableReglable(app.querySelector('.cp-t'), 'compta', {fixes:['Patient'], cachees:['Date de naissance','N° de sécurité sociale','Médecin adresseur']});
   app.querySelectorAll('[data-cvue]').forEach(b=>b.onclick=()=>{ viewCompta.vue=b.dataset.cvue; renderComptaOnglet(); });
   const allerA=(po,r)=>{ viewCompta.portee=po; if(r) viewCompta.ref=r; if(r) viewCompta.calMois=r.slice(0,7); renderComptaOnglet(); };
@@ -4866,7 +4908,7 @@ function renderComptaOnglet(){
       majActe(src.k, src.id, {rang:(r1+r2)/2}); renderComptaOnglet(); };
   });
   app.querySelector('#cp-ajout').onclick=()=>ajouterActe(site);
-  app.querySelector('#cp-ajout2').onclick=()=>ajouterActe(site);
+
   app.querySelector('#cp-tot-bascule').onclick=()=>{ state.reglages={...(state.reglages||{}), comptaTotauxMasques:!(state.reglages||{}).comptaTotauxMasques}; save(); renderComptaOnglet(); };
   app.querySelectorAll('[data-teinte]').forEach(b=>b.onclick=()=>{ state.reglages={...(state.reglages||{}), comptaTeinte:b.dataset.teinte}; save(); renderComptaOnglet(); });
   const tcv=app.querySelector('#cp-cbv-tout'); if(tcv) tcv.onchange=()=>{ L.filter(a=>a.d.aValider&&!a.d.masque).forEach(a=>tcv.checked?selValider.add(a.k+'|'+a.id):selValider.delete(a.k+'|'+a.id)); rendreComptaSansSaut(); };
@@ -8631,20 +8673,61 @@ document.addEventListener('drop',e=>{
   maj(); if(window.ResizeObserver) new ResizeObserver(maj).observe(hd); addEventListener('resize', maj); addEventListener('scroll', maj, {passive:true});
   const app=document.getElementById('app'); if(app && window.MutationObserver) new MutationObserver(()=>requestAnimationFrame(maj)).observe(app, {childList:true}); })();
 /* ============ Réglages d'affichage (menu ⚙️ › Affichage) : un clic pour activer / désactiver ============ */
-const AFF_OPTS=[['nuit','🌙 Style illustré (ciel nocturne)','Bandeau ciel étoilé, grands onglets, effet verre. Décocher pour un style plus sobre',true],
-  ['jours','🎨 Couleur des jours de la semaine','Léger fond coloré selon le jour (lundi bleu … dimanche rose) dans la vue consultations',true],
-  ['zebre','▤ Lignes alternées','Une ligne sur deux légèrement grisée : plus facile de suivre une ligne dans les grands tableaux',false],
-  ['survol','👆 Surligner la ligne survolée','La ligne sous la souris est mise en évidence',true],
-  ['contraste','◐ Contraste renforcé','Textes secondaires plus foncés et bordures plus visibles',false],
-  ['grand','🔍 Texte plus grand','Agrandit l’affichage d’environ 10 %',false],
-  ['calme','⏸ Sans animations','Supprime les effets de transition',false]];
+const AFF_OPTS=[['nuit','🌙 Style illustré (ciel nocturne)','Bandeau ciel étoilé, grands onglets, effet verre. Décocher pour un style plus sobre',true,'Style'],
+  ['jours','🎨 Couleur des jours de la semaine','Léger fond coloré selon le jour (lundi bleu … dimanche rose) dans la vue consultations',true,'Style'],
+  ['carre','▢ Coins moins arrondis','Cadres, boutons et cartes aux angles plus droits',false,'Style'],
+  ['zebre','▤ Lignes alternées','Une ligne sur deux légèrement grisée : plus facile de suivre une ligne dans les grands tableaux',false,'Tableaux'],
+  ['survol','👆 Surligner la ligne survolée','La ligne sous la souris est mise en évidence',true,'Tableaux'],
+  ['colsep','┃ Séparer les colonnes','Fin trait vertical entre les colonnes des tableaux',false,'Tableaux'],
+  ['chiffres','🔢 Chiffres alignés','Tous les chiffres ont la même largeur : montants et dates bien alignés en colonne',true,'Tableaux'],
+  ['aide','💡 Afficher les textes d’aide','Les petites explications grises sous les tableaux et dans les pages. Décocher pour un affichage plus épuré',true,'Mise en page'],
+  ['contraste','◐ Contraste renforcé','Textes secondaires plus foncés et bordures plus visibles',false,'Accessibilité'],
+  ['liens','🔗 Liens soulignés','Les noms et liens cliquables sont soulignés',false,'Accessibilité'],
+  ['focus','🎯 Repère clavier très visible','Grand contour coloré autour du champ ou bouton actif (navigation au clavier)',false,'Accessibilité'],
+  ['calme','⏸ Sans animations','Supprime les effets de transition',false,'Accessibilité']];
+const AFF_CHOIX=[['taille','🔍 Taille du texte',[['90','Petite'],['100','Normale'],['110','Grande'],['120','Très grande']],'100','Texte'],
+  ['densite','↕ Hauteur des lignes des tableaux',[['serree','Serrée'],['normale','Normale'],['aeree','Aérée']],'normale','Tableaux'],
+  ['largeur','↔ Largeur des pages',[['pleine','Tout l’écran'],['limitee','Limitée, centrée']],'pleine','Mise en page']];
 const AFF_KEY='suiviSommeil_affichage';
-function affLire(){ let o={}; try{ o=JSON.parse(localStorage.getItem(AFF_KEY)||'{}'); }catch(e){} return Object.fromEntries(AFF_OPTS.map(([k,,,d])=>[k, o[k]??d])); }
-function affAppliquer(){ const o=affLire(); AFF_OPTS.forEach(([k])=>document.documentElement.classList.toggle('aff-'+k, !!o[k]));
-  const z=document.getElementById('aff-opts'); if(!z) return;
-  z.innerHTML=AFF_OPTS.map(([k,l,t])=>`<button class="aff-opt${o[k]?' on':''}" data-aff="${k}" title="${esc(t)}" aria-pressed="${!!o[k]}"><span class="aff-cb">${o[k]?'✓':''}</span>${esc(l)}</button>`).join('');
-  z.querySelectorAll('[data-aff]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const n={...affLire(), [b.dataset.aff]:!affLire()[b.dataset.aff]}; try{ localStorage.setItem(AFF_KEY, JSON.stringify(n)); }catch(x){} affAppliquer(); }); }
+function affBrut(){ let o={}; try{ o=JSON.parse(localStorage.getItem(AFF_KEY)||'{}'); }catch(e){} return o; }
+function affLire(){ const o=affBrut(); if(o.taille==null && o.grand) o.taille='110'; // ancien réglage « Texte plus grand »
+  return {...Object.fromEntries(AFF_OPTS.map(([k,,,d])=>[k, o[k]??d])), ...Object.fromEntries(AFF_CHOIX.map(([k,,,d])=>[k, o[k]??d]))}; }
+function affEcrire(v){ try{ localStorage.setItem(AFF_KEY, JSON.stringify({...affBrut(), ...v, grand:undefined})); }catch(x){} affAppliquer(); }
+function affAppliquer(){ const o=affLire(), r=document.documentElement; AFF_OPTS.forEach(([k])=>r.classList.toggle('aff-'+k, !!o[k])); r.classList.remove('aff-grand');
+  AFF_CHOIX.forEach(([k])=>{ r.dataset['aff'+k.charAt(0).toUpperCase()+k.slice(1)]=o[k]; });
+  const f=document.querySelector('.aff-fen'); if(f) remplirFenetreAffichage(f); }
+function remplirFenetreAffichage(f){
+  const o=affLire(), th=(()=>{ let t=null; try{ t=localStorage.getItem('suiviSommeil_theme'); }catch(e){} return t||'auto'; })();
+  const seg=(attr,val,liste)=>`<span class="aff-seg" role="group">${liste.map(([v,l])=>`<button class="small${v===val?' on':''}" ${attr}="${esc(v)}">${esc(l)}</button>`).join('')}</span>`;
+  const groupes=['Thème','Texte','Style','Tableaux','Mise en page','Accessibilité'];
+  const bloc=g=>{ const ch=AFF_CHOIX.filter(x=>x[4]===g), op=AFF_OPTS.filter(x=>x[4]===g);
+    const corps=(g==='Thème'?`<div class="aff-ligne"><span>🌗 Couleurs de l’écran</span>${seg('data-aff-theme',th,[['light','☀️ Clair'],['dark','🌙 Sombre'],['auto','💻 Comme l’ordinateur']])}</div>`:'')
+      + ch.map(([k,l,liste])=>`<div class="aff-ligne"><span>${esc(l)}</span>${seg('data-aff-choix',k+'|'+o[k],liste.map(([v,t])=>[k+'|'+v,t]))}</div>`).join('')
+      + op.map(([k,l,t])=>`<button class="aff-opt${o[k]?' on':''}" data-aff="${k}" title="${esc(t)}" aria-pressed="${!!o[k]}"><span class="aff-cb">${o[k]?'✓':''}</span><span>${esc(l)}<small>${esc(t)}</small></span></button>`).join('');
+    return corps?`<section class="aff-g"><h4>${g}</h4>${corps}</section>`:''; };
+  // les choix sont marqués « clé|valeur » : on remet le bon bouton en surbrillance
+  f.querySelector('.aff-corps').innerHTML=groupes.map(bloc).join('');
+  f.querySelectorAll('[data-aff-choix]').forEach(b=>{ const [k,v]=b.dataset.affChoix.split('|'); b.classList.toggle('on', o[k]===v); b.onclick=()=>affEcrire({[k]:v}); });
+  f.querySelectorAll('[data-aff]').forEach(b=>b.onclick=()=>affEcrire({[b.dataset.aff]:!affLire()[b.dataset.aff]}));
+  f.querySelectorAll('[data-aff-theme]').forEach(b=>b.onclick=()=>{ const v=b.dataset.affTheme;
+    try{ if(v==='auto') localStorage.removeItem('suiviSommeil_theme'); else localStorage.setItem('suiviSommeil_theme',v); }catch(e){}
+    document.documentElement.dataset.theme=v==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):v; majBoutonTheme(); remplirFenetreAffichage(f); });
+}
+function fenetreAffichage(){
+  document.querySelector('.aff-fen')?.closest('.cr-modal')?.remove();
+  const fond=document.createElement('div'); fond.className='cr-modal';
+  fond.innerHTML=`<div class="cr-boite aff-fen"><div class="toolbar" style="margin:0 0 6px"><h3 style="margin:0">🎛️ Options d’affichage</h3><div class="spacer"></div><button class="small" data-x title="Fermer (Échap)">✕</button></div>
+    <p class="hint" style="margin:0 0 10px">Réglages propres à cet ordinateur, appliqués aussitôt. Les colonnes et largeurs de chaque tableau se règlent dans le bouton « ⚙️ Affichage » de la page.</p>
+    <div class="aff-corps"></div>
+    <div class="toolbar" style="margin:12px 0 0"><button class="small" data-defaut title="Revenir aux réglages d’origine (le thème clair/sombre est conservé)">↺ Réglages d’origine</button><div class="spacer"></div><button class="primary" data-x>Fermer</button></div></div>`;
+  const fermer=()=>{ fond.remove(); document.removeEventListener('keydown', esc_); }, esc_=e=>{ if(e.key==='Escape') fermer(); };
+  fond.querySelectorAll('[data-x]').forEach(b=>b.onclick=fermer); fond.onclick=e=>{ if(e.target===fond) fermer(); };
+  fond.querySelector('[data-defaut]').onclick=()=>{ try{ localStorage.removeItem(AFF_KEY); }catch(e){} affAppliquer(); };
+  document.addEventListener('keydown', esc_); document.body.appendChild(fond); remplirFenetreAffichage(fond.querySelector('.aff-fen'));
+}
 affAppliquer();
+document.getElementById('btn-aff-plus').onclick=e=>{ e.stopPropagation(); const p=document.getElementById('donnees-pop'); if(p) p.hidden=true; fenetreAffichage(); };
+document.addEventListener('click', e=>{ const b=e.target.closest && e.target.closest('[data-aff-ouvrir]'); if(!b) return; e.preventDefault(); document.querySelector('details.aff-reg[open]')?.removeAttribute('open'); fenetreAffichage(); });
 /* ============ Mode sombre / clair ============ */
 function majBoutonTheme(){
   const sombre=document.documentElement.dataset.theme==='dark';
