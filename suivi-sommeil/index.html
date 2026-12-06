@@ -7372,8 +7372,13 @@ function lignesMotifsDoctolib(d, somnum){
   return rows;
 }
 // Visite de suivi : 4 mois, annuelle ou ponctuelle (choix dans l'aperçu ; par défaut 4 mois si elle n'est pas encore notée, sinon annuelle)
-const SUIVI_TYPES=[['suivi4','visite des 4 mois'],['suiviAn','visite annuelle'],['ponctuel','visite ponctuelle']];
-const suiviParDefaut=(k,date)=>{ const o=(state.rdv||{})[k]||{}; return o.suivi4 && o.suivi4!==date ? 'suiviAn' : 'suivi4'; };
+const SUIVI_TYPES=[['suivi4','suivi à 4 mois'],['suiviAn','suivi annuel'],['ponctuel','je ne sais pas → suivi ponctuel']];
+// proposition : d'après l'annonce des résultats (≈ 4 mois après → 4 mois ; ≥ 9 mois → annuel) ; sans repère → « je ne sais pas » (ponctuel)
+const suiviParDefaut=(k,date)=>{ const o=(state.rdv||{})[k]||{};
+  if(estDate(o.suivi4) && o.suivi4!==date) return 'suiviAn';
+  if(!estDate(o.annonce) || !estDate(date) || date<=o.annonce) return o.suivi4==='fait'?'suiviAn':'ponctuel';
+  const m=(new Date(date+'T12:00')-new Date(o.annonce+'T12:00'))/(30.44*864e5);
+  return m<=7?'suivi4':m>=9?'suiviAn':'ponctuel'; };
 function noterSuivi(k, r){
   if(!r.date) return; const t=r.suiviType||suiviParDefaut(k, r.date), o=rdvInfo(k);
   if(t==='ponctuel'){ o.ponctuels=[...new Set([...(o.ponctuels||[]), r.date])].sort(); return; }
@@ -7537,7 +7542,7 @@ async function lireSourceImport(src, setP){
         if(/"site":"PSG"/.test(src)){ imp.analyse='PSG'; const n=t=>rows.filter(r=>r._somnum===t).length;
           return {rows, msg:`📖 Lecture Doctolib Somnum : ${n('psg')} polysomnographie(s) → ligne PSG (fusionnée avec le compte rendu du même jour) + comptabilité AMQP014 ; ${n('annonce')} 1re(s) consultation(s) + résultats → date d'annonce + APC ; ${n('suivi')} consultation(s) de suivi → 3 mois / annuel + comptabilité. Les lignes de comptabilité ajoutées sont surlignées jusqu'à leur validation.${txtAnn}`}; }
         if(rows.some(r=>r._motif)){ const n=t=>rows.filter(r=>r._motif===t).length;
-          return {rows, msg:`📖 Lecture Doctolib (motifs sommeil) : ${n('test')} test(s) du sommeil → « Rien de fait » ; ${n('recup')} récupère polygraphe → comme un test ; ${n('annonce')} annonce(s) de résultats → « Terminé » + date d'annonce ; ${n('suivi')} consultation(s) de suivi → choisissez 4 mois / annuelle / ponctuelle. Les autres motifs sont ignorés.${txtAnn}`}; }
+          return {rows, msg:`📖 Lecture Doctolib (motifs sommeil) : ${n('test')} test(s) du sommeil → « Rien de fait » ; ${n('recup')} récupère polygraphe → comme un test ; ${n('annonce')} annonce(s) de résultats de polygraphie → « Terminé » + annonce dans la fiche et la comptabilité (pas de ligne dans Consultations / Calendrier) ; ${n('suivi')} suivi(s) apnée du sommeil → choisissez 4 mois / annuel / « je ne sais pas » (ponctuel). Les autres motifs sont ignorés.${txtAnn}`}; }
         return {rows, msg:rows.length?`📖 Lecture Doctolib : ${rows.length} médecin(s) adresseur(s) trouvé(s) ; seuls les patients déjà dans votre tableau sont cochés.`:'📖 Lecture Doctolib : aucun « adressé par » trouvé sur la page lue.'+txtAnn}; }
       catch(e){ console.error(e); return {rows:[], msg:'Lecture Doctolib illisible : recommencez la lecture.'}; }
     }
@@ -7757,11 +7762,11 @@ function renderImport(){
   const actionAdr=r=>{ const c=r.maj?cMaj(r):null;
     return `<span class="badge" style="background:var(--info-soft);color:var(--info)">🩺 adresseur</span> ${!r.nom?'<b style="color:var(--warn)">indiquez le nom du patient (à gauche)</b>':c?`patient trouvé (${fmtDate(c.date)||'sans date'})${c.adresseur&&c.adresseur!==formaterAdresseur(r.adresseur)?` : ${esc(c.adresseur)} → <b>${esc(formaterAdresseur(r.adresseur))}</b>`:` → <b>${esc(formaterAdresseur(r.adresseur))}</b>`}`:r._adr.lecture?`nouveau patient → <b>ajouté</b> en « ${r._adr.couleur==='bleu'?'Terminé (annonce, contact Doctolib)':'Rien de fait (test du sommeil)'} » avec son médecin adresseur`:'patient absent du tableau → ajouté'}${r._adr.detail?`<br><span class="muted">${esc(r._adr.detail)}</span>`:''}`; };
   const actionAgenda=r=>r._somnum?actionSomnum(r):r._adr?actionAdr(r):r._presta?actionPresta(r):r._agenda==='suivi'
-    ? `<span class="badge" style="background:#e3ecd9;color:#3d6a1e">consultation de suivi</span> ${r.maj?'patient trouvé':'<span class="muted">patient introuvable dans le tableau : non ajouté (cochez pour l\'ajouter)</span>'}
+    ? `<span class="badge" style="background:#e3ecd9;color:#3d6a1e">vert · suivi apnée du sommeil</span> ${r.maj?'patient trouvé':'<span class="muted">patient introuvable dans le tableau : non ajouté (cochez pour l\'ajouter)</span>'}
        → <select data-f="suiviType">${SUIVI_TYPES.map(([v,l])=>`<option value="${v}"${v===(r.suiviType||suiviParDefaut(r.maj?patientKey(cMaj(r)):'',r.date))?' selected':''}>${l}</option>`).join('')}</select>${r.date?` le ${fmtDate(r.date)}`:' <span class="muted">(date à indiquer à gauche)</span>'}`
     : r._agenda==='bleu'
-    ? `<span class="badge" style="background:#d0d8f0;color:#2c3e8f">bleu clair</span> ${r.maj?`patient trouvé (${fmtDate(cMaj(r).date)||'sans date'}) → passera en <b>Terminé</b> + Doctolib`:'nouveau patient → ajouté en <b>Terminé</b> + Doctolib'}${r.date?` ; annonce le ${fmtDate(r.date)}`:''}`
-    : `<span class="badge" style="background:${r._motif==='recup'?'#20c997':'#6070d8'};color:#fff">${r._motif==='recup'?'récupère polygraphe':r._motif==='test'?'test du sommeil':'bleu foncé / violet'}</span> ajouté en <b>Rien de fait</b>${r._motif?' (polygraphie)':''}`;
+    ? `<span class="badge" style="background:#d0d8f0;color:#2c3e8f">bleu clair · annonce de résultats de polygraphie</span> ${r.maj?`patient trouvé (examen du ${fmtDate(cMaj(r).date)||'date inconnue'}) → <b>Terminé</b> + Doctolib`:'nouveau patient → dossier créé sans date d’examen'} ; annonce notée dans la <b>fiche</b> et la <b>comptabilité</b> (pas de ligne dans Consultations ni Calendrier)${r.date?` ; annonce le ${fmtDate(r.date)}`:''}`
+    : `<span class="badge" style="background:${r._motif==='recup'?'#20c997':'#6070d8'};color:#fff">${r._motif==='recup'?'récupère polygraphe':'bleu foncé / mauve · test du sommeil – polygraphie'}</span> ajouté en <b>Rien de fait</b>${r._motif?' (polygraphie)':''}`;
   const tableApercu=(liste,dbl)=>`<div class="tablewrap"><table>
     <thead><tr><th></th>${dbl?'<th>Patient reconnu : que faire ?</th>':''}<th>Date</th><th>Nom</th><th>Prénom</th><th>IAH</th><th>Statut</th><th>Traitement</th><th>Prestataire</th><th>Médecin adresseur</th><th>Commentaire</th>${plusieurs?'<th>Fichier</th>':''}${agenda?`<th>${R.some(r=>r._agenda)?'Agenda / ce qui sera fait':'Ce qui sera fait'}</th>`:''}</tr></thead>
     <tbody>${liste.map(r=>{ const i=R.indexOf(r), suspect=r._ocr&&/^\d{2,3}$/.test(r.iah), av=aVerifierImport(r); return `<tr data-i="${i}" data-sel="${i}" class="${av?'imp-averif':'imp-sur'}" style="${r.sel?'':'opacity:.45'}">
@@ -7886,7 +7891,7 @@ function renderImport(){
         const l=rowsOf(r), c=l.find(x=>x.date===r.date) || l.sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
         if(c){ c.adresseur=formaterAdresseur(r.adresseur)||c.adresseur; if(r._adr.detail) c.adresseurDetail=r._adr.detail; if(!c.date && r.date) c.date=r.date; nA++; }
         else { // nouveau patient : « Rien de fait » (test du sommeil), ou « Terminé » + Doctolib pour une annonce de résultats (bleu clair)
-          state.consults.push({id:uid(), date:r.date, nom:r.nom.toUpperCase(), prenom:r.prenom, iah:'', info:r.info||'', statut:r.statut||'rien', traitement:'', prestataire:'', commentaire:r.commentaire||'', adresseur:formaterAdresseur(r.adresseur), adresseurDetail:r._adr.detail||'', ...(an?{analyse:an}:{})});
+          state.consults.push({id:uid(), date:r._adr.couleur==='bleu'?'':r.date, nom:r.nom.toUpperCase(), prenom:r.prenom, iah:'', info:r.info||'', statut:r.statut||'rien', traitement:'', prestataire:'', commentaire:r.commentaire||'', adresseur:formaterAdresseur(r.adresseur), adresseurDetail:r._adr.detail||'', ...(an?{analyse:an}:{})});
           if(r._adr.couleur==='bleu') noterRdv(patientKey({nom:r.nom.toUpperCase(),prenom:r.prenom}),'annonce',r.date);
           nN++; }
         continue;
@@ -7896,7 +7901,7 @@ function renderImport(){
       const maj=(r._agenda==='bleu'||r._agenda==='suivi') && rowsOf(r).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
       if(maj && r.adresseur && !maj.adresseur){ maj.adresseur=formaterAdresseur(r.adresseur); if(r._doc&&r._doc.detail) maj.adresseurDetail=r._doc.detail; }
       if(maj && r._agenda==='suivi'){ r.suiviType||r._motif ? noterSuivi(patientKey(maj), r) : noterRdv(patientKey(maj),'suivi',r.date); nS++; continue; }
-      if(maj){ maj.statut='termine'; maj.info='Doctolib'; for(const f of ['iah','traitement','prestataire','commentaire','date']) if(!maj[f] && r[f]) maj[f]=r[f]; if(an && !maj.analyse) maj.analyse=an; noterRdv(patientKey(maj),'annonce',r.date); nM++; continue; }
+      if(maj){ maj.statut='termine'; maj.info='Doctolib'; for(const f of ['iah','traitement','prestataire','commentaire']) if(!maj[f] && r[f]) maj[f]=r[f]; /* la date de l'annonce n'est pas celle de l'examen */ if(an && !maj.analyse) maj.analyse=an; noterRdv(patientKey(maj),'annonce',r.date); nM++; continue; }
       if(r._agenda==='bleu') noterRdv(patientKey({nom:r.nom.toUpperCase(),prenom:r.prenom}),'annonce',r.date);
       if(r._agenda==='suivi'){ const kk=patientKey({nom:r.nom.toUpperCase(),prenom:r.prenom}); r.suiviType||r._motif ? noterSuivi(kk, r) : noterRdv(kk,'suivi',r.date); }
       // choix pour un patient reconnu : compléter sa consultation (fiche), nouvelle ligne de consultation (même fiche), ou autre patient
@@ -7914,7 +7919,7 @@ function renderImport(){
         if(r.adresseur && !ex.adresseur) ex.adresseur=formaterAdresseur(r.adresseur);
         nM++;
       } else {
-        state.consults.push({id:uid(), date:r.date, nom:r.nom.toUpperCase(), prenom:r.prenom, iah:r.iah, info:r.info||'', statut:r.statut, traitement:r.traitement, prestataire:r.traitement==='PPC'?r.prestataire:'', commentaire:r.commentaire, ...((an||r._analyse)?{analyse:an||r._analyse}:{}), ...(r.adresseur?{adresseur:formaterAdresseur(r.adresseur)}:{})});
+        state.consults.push({id:uid(), date:(r._agenda==='bleu'||r._agenda==='suivi')?'':r.date, nom:r.nom.toUpperCase(), prenom:r.prenom, iah:r.iah, info:r.info||'', statut:r.statut, traitement:r.traitement, prestataire:r.traitement==='PPC'?r.prestataire:'', commentaire:r.commentaire, ...((an||r._analyse)?{analyse:an||r._analyse}:{}), ...(r.adresseur?{adresseur:formaterAdresseur(r.adresseur)}:{})});
         nN++;
       }
     }
