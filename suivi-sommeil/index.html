@@ -1269,6 +1269,26 @@ nav a.active{color:var(--accent);box-shadow:0 1px 2px rgba(16,24,40,.08),0 0 0 1
 .sv2-kpi{--kc:#7048e8;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--kc) 14%,var(--card)),var(--card));border:1px solid color-mix(in srgb,var(--kc) 25%,var(--line))}
 .sv2-kpi>span{grid-row:1/3;font-size:24px;width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:color-mix(in srgb,var(--kc) 16%,transparent)}
 .sv2-kpi b{font-size:26px;line-height:1;color:var(--kc)}.sv2-kpi small{font-size:12.5px;color:var(--muted)}
+.sv2-onglets{display:grid;grid-template-columns:repeat(3,minmax(170px,1fr)) minmax(120px,.55fr);gap:10px;margin-bottom:14px;align-items:stretch}
+button.sv2-kpi{font:inherit;color:inherit;text-align:left;cursor:pointer;opacity:.78;transition:opacity .15s,box-shadow .15s,transform .15s}
+button.sv2-kpi:hover{opacity:1;transform:translateY(-1px)}
+button.sv2-kpi.on{opacity:1;outline:2px solid var(--kc);outline-offset:-1px;box-shadow:0 8px 18px -12px var(--kc)}
+.sv2-kpi small{min-width:0;white-space:normal;overflow-wrap:anywhere}.sv2-kpi small strong{display:inline-block;font-size:13.5px;color:var(--ink);margin-bottom:1px}
+.sv2-kpi.sv2-discret{opacity:.55;padding:8px 10px;align-self:center;background:var(--card)}.sv2-kpi.sv2-discret b{font-size:17px}.sv2-kpi.sv2-discret>span{width:30px;height:30px;font-size:15px}.sv2-kpi.sv2-discret small strong{font-size:12px;font-weight:600}
+.sv2-kpi.sv2-discret.on{opacity:1}
+.sv2-res{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12px;color:var(--muted);margin-top:2px}.sv2-res b{color:var(--ink);font-weight:600}.sv2-res img.logo-p{height:13px}
+.sv2-moy{display:inline-flex;gap:4px;flex-wrap:wrap;align-items:center}
+.sv2-chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:2px 9px;font-size:12px;cursor:pointer;color:var(--muted)}
+.sv2-chip:hover{border-color:var(--accent)}.sv2-chip.on{background:#e3f6ea;border-color:#2f9e44;color:#11633a;font-weight:700}
+.sv2-chk label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.sv2-complet{background:color-mix(in srgb,#2f9e44 11%,var(--card));box-shadow:inset 5px 0 0 #2f9e44}
+.sv2-complet .sv2-d{background:color-mix(in srgb,#2f9e44 22%,var(--surface2))}
+.sv2-cplt{display:inline-flex;gap:5px;align-items:center;font-weight:700;color:#11633a;padding:3px 9px;border-radius:9px;border:1px dashed #2f9e44;cursor:pointer}
+.sv2-complet .sv2-cplt{background:#2f9e44;color:#fff;border-style:solid}
+.sv2-traite{opacity:.65}
+.sv2-prep{--sc:#e8590c}.sv2-bientot{--sc:#7048e8}
+details.sv2-traites>summary{padding:10px 16px;cursor:pointer;font-weight:600;color:var(--muted)}
+@media (max-width:700px){.sv2-onglets{grid-template-columns:1fr 1fr}}
 .sv2-kpi.rouge{--kc:#e03131}.sv2-kpi.bleu{--kc:#1c7ed6}.sv2-kpi.orange{--kc:#e8590c}.sv2-kpi.mauve{--kc:#9a4f82}.sv2-kpi.violet{--kc:#7048e8}
 .sv2-sect,.sv2-mois{--sc:#7048e8;margin-bottom:14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--sc) 20%,var(--line));background:var(--card);overflow:hidden}
 .sv2-rdv{--sc:#1c7ed6}.sv2-contact{--sc:#e8590c}.sv2-annonce{--sc:#9a4f82}.sv2-mois{--sc:#0f9488}
@@ -1663,14 +1683,15 @@ function echeancesPatient(k){
       out.push({k, type:'suiviAn', tr, lib:`Visite annuelle (${n} an${n>1?'s':''})`, date:plusMois(inst,12*n), base:(estDate(o.annonce)?'annonce':estDate(o.installation)?'installation':'examen + 15 j')+' + '+n+' an'+(n>1?'s':'')}); } }
   // date du rappel (N jours avant, réglable) et rendez-vous déjà planifié
   return out.map(e=>({...e, rappel:moinsJours(e.date, delaiRappel(e.type)),
-    planif:e.type==='suivi4'?(estDate(o.rdv4)?o.rdv4:''):(estDate(o.rdvAn)&&o.rdvAn>=plusMois(e.date,-6)?o.rdvAn:'')}));
+    planif:e.type==='suivi4'?(estDate(o.rdv4)?o.rdv4:''):(estDate(o.rdvAn)&&o.rdvAn>=plusMois(e.date,-6)?o.rdvAn:''),
+    traite:((o.rappelsSuivi||{})[e.type+'|'+e.date]||{}).etat||''}));
 }
 const finSemaine = () => { const x=new Date(); x.setHours(12,0,0,0); x.setDate(x.getDate()+(7-(x.getDay()||7))); return isoLocal(x); }; // dimanche
 function listeAlertes(toutes=false){
   const cles=[...new Set(state.consults.filter(c=>c.nom&&(c.traitement==='PPC'||c.traitement==='OAM')).map(patientKey))];
   const auj=today(), fs=finSemaine(), m1=plusMois(auj,1), L=[];
   for(const k of cles){ if(!toutes && !alertesActives(k)) continue;
-    for(const e of echeancesPatient(k)) L.push({...e, quand:e.planif?'planifie':e.rappel<lundiDe(auj)?'retard':e.rappel<=fs?'semaine':e.rappel<=m1?'mois':'tard'}); }
+    for(const e of echeancesPatient(k)) L.push({...e, quand:e.planif||e.traite?'planifie':e.rappel<lundiDe(auj)?'retard':e.rappel<=fs?'semaine':e.rappel<=m1?'mois':'tard'}); }
   return L.sort((a,b)=>a.date.localeCompare(b.date));
 }
 function majBadgeAlertes(){ const b=document.getElementById('alertes-n'); if(!b) return;
@@ -4030,7 +4051,7 @@ function tableReglable(table, id, opts={}){
 // Une ligne par patient (dernier examen), PMB ou Somnum selon la bascule. Données dans state.rdv[clé] :
 //   appel {etat, date} · rdv4 (date prévue) · rdvAn (date prévue) · suivi4 / suiviAn (visite faite) · comSuivi
 const ETATS_APPEL=[['','— à appeler'],['appele','📞 Appelé'],['message','💬 Message laissé'],['sms','✉️ SMS envoyé'],['injoignable','❌ Injoignable']];
-let viewSuivi={q:'', filtre:'', nb:200, vue:'semaine', sem:0};
+let viewSuivi={q:'', filtre:'', nb:200, vue:'semaine', sem:0, ong:'suivi'};
 function patientsSuivi(){
   const m=new Map();
   for(const c of state.consults){ if(!c.nom || estNonPatient(c.nom,c.prenom)) continue; const k=patientKey(c), d=dateExamen(c)||c.date||'';
@@ -4103,7 +4124,7 @@ function parcoursPatient(k){
   const cs=state.consults.filter(x=>patientKey(x)===k), o=(state.rdv||{})[k]||{}, auj=today();
   const tr=cs.some(x=>x.traitement==='PPC')?'PPC':cs.some(x=>x.traitement==='OAM')?'OAM':'';
   const ex=cs.map(x=>dateExamen(x)||x.date).filter(estDate).sort(), dEx=ex[ex.length-1]||'';
-  const contact=!!((o.messages||[]).length || (o.appel&&o.appel.etat));
+  const contact=!!((o.messages||[]).length || (o.appel&&o.appel.etat) || ((o.prep||{}).moyens||[]).length);
   const annonce=estDate(o.annonce)?o.annonce:'';
   const annonceFaite=(annonce&&annonce<=auj) || (!annonce && cs.some(x=>x.analyse!=='PSG'&&x.info)) || (dEx && dEx<plusMois(auj,-6));
   let etape;
@@ -4143,40 +4164,76 @@ function renderSuiviVue(v){
   const contactBtns=k=>`<button class="small" data-doc="${esc(k)}" title="Message Doctolib">📨 Doctolib</button><button class="small" data-mail="${esc(k)}" title="Préparer un mail (questionnaire, consignes)">✉️ Mail</button><button class="small" data-appele="${esc(k)}" title="Noter l’appel d’aujourd’hui">📞 Appelé</button>`;
   let corps='';
   if(v==='semaine'){
-    const lun=plusJours(lundiDe(auj), 7*(viewSuivi.sem||0)), dim=plusJours(lun,6), cur=!(viewSuivi.sem||0);
-    const R=[]; P.forEach(p=>p.ech.forEach(e=>{ if(!e.planif && e.rappel<=dim && (cur || e.rappel>=lun)) R.push({p,e,retard:e.rappel<lun}); })); R.sort((a,b)=>a.e.rappel.localeCompare(b.e.rappel));
+    const lun=plusJours(lundiDe(auj), 7*(viewSuivi.sem||0)), dim=plusJours(lun,6), cur=!(viewSuivi.sem||0), fin4=plusJours(dim,28);
+    const ong=viewSuivi.ong||'suivi', dc=d=>estDate(d)?fmtDate(d):'—';
+    const libPose=p=>p.c.analyse==='PSG'?'Pose du polysomnographe (Somnum)':'Pose du polygraphe (PMB)';
+    // résumé du patient : pose, annonce, traitement, prochain renouvellement
+    const resumeH=(p,e)=>{ const n=e||p.ech.find(x=>!x.traite&&!x.planif)||p.ech[0];
+      return `<div class="sv2-res"><span title="Date de l’examen (pose de l’appareil)">🧪 Pose <b>${dc(p.par.dEx)}</b></span><span title="Consultation d’annonce des résultats">📣 Annonce <b>${dc(p.par.annonce)}</b></span>${p.par.tr?`<span>${trH(p)}</span>`:p.par.etape==='termine'?'<span>sans PPC ni OAM</span>':''}${n?`<span title="${esc(n.lib)} — ${esc(n.base)}">🔁 Renouvellement <b>${fmtDate(n.date)}</b></span>`:''}</div>`; };
+    const MOY=[['mail','✉️ Mail'],['doctolib','📨 Doctolib'],['appel','📞 Appel']];
+    const chipsH=(cible,on)=>`<span class="sv2-moy" title="Par quel moyen le patient a été informé (cliquer pour cocher / décocher)"><span class="hint">Informé par</span>${MOY.map(([m,l])=>`<button class="sv2-chip${on.includes(m)?' on':''}" data-moy="${m}" data-cible="${cible}" aria-pressed="${on.includes(m)}">${l}</button>`).join('')}</span>`;
+    const moyPrep=p=>{ const pr=p.par.o.prep||{}, dep=plusMois(p.par.dEx||auj,-3), der=(p.par.o.messages||[]).filter(m=>(m.date||'')>=dep).map(m=>m.appel?'appel':m.mail?'mail':'doctolib');
+      return [...new Set([...(pr.moyens||[]), ...der])].filter(m=>!(pr.retires||[]).includes(m)); };
+    const rk=e=>e.type+'|'+e.date, rs=(p,e)=>((p.par.o.rappelsSuivi||{})[rk(e)])||{};
+    // 1) suivi à 4 mois et annuel : à traiter (semaine + retard), à anticiper (4 semaines suivantes), déjà traités
+    const E=[]; P.forEach(p=>p.ech.forEach(e=>E.push({p,e,r:rs(p,e)})));
+    const ouvert=x=>!x.e.planif && !x.r.etat;
+    const A=E.filter(x=>ouvert(x) && x.e.rappel<=dim && (cur || x.e.rappel>=lun)).map(x=>({...x, retard:x.e.rappel<lun})).sort((a,b)=>a.e.rappel.localeCompare(b.e.rappel));
+    const B=E.filter(x=>ouvert(x) && x.e.rappel>dim && x.e.rappel<=fin4).sort((a,b)=>a.e.rappel.localeCompare(b.e.rappel));
+    const T=E.filter(x=>!ouvert(x) && x.e.rappel<=fin4 && x.e.date>=plusMois(auj,-2)).sort((a,b)=>a.e.date.localeCompare(b.e.date));
+    // 2) préparation des poses de la semaine
+    const PR=P.filter(p=>p.par.dEx && p.par.dEx>=lun && p.par.dEx<=dim).sort((a,b)=>a.par.dEx.localeCompare(b.par.dEx));
+    const SD=P.filter(p=>p.par.etape==='contact' && !p.par.dEx);
+    const nComplet=PR.filter(p=>(p.par.o.prep||{}).complet).length;
+    // 3) rendez-vous de la semaine
     const V=[]; P.forEach(p=>{ const o=p.par.o;
-      if(estDate(o.rdv4) && !o.suivi4 && o.rdv4>=lun && o.rdv4<=dim) V.push({p, d:o.rdv4, lib:'Visite des 4 mois', type:'suivi4', de:'rdv4'});
-      if(estDate(o.rdvAn) && o.rdvAn>=lun && o.rdvAn<=dim && !(estDate(o.suiviAn)&&o.suiviAn>=o.rdvAn)) V.push({p, d:o.rdvAn, lib:'Visite annuelle', type:'suiviAn', de:'rdvAn'});
-      if(p.par.annonce && p.par.annonce>=lun && p.par.annonce<=dim) V.push({p, d:p.par.annonce, lib:'Consultation d’annonce', type:'annonce'});
-      if(p.par.dEx && p.par.dEx>=lun && p.par.dEx<=dim && p.c.analyse==='PSG') V.push({p, d:p.par.dEx, lib:'Pose de la PSG (1re consultation)', type:'psg'}); });
+      if(estDate(o.rdv4) && !estDate(o.suivi4) && o.rdv4>=lun && o.rdv4<=dim) V.push({p, d:o.rdv4, lib:'Visite de suivi à 4 mois', type:'suivi4', de:'rdv4'});
+      if(estDate(o.rdvAn) && o.rdvAn>=lun && o.rdvAn<=dim && !(estDate(o.suiviAn)&&o.suiviAn>=o.rdvAn)) V.push({p, d:o.rdvAn, lib:'Visite de suivi annuelle', type:'suiviAn', de:'rdvAn'});
+      if(p.par.annonce && p.par.annonce>=lun && p.par.annonce<=dim) V.push({p, d:p.par.annonce, lib:'Consultation d’annonce des résultats'});
+      if(p.par.dEx && p.par.dEx>=lun && p.par.dEx<=dim) V.push({p, d:p.par.dEx, lib:libPose(p)}); });
     V.sort((a,b)=>a.d.localeCompare(b.d));
-    const C=P.filter(p=>p.par.etape==='contact').sort((a,b)=>(a.par.dEx||'9').localeCompare(b.par.dEx||'9'));
-    const A=P.filter(p=>p.par.etape==='annonce' && !p.par.annonce).sort((a,b)=>(a.par.dEx||'').localeCompare(b.par.dEx||''));
-    const nRet=R.filter(x=>x.retard).length;
-    const tuile=(ic,n,l,cls)=>`<div class="sv2-kpi ${cls}"><span>${ic}</span><b>${n}</b><small>${l}</small></div>`;
+    // 4) annonces à programmer (secondaire)
+    const AN=P.filter(p=>p.par.etape==='annonce' && !p.par.annonce).sort((a,b)=>(a.par.dEx||'').localeCompare(b.par.dEx||''));
+    const nRet=A.filter(x=>x.retard).length;
+    const ONG=[['suivi','🔁','Suivi à 4 mois et annuel',A.length,`rappel${A.length>1?'s':''} à traiter${nRet?` · <b class="val-bad">${nRet} en retard</b>`:''} · ${B.length} à anticiper`,nRet?'rouge':'violet'],
+      ['prep','🧪','Préparation des rendez-vous de la semaine',PR.length,PR.length?`pose${PR.length>1?'s':''} · ${nComplet}/${PR.length} dossier${PR.length>1?'s':''} complet${PR.length>1?'s':''}`:'aucune pose cette semaine','orange'],
+      ['rdv','📅','Rendez-vous de la semaine',V.length,'poses, annonces, visites de suivi','bleu'],
+      ['annonce','📣','Annonces à programmer',AN.length,'','mauve sv2-discret']];
+    const onglets=`<div class="sv2-onglets" role="tablist">${ONG.map(([id,ic,t,n,s,cls])=>`<button class="sv2-kpi ${cls}${ong===id?' on':''}" role="tab" aria-selected="${ong===id}" data-ong="${id}" title="Afficher : ${esc(t)}"><span>${ic}</span><b>${n}</b><small><strong>${t}</strong>${s?`<br>${s}`:''}</small></button>`).join('')}</div>`;
     const sect=(id,t,sous,n,html,vide)=>`<section class="sv2-sect sv2-${id}"><h3>${t} <span class="sv2-n">${n}</span><span class="hint">${sous}</span></h3>${n?html:`<p class="muted sv2-vide">${vide}</p>`}</section>`;
-    corps=`<div class="sv2-sem"><button class="small" data-sem="-1" title="Semaine précédente">‹</button><b>Semaine du ${new Date(lun+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})} au ${new Date(dim+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</b><button class="small" data-sem="1" title="Semaine suivante">›</button>${cur?'':'<button class="small" data-sem="0">Cette semaine</button>'}<div class="spacer"></div><button class="small" id="sv2-alertes" title="Liste complète des échéances">🔔 Toutes les échéances</button></div>
-      <div class="sv2-kpis">${tuile('🔔',R.length,`rappel${R.length>1?'s':''} à traiter${nRet?` · ${nRet} en retard`:''}`,nRet?'rouge':'violet')}${tuile('📅',V.length,'rendez-vous cette semaine','bleu')}${tuile('🆕',C.length,`patient${C.length>1?'s':''} à contacter`,'orange')}${tuile('📣',A.length,`annonce${A.length>1?'s':''} à programmer`,'mauve')}</div>
-      ${sect('rappels','🔔 Rappels : rendez-vous de suivi à planifier',`· apparaissent ${delaiRappel('suivi4')} j avant la visite des 4 mois, ${delaiRappel('suiviAn')} j avant la visite annuelle`,R.length,R.map(({p,e,retard})=>`<div class="sv2-l${retard?' sv2-retard':''}" data-k="${esc(p.k)}">
-        <div class="sv2-d"><small>rappel</small><b>${jourCourt(e.rappel)} ${fmtDate(e.rappel).slice(0,5)}</b>${retard?'<em>en retard</em>':''}</div>
-        <div class="sv2-qui">${nomH(p)}<div>${trH(p)}</div></div>
-        <div class="sv2-quoi"><b>${esc(e.lib)}</b><span>vers le <b>${fmtDate(e.date)}</b> <span class="hint">(${esc(e.base)})</span></span>${dernierContact(p)}</div>
+    const ligneSuivi=(x,traite)=>{ const {p,e,r}=x;
+      return `<div class="sv2-l${x.retard?' sv2-retard':''}${traite?' sv2-traite':''}" data-k="${esc(p.k)}" data-rkey="${esc(rk(e))}">
+        <div class="sv2-d"><small>rappel</small><b>${jourCourt(e.rappel)} ${fmtDate(e.rappel).slice(0,5)}</b>${x.retard?'<em>en retard</em>':''}</div>
+        <div class="sv2-qui">${nomH(p)}${dernierContact(p)}</div>
+        <div class="sv2-quoi"><b>${esc(e.lib)} vers le ${fmtDate(e.date)}</b>${resumeH(p,e)}</div>
         <div class="sv2-tel-c">${telH(p)}</div>
-        <div class="sv2-act"><label title="Date du rendez-vous pris avec le patient">RDV le <input type="date" data-planif="${e.type}"></label><button class="small" data-appel2="${esc(p.k)}" title="Noter l’appel d’aujourd’hui">📞 Appelé</button></div></div>`).join(''),'Aucun rappel cette semaine 🎉')}
-      ${sect('rdv','📅 Rendez-vous de la semaine','· visites de suivi planifiées, annonces, poses de PSG',V.length,V.map(x=>`<div class="sv2-l" data-k="${esc(x.p.k)}">
+        <div class="sv2-act">${traite
+          ? `<span class="sv2-st ok">${e.planif?`📅 RDV le ${fmtDate(e.planif)}`:r.etat==='ignore'?'🚫 Rappel ignoré':'✅ Géré'}</span>${(r.moyens||[]).length?`<span class="hint">informé par ${esc(r.moyens.join(', '))}</span>`:''}${r.etat?'<button class="small" data-rannule title="Remettre ce rappel dans la liste">↩︎ Annuler</button>':''}`
+          : `${chipsH('rappel',r.moyens||[])}<label title="Date du rendez-vous pris avec le patient">RDV le <input type="date" data-planif="${e.type}"></label><button class="small primary" data-rtraite="gere" title="Rappel géré / fait : il quitte la liste">✓ Géré</button><button class="small" data-rtraite="ignore" title="Ne pas tenir compte de ce rappel">Ignorer</button>`}</div></div>`; };
+    const lignePrep=p=>{ const pr=p.par.o.prep||{}, ok=!!pr.complet;
+      return `<div class="sv2-l sv2-prep${ok?' sv2-complet':''}" data-k="${esc(p.k)}">
+        <div class="sv2-d"><small>${p.par.dEx?jourCourt(p.par.dEx):'examen'}</small><b>${p.par.dEx?fmtDate(p.par.dEx).slice(0,5):'à fixer'}</b></div>
+        <div class="sv2-qui">${nomH(p)}<span class="hint">${p.par.dEx?esc(libPose(p)):'examen sans date'}${p.c.adresseur?' · adressé par '+esc(p.c.adresseur):''}</span></div>
+        <div class="sv2-quoi sv2-chk"><label><input type="checkbox" data-prep="livret" ${pr.livret?'checked':''}> 📝 Livret de questionnaires rempli</label><label><input type="checkbox" data-prep="courrier" ${pr.courrier?'checked':''}> 📄 Courrier d’adressage envoyé</label></div>
+        <div class="sv2-tel-c">${telH(p)}</div>
+        <div class="sv2-act">${chipsH('prep',moyPrep(p))}<label class="sv2-cplt" title="Tout est prêt : la ligne passe en vert"><input type="checkbox" data-prep="complet" ${ok?'checked':''}> Dossier complet</label></div></div>`; };
+    let contenu;
+    if(ong==='prep') contenu=sect('prep','🧪 Préparation des rendez-vous de la semaine','· une ligne par pose : cochez au fur et à mesure ; « Dossier complet » passe la ligne en vert',PR.length,PR.map(lignePrep).join(''),'Aucune pose cette semaine.')
+      + (SD.length?sect('contact','🆕 Nouveaux patients sans date d’examen','· à contacter',SD.length,SD.map(lignePrep).join(''),''):'');
+    else if(ong==='rdv') contenu=sect('rdv','📅 Rendez-vous de la semaine','· poses, annonces et visites de suivi, avec le résumé du patient',V.length,V.map(x=>`<div class="sv2-l" data-k="${esc(x.p.k)}">
         <div class="sv2-d"><small>${jourCourt(x.d)}</small><b>${fmtDate(x.d).slice(0,5)}</b></div>
-        <div class="sv2-qui">${nomH(x.p)}<div>${trH(x.p)}</div></div>
-        <div class="sv2-quoi"><b>${esc(x.lib)}</b></div><div class="sv2-tel-c">${telH(x.p)}</div>
-        <div class="sv2-act">${x.de?`<button class="small primary" data-faite="${x.type}" data-de="${x.de}" title="La visite a eu lieu">✓ Faite</button>`:''}</div></div>`).join(''),'Aucun rendez-vous noté cette semaine.')}
-      ${sect('contact','🆕 Nouveaux patients à contacter','· rendez-vous pris sur Doctolib, patient pas encore informé',C.length,C.map(p=>`<div class="sv2-l" data-k="${esc(p.k)}">
-        <div class="sv2-d"><small>${p.par.dEx?'examen':'—'}</small><b>${p.par.dEx?jourCourt(p.par.dEx)+' '+fmtDate(p.par.dEx).slice(0,5):'—'}</b></div>
-        <div class="sv2-qui">${nomH(p)}</div><div class="sv2-quoi"><span class="hint">${esc(p.c.adresseur||'')}</span></div><div class="sv2-tel-c">${telH(p)}</div>
-        <div class="sv2-act">${contactBtns(p.k)}</div></div>`).join(''),'Tous les patients ont été contactés.')}
-      ${sect('annonce','📣 Annonces à programmer','· examen fait, consultation d’annonce sans date',A.length,A.map(p=>`<div class="sv2-l" data-k="${esc(p.k)}">
+        <div class="sv2-qui">${nomH(x.p)}</div>
+        <div class="sv2-quoi"><b>${esc(x.lib)}</b>${resumeH(x.p)}</div><div class="sv2-tel-c">${telH(x.p)}</div>
+        <div class="sv2-act">${x.de?`<button class="small primary" data-faite="${x.type}" data-de="${x.de}" title="La visite a eu lieu">✓ Faite</button>`:''}</div></div>`).join(''),'Aucun rendez-vous noté cette semaine.');
+    else if(ong==='annonce') contenu=sect('annonce','📣 Annonces à programmer','· examen fait, consultation d’annonce sans date',AN.length,AN.map(p=>`<div class="sv2-l" data-k="${esc(p.k)}">
         <div class="sv2-d"><small>examen</small><b>${fmtDate(p.par.dEx).slice(0,5)}</b></div>
         <div class="sv2-qui">${nomH(p)}</div><div class="sv2-quoi"><span class="${classeIAH(p.c.iah)}">${p.c.iah?'IAH '+esc(p.c.iah):''}</span></div><div class="sv2-tel-c">${telH(p)}</div>
-        <div class="sv2-act"><label>Annonce le <input type="date" data-annonce></label></div></div>`).join(''),'Aucune annonce en attente.')}`;
+        <div class="sv2-act"><label>Annonce le <input type="date" data-annonce></label></div></div>`).join(''),'Aucune annonce en attente.');
+    else contenu=sect('rappels','🔁 Suivi à 4 mois et annuel : rappels de la semaine',`· apparaissent ${delaiRappel('suivi4')} j avant la visite à 4 mois, ${delaiRappel('suiviAn')} j avant la visite annuelle · « ✓ Géré » ou « Ignorer » les retire de la liste`,A.length,A.map(x=>ligneSuivi(x)).join(''),'Aucun rappel à traiter cette semaine 🎉')
+      + sect('bientot','⏳ À anticiper : rappels des 4 semaines suivantes','· vous pouvez déjà informer le patient ou noter le rendez-vous',B.length,B.map(x=>ligneSuivi(x)).join(''),'Rien dans les 4 semaines suivantes.')
+      + (T.length?`<details class="sv2-sect sv2-traites"><summary>✔ Rappels déjà traités <span class="sv2-n">${T.length}</span></summary>${T.map(x=>ligneSuivi(x,true)).join('')}</details>`:'');
+    corps=`<div class="sv2-sem"><button class="small" data-sem="-1" title="Semaine précédente">‹</button><b>Semaine du ${new Date(lun+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})} au ${new Date(dim+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</b><button class="small" data-sem="1" title="Semaine suivante">›</button>${cur?'':'<button class="small" data-sem="0">Cette semaine</button>'}<div class="spacer"></div><button class="small" id="sv2-alertes" title="Liste complète des échéances">🔔 Toutes les échéances</button></div>
+      ${onglets}${contenu}`;
   } else if(v==='parcours'){
     const col=([id,t,sous,coul])=>{ let l=P.filter(p=>p.par.etape===id);
       const cle=p=>id==='suivi'?((p.ech.find(e=>!e.planif)||p.ech[0]||{}).rappel||'9'):(p.par.annonce||p.par.dEx||'9');
@@ -4208,6 +4265,14 @@ function renderSuiviVue(v){
   const al=app.querySelector('#sv2-alertes'); if(al) al.onclick=()=>fenetreAlertes();
   const cle=el=>el.closest('[data-k]').dataset.k, cOf=k=>state.consults.filter(x=>patientKey(x)===k).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
   app.querySelectorAll('[data-planif]').forEach(i=>i.onchange=()=>{ const k=cle(i); rdvInfo(k)[i.dataset.planif==='suivi4'?'rdv4':'rdvAn']=i.value; save(); majBadgeAlertes(); toast(i.value?'📅 Rendez-vous noté le '+fmtDate(i.value):'Rendez-vous retiré'); renderSuivi(); });
+  app.querySelectorAll('[data-ong]').forEach(b=>b.onclick=()=>{ viewSuivi.ong=b.dataset.ong; renderSuivi(); });
+  app.querySelectorAll('[data-prep]').forEach(i=>i.onchange=()=>{ const o=rdvInfo(cle(i)); o.prep={...(o.prep||{}), [i.dataset.prep]:i.checked}; save(); if(i.dataset.prep==='complet') toast(i.checked?'✅ Dossier complet':'Dossier repassé à compléter'); renderSuivi(); });
+  app.querySelectorAll('[data-moy]').forEach(b=>b.onclick=()=>{ const row=b.closest('[data-k]'), o=rdvInfo(row.dataset.k), m=b.dataset.moy, on=b.classList.contains('on');
+    if(b.dataset.cible==='prep'){ const pr={...(o.prep||{})}; pr.moyens=(pr.moyens||[]).filter(x=>x!==m); pr.retires=(pr.retires||[]).filter(x=>x!==m); if(on) pr.retires.push(m); else { pr.moyens.push(m); pr.dateContact=today(); } o.prep=pr; }
+    else { const R=o.rappelsSuivi=o.rappelsSuivi||{}, r=R[row.dataset.rkey]=R[row.dataset.rkey]||{}; r.moyens=(r.moyens||[]).filter(x=>x!==m); if(!on){ r.moyens.push(m); r.dateInfo=today(); } }
+    save(); renderSuivi(); });
+  app.querySelectorAll('[data-rtraite]').forEach(b=>b.onclick=()=>{ const row=b.closest('[data-k]'), o=rdvInfo(row.dataset.k), R=o.rappelsSuivi=o.rappelsSuivi||{}, r=R[row.dataset.rkey]=R[row.dataset.rkey]||{}; r.etat=b.dataset.rtraite; r.date=today(); save(); majBadgeAlertes(); toast(r.etat==='gere'?'✓ Rappel géré':'Rappel ignoré'); renderSuivi(); });
+  app.querySelectorAll('[data-rannule]').forEach(b=>b.onclick=()=>{ const row=b.closest('[data-k]'), r=(rdvInfo(row.dataset.k).rappelsSuivi||{})[row.dataset.rkey]; if(r){ delete r.etat; delete r.date; } save(); majBadgeAlertes(); renderSuivi(); });
   app.querySelectorAll('[data-appel2]').forEach(b=>b.onclick=()=>{ rdvInfo(b.dataset.appel2).appel={etat:'appele', date:today()}; save(); toast('📞 Appel noté'); renderSuivi(); });
   app.querySelectorAll('[data-faite]').forEach(b=>b.onclick=()=>{ const k=cle(b), r=rdvInfo(k), d=r[b.dataset.de]; noterSuivi(k,{date:estDate(d)&&d<=today()?d:today(), suiviType:b.dataset.faite}); save(); majBadgeAlertes(); toast('Visite notée faite ✔'); renderSuivi(); });
   app.querySelectorAll('[data-annonce]').forEach(i=>i.onchange=()=>{ if(!estDate(i.value)) return; rdvInfo(cle(i)).annonce=i.value; save(); toast('📣 Annonce notée le '+fmtDate(i.value)); renderSuivi(); });
