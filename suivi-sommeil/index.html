@@ -979,16 +979,16 @@ table.tc-large input,table.tc-large select{font-size:14px!important;padding:5px 
 .sous-nav{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}
 .sn-groupe{display:flex;gap:2px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:3px}
 .sous-nav a{font-size:12.5px!important;padding:5px 12px!important}
-.cp-t tr.cp-avalider>td{background:color-mix(in srgb,#ffd43b 30%,var(--card)) !important}
-.cp-t tr.cp-avalider>td:first-child{box-shadow:inset 4px 0 0 #f59f00}
+.cp-t tr.cp-avalider>td{background:color-mix(in srgb,#c98a1b 7%,var(--card)) !important}
+.cp-t tr.cp-avalider>td:first-child{box-shadow:inset 3px 0 0 #c98a1b}
 .cp-valider{padding:2px 8px;margin-right:4px}
 .cp-t td.cp-gauche,.cp-t th.cp-gauche{white-space:nowrap;text-align:left;padding-left:4px !important;padding-right:4px !important}
 .cp-gauche .cp-poignee{display:inline-block;width:12px}
 .cp-gauche .cp-cbv{margin:0 4px 0 2px;vertical-align:middle;width:15px;height:15px;cursor:pointer}
-.cp-ok{min-height:0;padding:1px 7px;font-weight:700;border-radius:7px;border:1px solid #2f9e44;background:#2f9e44;color:#fff;cursor:pointer;line-height:18px}
-.cp-ok:hover{background:#237a35}
+.cp-ok{min-height:0;padding:1px 7px;font-weight:700;border-radius:7px;border:1px solid #4b8460;background:transparent;color:#3d7350;cursor:pointer;line-height:18px}
+.cp-ok:hover{background:#4b8460;color:#fff}
 select.cp-code{min-width:76px}
-.cp-tout-valider{background:#fff3bf;border-color:#f59f00;color:#7a4d00;font-weight:600}
+.cp-tout-valider{background:var(--card);border-color:#c98a1b;color:var(--ink);font-weight:600}.cp-tout-valider::first-letter{color:#c98a1b}
 .btn-verif{font-weight:600;display:inline-flex !important;align-items:center;gap:2px;border-color:var(--line-strong)}
 .btn-verif.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 .card-disc table{font-size:13px} .card-disc .toolbar{flex-wrap:wrap}
@@ -1012,17 +1012,17 @@ tr.dbl-hors td{opacity:.45}tr.dbl-hors td:first-child{opacity:1}.dbl-n3{margin:0
 .cp-vues{display:inline-flex}.cp-vues button{border-radius:0}.cp-vues button:first-child{border-radius:8px 0 0 8px}.cp-vues button:last-child{border-radius:0 8px 8px 0}.cp-vues button+button{margin-left:-1px}
 .cp-vues button.on{background:#1971c2;color:#fff;border-color:#1971c2}
 /* Comptabilité : teinte très légère de toute la ligne selon le type d'acte (Sobre / Discret / Marqué) */
-.cp-t{--cp-t:5%;--cp-b:40%}.cp-t.cp-teinte-sobre{--cp-t:0%;--cp-b:0%}.cp-t.cp-teinte-marque{--cp-t:11%;--cp-b:70%}
+.cp-t{--cp-t:3%;--cp-b:60%}.cp-t.cp-teinte-sobre{--cp-t:0%;--cp-b:55%}.cp-t.cp-teinte-marque{--cp-t:6%;--cp-b:75%}
 .cp-t tbody tr[data-id]>td{background:color-mix(in srgb,var(--tc,#868e96) var(--cp-t),transparent)}
 .cp-t tbody tr[data-id]>td:first-child{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--tc,#868e96) var(--cp-b),transparent)}
-.cp-t td.cp-type{background:color-mix(in srgb,var(--tc) calc(var(--cp-t) + 4%),transparent) !important}
+.cp-t td.cp-type{background:color-mix(in srgb,var(--tc) calc(var(--cp-t) + 2%),transparent) !important}
 .cp-t.cp-teinte-sobre td.cp-type{background:transparent !important}
 .cp-nomc .cp-nom{font-weight:700;text-transform:uppercase;flex:1 1 auto}.cp-nomc .cp-prenom{flex:1 1 auto;margin-left:3px}
 .cp-t tr.cp-ban>td{padding:5px 10px !important;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line)}
 .cp-t tr.cp-ban>td>span{margin-left:14px}.cp-t tr.cp-ban b{color:var(--ink)}
-.cp-t tr.cp-ban-mois>td{padding:9px 10px 7px !important;font-size:13.5px;background:color-mix(in srgb,var(--accent) 10%,var(--card)) !important;border-top:3px solid color-mix(in srgb,var(--accent) 75%,transparent) !important}
+.cp-t tr.cp-ban-mois>td{padding:9px 10px 7px !important;font-size:13.5px;background:color-mix(in srgb,var(--ink) 6%,var(--card)) !important;border-top:2px solid color-mix(in srgb,var(--ink) 55%,transparent) !important}
 .cp-t tr.cp-ban-mois .cp-ban-t{font-size:15px;color:var(--ink);text-transform:capitalize}
-.cp-t tr.cp-ban-sem>td{background:color-mix(in srgb,var(--ink) 4%,transparent) !important;border-top:2px solid color-mix(in srgb,var(--ink) 45%,transparent) !important}
+.cp-t tr.cp-ban-sem>td{background:color-mix(in srgb,var(--ink) 2.5%,transparent) !important;border-top:1px solid color-mix(in srgb,var(--ink) 35%,transparent) !important}
 .cp-synth{flex:1;min-width:0;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:10px 14px}
 .cp-synth-tete{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .cp-synth-mini{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:13.5px}
@@ -1047,9 +1047,11 @@ tr.dbl-hors td{opacity:.45}tr.dbl-hors td:first-child{opacity:1}.dbl-n3{margin:0
 .cp-pnav{display:inline-flex;align-items:center;gap:6px}.cp-pnav b{min-width:150px;text-align:center}.cp-t tr.cp-ban-sem .cp-ban-t{font-weight:600}
 table.tc-trie tr.cp-ban{display:none}
 .gd-seg{opacity:.85}.gd-seg.on{opacity:1}.gd-leg-l{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 0;padding:0}
-.cp-t td.cp-type select{font-weight:600;color:color-mix(in srgb,var(--tc) 60%,var(--ink));background:transparent;border-color:color-mix(in srgb,var(--tc) 25%,transparent)}
+.cp-t td.cp-type select{font-weight:600;color:var(--ink);background:transparent;border-color:var(--line)}
 .cp-t .cp-c,.cp-t select.cp-c{text-align:center;text-align-last:center}
-.cp-t .cp-eur{text-align:right}
+.cp-t .cp-eur{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.cp-t tbody td,.cp-t tbody td input,.cp-t tbody td select{color:var(--ink)}
+.cp-t input.cp-sug,.cp-t select.cp-sug{font-weight:400}
 .rg-tete{margin-bottom:6px}
 .rg-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 14px}
 .rg-grille div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed rgba(127,127,127,.25);padding:2px 0;font-size:13px}
@@ -4724,9 +4726,9 @@ function totauxCompta(actifs, site, portee, ref, nonF){
   </div>`;
 }
 // mêmes couleurs que les graphiques (CAT_COMPTA) : examen bleu, annonce violet, suivi orange, consultation vert, autre gris
-const TYPE_COULEUR={PSG:'#1c7ed6', PG:'#1c7ed6', annonce:'#ae3ec9', suivi:'#e8590c', consult:'#2f9e44', autre:'#868e96'};
+const TYPE_COULEUR={PSG:'#3d6a9e', PG:'#3d6a9e', annonce:'#7a5c99', suivi:'#a8683f', consult:'#4b8460', autre:'#868e96'};
 const couleurActe = a => TYPE_COULEUR[a.type]||'#868e96';
-const teinteCompta = () => (state.reglages||{}).comptaTeinte||'discret';
+const teinteCompta = () => (state.reglages||{}).comptaTeinte||'sobre';
 // Bandeaux du tableau de saisie : début de mois et début de semaine, avec leurs totaux (masqués quand le tableau est trié par une colonne)
 function bandeauCompta(L, i, ncol){
   const a=L[i], p=L[i-1], m=a.date.slice(0,7), s=clePeriode(a.date,'semaine');
