@@ -1091,6 +1091,21 @@ tr.dbl-hors td{opacity:.45}tr.dbl-hors td:first-child{opacity:1}.dbl-n3{margin:0
 .cp-zd-b{display:flex;flex-direction:column;gap:7px}.cp-zd-btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .cp-tarif{font-size:13px;color:var(--muted)}.cp-tarif small{font-size:11px}
 .cp-zd details.aff-reg>summary{font-size:12.5px;padding:3px 10px;color:var(--ink)}
+.cp-verif{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:10px;border:1.5px solid #2f9e44;background:color-mix(in srgb,#2f9e44 12%,var(--card));color:var(--ink);cursor:pointer;animation:cpv 2.4s ease-in-out 3}
+.cp-verif:hover{background:color-mix(in srgb,#2f9e44 22%,var(--card))}.cp-verif-ic{font-size:16px}.cp-verif-s{font-size:12px;color:var(--muted)}
+@keyframes cpv{50%{box-shadow:0 0 0 4px color-mix(in srgb,#2f9e44 30%,transparent)}}
+tr.cp-nouveau td{background-image:repeating-linear-gradient(135deg,color-mix(in srgb,#2f9e44 10%,transparent) 0 6px,transparent 6px 12px)!important}
+tr.cp-nouveau td:first-child{box-shadow:inset 4px 0 0 #2f9e44}
+tr.cp-nouveau .cp-eur,tr.cp-nouveau [data-cf=regl]{text-decoration:line-through;text-decoration-color:color-mix(in srgb,#2f9e44 70%,transparent)}
+.cp-tag-nv{background:#2f9e44!important;color:#fff!important;border:0;cursor:pointer;font-weight:600}
+tr.cp-fige td{background:color-mix(in srgb,var(--muted) 5%,var(--card))}tr.cp-fige input:disabled,tr.cp-fige select:disabled{opacity:1;color:var(--ink);background:transparent;border-color:transparent;-webkit-text-fill-color:var(--ink)}
+.cp-tag-fige{background:transparent!important}.cp-tag-ecart{background:color-mix(in srgb,#f59f00 20%,transparent)!important;cursor:help}
+.cp-cloture{display:inline-flex;align-items:center;gap:6px;margin-left:6px}.cp-clos-i{font-size:12.5px;color:var(--muted)}.cp-clos-i.on{color:#2b7a3d;font-weight:600}
+.cp-clore{border-color:#2f9e44!important}
+.vc-l{max-height:56vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.vc-li{display:grid;grid-template-columns:22px 86px minmax(140px,1.1fr) minmax(110px,.8fr) 2fr;gap:8px;align-items:start;padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.vc-li:last-child{border-bottom:0}.vc-att{background:color-mix(in srgb,#f59f00 7%,transparent)}.vc-fort{background:color-mix(in srgb,#e03131 8%,transparent)}
+.vc-d{font-variant-numeric:tabular-nums}.vc-w{display:flex;flex-direction:column;gap:2px;font-size:12.5px}.vc-ok{color:var(--muted)}
 .suppr-l{margin:0 0 4px;padding-left:20px;max-height:40vh;overflow:auto}.suppr-l li{margin:3px 0}
 .dap-alerte{margin:6px 0;padding:7px 10px;border-radius:9px;background:color-mix(in srgb,#e8590c 10%,var(--card));border:1px solid color-mix(in srgb,#e8590c 40%,var(--line))}
 .cp-pnav{display:inline-flex;align-items:center;gap:6px}.cp-pnav b{min-width:150px;text-align:center}.cp-t tr.cp-ban-sem .cp-ban-t{font-weight:600}
@@ -2894,7 +2909,7 @@ function fillConsultRows(){
       if(change){ src.date=dt; if(src.poly&&src.poly.date) src.poly.date=dt; const o=(state.rdv||{})[patientKey(src)]; if(o&&o.compta&&o.compta['ex:'+src.id]) delete o.compta['ex:'+src.id].date; }
       const jour=N.filter(x=>x.date===dt).map(x=>({k:patientKey(x), id:'ex:'+x.id}));
       numeroterJour(dt, d===-1?jour:jour.reverse()); // affichage du plus ancien au plus récent : ordre inversé
-      save(); toast(change?`Consultation déplacée au ${fmtDate(dt)} (date changée aussi en comptabilité)`:'Ligne déplacée'); fillConsultRows(); };
+      save(); toast(change?`Consultation déplacée au ${fmtDate(dt)} — sa ligne de comptabilité est à revérifier (🆕)`:'Ligne déplacée'); fillConsultRows(); };
   });
   tb.querySelectorAll('[data-dos]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const k=kDe(b); if(!k) return; const pr=prepDe(k), f=b.dataset.dos, T=today();
     if(f==='envoi'){ const v=!envoiFait(pr); pr.envoi=v; pr.envoiDate=v?T:''; if(!v && livretEtat(pr)==='envoye') pr.livret=''; }
@@ -2962,7 +2977,7 @@ function blocHistoriquePatient(c, k, o){
   ev.sort((a,b)=>(b[0]||'').localeCompare(a[0]||''));
   const tEv=ev.length?`<div class="fp-ev">${ev.map(([d,ic,t,dl])=>`<div class="fp-ev-l"><span class="fp-ev-d">${fmtDate(d)||'<span class="muted">sans date</span>'}</span><span>${ic}</span><div>${t}</div><span class="fp-ev-docs">${(dl||[]).map(docBouton).join('')}</span></div>`).join('')}</div>`:'<p class="muted" style="margin:0">Aucun événement daté.</p>';
   // 3) comptabilité (PMB : propositions comprises ; Somnum : valeurs notées)
-  const A=actesCompta().filter(a=>a.k===k && !a.d.masque).sort((a,b)=>b.date.localeCompare(a.date));
+  const A=actesCompta().filter(a=>a.k===k && compteActe(a)).sort((a,b)=>b.date.localeCompare(a.date));
   const totF=A.reduce((t,a)=>t+nbEuro(a.e.fact),0), totR=A.reduce((t,a)=>t+nbEuro(a.e.regl),0);
   const tCpt=A.length?`<table class="fp-t"><thead><tr><th>Date</th><th>Lieu</th><th>Acte</th><th>Nature</th><th>Code</th><th>Facturé</th><th>Réglé</th><th>Mode</th><th>Commentaire</th></tr></thead><tbody>${A.map(a=>`<tr><td>${fmtDate(a.date)}</td><td>${logoAnalyse(a.site)}</td><td>${esc(COMPTA_TYPES[a.type]||a.type)}${a.sous?' '+esc(a.sous):''}</td><td>${esc(a.e.nature||'')}</td><td>${esc(a.e.code||'')}</td>
     <td class="st-v">${a.e.fact?fmtEuro(nbEuro(a.e.fact)):'<span class="muted">—</span>'}</td><td class="st-v">${a.e.regl?fmtEuro(nbEuro(a.e.regl)):'<span class="muted">—</span>'}</td><td>${(a.e.fact||a.e.regl)?esc(a.e.mode||''):''}</td><td class="hint">${esc(a.d.com||'')}</td></tr>`).join('')}
@@ -4837,7 +4852,7 @@ const teinteCompta = () => (state.reglages||{}).comptaTeinte||'sobre';
 // Bandeaux du tableau de saisie : début de mois et début de semaine, avec leurs totaux (masqués quand le tableau est trié par une colonne)
 function bandeauCompta(L, i, ncol){
   const a=L[i], p=L[i-1], m=a.date.slice(0,7), s=clePeriode(a.date,'semaine');
-  const somme=f=>{ const l=L.filter(x=>!x.d.masque && f(x)), F=l.reduce((t,x)=>t+nbEuro(x.e.fact),0), R=l.reduce((t,x)=>t+nbEuro(x.e.regl),0);
+  const somme=f=>{ const l=L.filter(x=>compteActe(x) && f(x)), F=l.reduce((t,x)=>t+nbEuro(x.e.fact),0), R=l.reduce((t,x)=>t+nbEuro(x.e.regl),0);
     return `<span class="cp-ban-n">${l.length} acte${l.length>1?'s':''}</span><span>facturé <b>${fmtEuro(F)}</b></span>${a.site==='PSG'?`<span>réglé <b>${fmtEuro(R)}</b></span>`:''}`; };
   let h='';
   if(!p || p.date.slice(0,7)!==m) h+=`<tr class="cp-ban cp-ban-mois"><td colspan="${ncol}"><b class="cp-ban-t">${esc(nomMois(m))}</b>${somme(x=>x.date.startsWith(m))}</td></tr>`;
@@ -4880,7 +4895,7 @@ function actesCompta(){
     a.e={nature:nat, fact:a.d.fact||pr.fact, regl:a.d.regl||pr.regl, mode:a.d.mode||'', pFact:pr.fact, pRegl:pr.regl,
       nom:a.d.nom||a.c.nom, prenom:a.d.prenom??(a.c.prenom||''), presta:(a.c.traitement==='PPC'&&a.c.prestataire)||a.d.presta||'', iah:(a.cons?a.cons.iah:a.c.iah)||a.d.iah||''};
     a.e.code=a.d.code||(a.auto&&a.type==='PG'&&a.e.fact?'GLQP007':codeDe(a.e.fact)); });
-  return L;
+  return controleCompta(L);
 }
 // « DUPONT Marie », « DE LA TOUR Jean-Paul », « Dupont Marie » : nom = mots en majuscules du début (sinon le 1er mot), prénom = la suite
 function separerNomPrenom(v){
@@ -4974,6 +4989,126 @@ function supprimerLigneCompta(a){
     if(a.manuel){ o.actes=(o.actes||[]).filter(x=>x.id!==a.manuel); if(o.compta) delete o.compta[a.id]; fin('Ligne supprimée'); }
     else { o.compta=o.compta||{}; o.compta[a.id]={...(o.compta[a.id]||{}), masque:true}; fin('Ligne retirée du tableau (case « lignes supprimées » pour la retrouver)'); } };
 }
+// ===== Contrôle de la comptabilité =====
+// 1) Toute ligne nouvelle (ou dont la date, le type ou le lieu a changé, par ex. depuis l'onglet Patients) est « à vérifier » :
+//    visible mais NON comptée (totaux, bandeaux, statistiques, graphiques, exports) tant qu'elle n'est pas intégrée à la main.
+// 2) Un mois validé est CLÔTURÉ : ses lignes sont figées (copie conservée) ; ce qui change ensuite dans les dossiers ne le modifie pas.
+//    Pour y toucher, il faut le débloquer.
+const sigActe = a => a.date+'|'+a.type+'|'+a.site;
+const moisCle = (site, d) => site+'|'+String(d||'').slice(0,7);
+const clotures = () => state.comptaClos||{};
+const moisClos = (site, d) => !!clotures()[moisCle(site, d)];
+const compteActe = a => !a.d.masque && !a.nouveau; // ligne qui entre dans les calculs
+function controleCompta(L){
+  const R=state.reglages||{};
+  if(!R.comptaControle){ // mise en route : tout ce qui existe déjà est considéré comme vérifié
+    L.forEach(a=>{ const o=rdvInfo(a.k); o.compta=o.compta||{}; o.compta[a.id]={...(o.compta[a.id]||{}), integre:today(), sig:sigActe(a)}; a.d=o.compta[a.id]; });
+    state.reglages={...R, comptaControle:today()}; save(); }
+  L.forEach(a=>{ a.sig=sigActe(a); a.nouveau=!a.d.masque && (!a.d.integre || a.d.sig!==a.sig);
+    if(a.nouveau){ a.raison=!a.d.integre?'ajoutee':'modifiee'; if(a.raison==='modifiee'){ const [d0,t0]=String(a.d.sig||'').split('|'); a.avant={date:d0, type:t0}; } } });
+  const C=clotures(); if(!Object.keys(C).length) return L;
+  const out=L.filter(a=>{ const c=C[moisCle(a.site, a.date)]; if(!c) return true;
+    if(c.lignes.some(x=>x.k===a.k && x.id===a.id && x.sig===a.sig)) return false; // remplacée par sa version figée
+    if(!a.d.masque){ a.nouveau=true; a.raison=a.raison==='modifiee'?'modifiee':'apresCloture'; }
+    return true; });
+  const live=new Map(L.map(a=>[a.k+'|'+a.id, a]));
+  for(const c of Object.values(C)) for(const x of c.lignes||[]){
+    const v=live.get(x.k+'|'+x.id), ref=state.consults.find(y=>patientKey(y)===x.k)||x.c;
+    const a={...x, c:ref, cons:x.consId?state.consults.find(y=>y.id===x.consId)||null:null, d:{...x.d}, e:{...x.e}, fige:true, nouveau:false};
+    if(!v) a.ecart='supprimée depuis dans le dossier patient';
+    else if(v.sig!==x.sig) a.ecart=`modifiée depuis dans le dossier patient (maintenant ${COMPTA_TYPES[v.type]||v.type} du ${fmtDate(v.date)})`;
+    out.push(a); }
+  return out;
+}
+// Lignes modifiées depuis la Comptabilité elle-même (geste volontaire) : restent vérifiées si le mois est ouvert
+function resignerActe(k, id){
+  const a=actesCompta().find(x=>x.k===k && x.id===id && !x.fige); if(!a || !a.d.integre || moisClos(a.site, a.date)) return;
+  const o=rdvInfo(k); o.compta[id]={...o.compta[id], sig:a.sig}; save();
+}
+function integrerActes(A){ let n=0, b=0;
+  for(const a of A){ if(moisClos(a.site, a.date)){ b++; continue; } const o=rdvInfo(a.k); o.compta=o.compta||{}; o.compta[a.id]={...(o.compta[a.id]||{}), integre:today(), sig:a.sig}; n++; }
+  save(); return {n, b}; }
+function ecarterActes(A){ for(const a of A){ const o=rdvInfo(a.k); o.compta=o.compta||{}; o.compta[a.id]={...(o.compta[a.id]||{}), masque:true, integre:today(), sig:a.sig}; } save(); }
+// Points d'attention d'une ligne à vérifier
+function alertesActe(a, tous){
+  const W=[], nn=norm(a.e.nom||''), np=norm(a.e.prenom||''), T=today();
+  if(moisClos(a.site, a.date)) W.push({g:3, t:'🔒 mois clôturé : à débloquer pour l’intégrer'});
+  if(a.date.slice(0,7)<T.slice(0,7)) W.push({g:2, t:`📅 dans un mois passé (${nomMois(a.date.slice(0,7))})`});
+  const dbl=tous.find(x=>x!==a && !x.d.masque && x.site===a.site && x.date===a.date && x.type===a.type
+    && (x.k===a.k || (nn && norm(x.e.nom||'')===nn) || (np && norm(x.e.prenom||'')===np && norm(x.e.nom||'').slice(0,3)===nn.slice(0,3))));
+  if(dbl) W.push({g:3, t:`👥 doublon probable : ${esc(dbl.e.nom)} ${esc(dbl.e.prenom||'')} a déjà ${esc(COMPTA_TYPES[dbl.type]||dbl.type)} le même jour`});
+  else { const autre=tous.find(x=>x.k!==a.k && nn && norm(x.e.nom||'')===nn && np && norm(x.e.prenom||'').slice(0,3)===np.slice(0,3));
+    if(autre) W.push({g:2, t:`👥 patient peut-être en double : ${esc(autre.e.nom)} ${esc(autre.e.prenom||'')} existe déjà`}); }
+  if(a.raison==='modifiee' && a.avant) W.push({g:1, t:`✏️ modifiée depuis l’onglet Patients (avant : ${esc(COMPTA_TYPES[a.avant.type]||a.avant.type||'')} du ${fmtDate(a.avant.date)})`});
+  if(a.raison==='apresCloture') W.push({g:2, t:'➕ ajoutée après la clôture du mois'});
+  return W;
+}
+let verifCptVue=false;
+function fenetreVerifCompta(site, cibles){
+  document.querySelector('.verif-compta')?.closest('.cr-modal')?.remove();
+  const tous=actesCompta().filter(a=>a.site===site), A=tous.filter(a=>a.nouveau).sort((a,b)=>b.date.localeCompare(a.date));
+  if(!A.length){ toast('Aucune ligne à vérifier'); return; }
+  const W=new Map(A.map(a=>[a, alertesActe(a, tous)]));
+  const coche=a=>!moisClos(a.site,a.date) && (cibles?cibles.has(a.k+'|'+a.id):!W.get(a).some(w=>w.g>=2));
+  const fond=document.createElement('div'); fond.className='cr-modal';
+  fond.innerHTML=`<div class="cr-boite verif-compta" style="width:min(820px,100%)"><div class="toolbar" style="margin:0 0 6px"><h3 style="margin:0">🆕 Lignes à vérifier — ${esc(LIB_ANALYSE[site])}</h3><div class="spacer"></div><button class="small" data-x>✕</button></div>
+    <p class="hint" style="margin:0 0 8px">Ces lignes ont été ajoutées ou modifiées (onglet Patients, imports, agenda…). <b>Elles ne comptent dans aucun calcul tant qu’elles ne sont pas intégrées.</b> Les lignes avec un point d’attention ne sont pas cochées d’office.</p>
+    <div class="vc-l">${A.map((a,i)=>{ const w=W.get(a), clos=moisClos(a.site,a.date);
+      return `<label class="vc-li${w.some(x=>x.g>=3)?' vc-fort':w.length?' vc-att':''}"><input type="checkbox" data-i="${i}"${coche(a)?' checked':''}${clos?' disabled':''}>
+        <span class="vc-d">${fmtDate(a.date)}</span><span class="vc-n"><b>${esc(a.e.nom||'')}</b> ${esc(a.e.prenom||'')}</span><span class="vc-t">${esc(COMPTA_TYPES[a.type]||a.type)}${a.e.fact?` · ${esc(a.e.fact)} €`:''}</span>
+        <span class="vc-w">${w.length?w.map(x=>`<span>${x.t}</span>`).join(''):'<span class="vc-ok">aucun point d’attention</span>'}</span></label>`; }).join('')}</div>
+    <div class="toolbar" style="margin:10px 0 0;gap:8px;flex-wrap:wrap"><button class="primary" data-ok>✓ Intégrer la sélection</button><button data-non title="La ligne est retirée (« lignes supprimées ») et ne compte pas">✕ Ne pas compter la sélection</button>
+      <div class="spacer"></div><label class="hint"><input type="checkbox" data-tout> tout cocher</label></div></div>`;
+  document.body.appendChild(fond);
+  const sel=()=>[...fond.querySelectorAll('[data-i]:checked')].map(x=>A[+x.dataset.i]);
+  const fin=m=>{ fond.remove(); if(m) toast(m); renderComptaOnglet(); };
+  fond.querySelector('[data-x]').onclick=()=>fond.remove(); fond.onclick=e=>{ if(e.target===fond) fond.remove(); };
+  fond.querySelector('[data-tout]').onchange=e=>fond.querySelectorAll('[data-i]:not(:disabled)').forEach(x=>x.checked=e.target.checked);
+  fond.querySelector('[data-ok]').onclick=()=>{ const S=sel(); if(!S.length) return toast('Aucune ligne cochée');
+    const fortes=S.filter(a=>W.get(a).some(w=>w.g>=3)); if(fortes.length && !confirm(`${fortes.length} ligne(s) cochée(s) ressemble(nt) à un doublon.\nLes intégrer quand même dans la comptabilité ?`)) return;
+    const r=integrerActes(S); fin(`${r.n} ligne${r.n>1?'s':''} intégrée${r.n>1?'s':''} à la comptabilité ✔`); };
+  fond.querySelector('[data-non]').onclick=()=>{ const S=sel(); if(!S.length) return toast('Aucune ligne cochée');
+    if(!confirm(`Ne pas compter ${S.length} ligne(s) ? Elles passent dans « lignes supprimées » (récupérables).`)) return; ecarterActes(S); fin(`${S.length} ligne(s) écartée(s)`); };
+}
+// Clôture d'un mois (ou de tous les mois écoulés d'une année)
+function moisDePortee(portee, ref){ if(portee==='mois') return [ref.slice(0,7)];
+  const an=ref.slice(0,4), T=today().slice(0,7); return Array.from({length:12},(_,i)=>`${an}-${String(i+1).padStart(2,'0')}`).filter(m=>m<=T); }
+function boutonCloture(site, portee, ref){
+  if(portee!=='mois' && portee!=='annee') return '';
+  const M=moisDePortee(portee, ref), C=clotures(), clos=M.filter(m=>C[site+'|'+m]);
+  if(!M.length) return `<span class="cp-clos-i" title="Période à venir : rien à clôturer">🔓 ouvert</span>`;
+  if(clos.length===M.length){ const le=C[site+'|'+M[M.length-1]].le;
+    return `<span class="cp-clos-i on" title="Comptabilité figée : les changements faits dans les dossiers ne la modifient plus">🔒 ${portee==='mois'?'Mois clôturé':'Année clôturée'} le ${fmtDate(le)}</span><button class="small" data-declore>🔓 Débloquer</button>`; }
+  return `<button class="small cp-clore" data-clore title="Vérifier puis figer la comptabilité de ${portee==='mois'?'ce mois':'cette année'}">🔒 Valider et clôturer ${portee==='mois'?'le mois':'l’année'}${portee==='annee'&&clos.length?` (${clos.length}/${M.length} mois déjà clos)`:''}</button>`;
+}
+function cloturer(site, M){
+  const tous=actesCompta().filter(a=>a.site===site), dans=a=>M.includes(a.date.slice(0,7));
+  const nv=tous.filter(a=>a.nouveau && dans(a) && !moisClos(site,a.date)), av=tous.filter(a=>a.d.aValider && !a.d.masque && dans(a) && !a.fige);
+  if(nv.length){ alert(`Impossible de clôturer : ${nv.length} ligne(s) de cette période attend(ent) encore votre vérification (🆕).\nIntégrez-les ou écartez-les d’abord.`); fenetreVerifCompta(site); return; }
+  if(av.length && !confirm(`${av.length} tarification(s) mise(s) automatiquement (lignes surlignées « à valider ») sur cette période.\nLes valider telles quelles et clôturer ?`)) return;
+  const aClore=M.filter(m=>!moisClos(site, m+'-01'));
+  const lignes=m=>tous.filter(a=>!a.fige && a.date.slice(0,7)===m);
+  const res=aClore.map(m=>{ const l=lignes(m).filter(a=>!a.d.masque); return {m, n:l.length, f:l.reduce((t,a)=>t+nbEuro(a.e.fact),0), r:l.reduce((t,a)=>t+nbEuro(a.e.regl),0)}; });
+  if(!confirm(`Clôturer la comptabilité ${LIB_ANALYSE[site]} :\n\n${res.map(x=>`• ${nomMois(x.m)} : ${x.n} acte(s), facturé ${fmtEuro(x.f)}${site==='PSG'?`, réglé ${fmtEuro(x.r)}`:''}`).join('\n')}\n\nUne fois clôturée, la période est figée : ce qui est ajouté ou changé ensuite (onglet Patients, imports…) ne la modifie plus et apparaît « à vérifier ». Il faudra la débloquer pour y toucher.`)) return;
+  av.forEach(a=>{ const o=rdvInfo(a.k); o.compta[a.id]={...o.compta[a.id], aValider:false}; });
+  const C={...clotures()};
+  for(const m of aClore){ const l=actesCompta().filter(a=>a.site===site && !a.fige && a.date.slice(0,7)===m), x=l.filter(a=>!a.d.masque);
+    C[site+'|'+m]={le:today(), n:x.length, fact:x.reduce((t,a)=>t+nbEuro(a.e.fact),0), regl:x.reduce((t,a)=>t+nbEuro(a.e.regl),0),
+      lignes:l.map(a=>({k:a.k, id:a.id, date:a.date, type:a.type, site:a.site, sig:a.sig, d:{...a.d, aValider:false}, e:{...a.e}, sous:a.sous||'', manuel:a.manuel||'', visite:a.visite, visiteSite:a.visiteSite,
+        auto:a.auto, natDef:a.natDef||'', polyPMB:!!a.polyPMB, iah:a.iah||'', consId:a.cons?a.cons.id:'', c:{id:a.c.id, nom:a.c.nom, prenom:a.c.prenom||'', adresseur:a.c.adresseur||'', analyse:a.c.analyse||'', traitement:a.c.traitement||'', prestataire:a.c.prestataire||''}}))}; }
+  state.comptaClos=C; save(); toast(`🔒 ${aClore.length>1?aClore.length+' mois clôturés':nomMois(aClore[0])+' clôturé'}`); renderComptaOnglet();
+}
+function decloturer(site, M){
+  const C={...clotures()}, cles=M.map(m=>site+'|'+m).filter(k=>C[k]); if(!cles.length) return;
+  const tous=actesCompta().filter(a=>a.site===site), dans=a=>cles.includes(moisCle(a.site,a.date));
+  const ec=tous.filter(a=>a.fige && a.ecart && dans(a)), nv=tous.filter(a=>a.nouveau && dans(a));
+  const msg=`Débloquer ${cles.length>1?`${cles.length} mois`:nomMois(cles[0].split('|')[1])} (${LIB_ANALYSE[site]}) ?\n\nLa comptabilité sera de nouveau calculée d’après les dossiers des patients.`
+    +(ec.length?`\n\n⚠️ ${ec.length} ligne(s) clôturée(s) ont changé depuis dans les dossiers :\n${ec.slice(0,12).map(a=>`• ${a.e.nom} ${a.e.prenom||''} · ${COMPTA_TYPES[a.type]||a.type} du ${fmtDate(a.date)} — ${a.ecart}`).join('\n')}${ec.length>12?'\n…':''}\nElles prendront leur nouvel état.`:'')
+    +(nv.length?`\n\n🆕 ${nv.length} ligne(s) ajoutée(s) depuis resteront « à vérifier ».`:'')
+    +`\n\nPensez à re-clôturer la période une fois vérifiée.`;
+  if(!confirm(msg)) return;
+  cles.forEach(k=>delete C[k]); state.comptaClos=C; save(); toast('🔓 Période débloquée : modifiable'); renderComptaOnglet();
+}
 function renderComptaOnglet(){
   setTimeout(verifierSupprCompta, 0);
   if(viewCompta.vue==='stats') return renderStatsCompta();
@@ -4989,7 +5124,7 @@ function renderComptaOnglet(){
   const periode=tous.filter(a=>dansPortee(a.date, portee, ref) && (!q || norm(a.e.nom+' '+a.e.prenom).includes(q)));
   const nMasques=periode.filter(a=>a.d.masque).length;
   const L=periode.filter(a=>viewCompta.voirMasques || !a.d.masque).sort((a,b)=>cleOrdre(a)-cleOrdre(b) || norm(a.e.nom).localeCompare(norm(b.e.nom)));
-  const actifs=L.filter(a=>!a.d.masque);
+  const actifs=L.filter(compteActe), nvSite=tous.filter(a=>a.nouveau), nvPer=L.filter(a=>a.nouveau);
   const totF=actifs.reduce((s,a)=>s+nbEuro(a.e.fact),0), totR=actifs.reduce((s,a)=>s+nbEuro(a.e.regl),0), nonF=actifs.filter(a=>!a.e.fact).length;
   const parMode={}; actifs.forEach(a=>{ if(a.e.mode && (a.e.fact||a.e.regl)) parMode[a.e.mode]=(parMode[a.e.mode]||0)+1; });
   const natUtil={}; actesCompta().forEach(a=>{ const n=a.d.nature; if(n && !NATURES_ANCIENNES[n]) (natUtil[a.type]=natUtil[a.type]||new Set()).add(n); });
@@ -5000,10 +5135,12 @@ function renderComptaOnglet(){
       <div class="cp-l2">
         <span class="cp-pnav cp-pnav-g">${portee==='tout'?'':'<button class="cp-fl" data-pnav="-1" title="Période précédente">‹</button>'}<b class="cp-per">${esc(libPortee(portee, ref))}</b>${portee==='tout'?'':'<button class="cp-fl" data-pnav="1" title="Période suivante">›</button>'}</span>
         <span class="cp-vues cp-portees" role="group" aria-label="Période">${PORTEES.map(([v,l,t])=>`<button class="small${v===portee?' on':''}" data-portee="${v}" title="${t}">${l}</button>`).join('')}</span>
+        <span class="cp-cloture">${boutonCloture(site, portee, ref)}</span>
       </div>
       <div class="cp-l3">
         <input type="search" id="q-compta" placeholder="🔎 Rechercher un patient…" value="${esc(viewCompta.q)}" style="min-width:220px">
         <button class="primary cp-ajout-fort" id="cp-ajout" title="Ajouter une ligne : patient existant ou nouveau patient">➕ Ajouter une ligne</button>
+        ${nvSite.length?`<button class="cp-verif" id="cp-verif-btn" title="Lignes ajoutées ou modifiées (onglet Patients, imports, agenda…) : elles s’affichent en vert hachuré et ne comptent ni dans les totaux ni dans les statistiques tant qu’elles ne sont pas intégrées"><span class="cp-verif-ic">🆕</span><b>${nvSite.length} ligne${nvSite.length>1?'s':''} à vérifier</b><span class="cp-verif-s">non comptée${nvSite.length>1?'s':''}${nvPer.length!==nvSite.length?` · ${nvPer.length} sur cette période`:''}</span></button>`:''}
         ${(()=>{ const n=L.filter(a=>a.d.aValider&&!a.d.masque).length, ns=L.filter(a=>a.d.aValider&&!a.d.masque&&selValider.has(a.k+'|'+a.id)).length;
           return n?`${ns?`<button class="small primary" id="cp-valider-sel" title="Valider les lignes cochées">✓ Valider ${ns>1?`les ${ns} lignes cochées`:'la ligne cochée'}</button>`:''}<button class="small cp-tout-valider" id="cp-valider-tout" title="Valider toutes les tarifications mises automatiquement (lignes surlignées) de cette période">✓ Tout valider (${n})</button>`:''; })()}
       </div>
@@ -5022,14 +5159,14 @@ function renderComptaOnglet(){
       <div class="aff-sec" data-aff-compta><b>Lignes du tableau</b><div class="tc-barre"><span class="hint">Couleur selon le type d’acte</span><span class="cp-vues" role="group" aria-label="Couleurs des lignes" title="Couleur des lignes selon le type d’acte">${[['sobre','Sobre'],['discret','Discret'],['marque','Marqué']].map(([v,l])=>`<button class="small${teinteCompta()===v?' on':''}" data-teinte="${v}">${l}</button>`).join('')}</span>
         <label class="hint"${nMasques?'':' title="Aucune ligne supprimée sur cette période"'}><input type="checkbox" id="cp-masques" ${viewCompta.voirMasques?'checked':''}${nMasques?'':' disabled'}> Afficher les lignes supprimées (${nMasques})</label></div></div>
     </div></div>
-    <div class="cp-haut">${miniCalCompta(tous, portee, ref)}${totauxCompta(actifs, site, portee, ref, nonF)}</div>
+    <div class="cp-haut">${miniCalCompta(tous.filter(compteActe), portee, ref)}${totauxCompta(actifs, site, portee, ref, nonF)}</div>
     <datalist id="dl-fact">${FACT_PRESETS.map(v=>`<option value="${v}">${codeDe(v)}</option>`).join('')}</datalist><datalist id="dl-regl">${REGL_PRESETS.map(v=>`<option value="${v}">`).join('')}</datalist>
     <datalist id="dl-code">${[...new Set(CODES_ACTES.map(c=>c[1]).concat(['AMQP015']))].map(v=>`<option value="${v}">`).join('')}</datalist>
     ${Object.keys(COMPTA_TYPES).map(t=>`<datalist id="dl-nat-${t}">${[...new Set([...(NATURES_TYPE[t]||[]), ...(natUtil[t]||[])])].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('')}
     <div class="tablewrap"><table class="cp-t cp-teinte-${teinteCompta()}"><thead><tr><th data-col="" class="cp-gauche" title="Cocher toutes les lignes à valider">${L.some(a=>a.d.aValider&&!a.d.masque)?`<input type="checkbox" id="cp-cbv-tout" ${L.filter(a=>a.d.aValider&&!a.d.masque).every(a=>selValider.has(a.k+'|'+a.id))?'checked':''}>`:''}</th>${site==='PSG'?'<th title="Polysomnographe prêté (couleur)">Poly.</th>':''}<th>Date</th><th>Patient</th><th>Examen / acte</th><th>Nature</th><th>Code</th><th>Facturation (€)</th>${site==='PSG'?'<th>Règlement patient (€)</th><th>Mode</th>':''}<th>Prestataire</th><th>IAH</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Médecin adresseur</th><th data-col=""></th></tr></thead><tbody>
     ${L.map((a,ia)=>{ const r=(state.rdv||{})[a.k]||{}, sug=(v)=>v?'':' cp-sug', T=today(), ncol=site==='PSG'?17:14;
       const repere=ia>0 && a.date<=T && L[ia-1].date>T ? `<tr class="cp-ban cp-ban-auj"><td colspan="${ncol}"><b>▼ Aujourd’hui · ${esc(new Date(T+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</b><span>au-dessus : actes à venir, montants prévisionnels (pas encore réglés)</span></td></tr>`:'';
-      return repere+bandeauCompta(L, ia, ncol)+`<tr data-k="${esc(a.k)}" data-id="${esc(a.id)}" data-t="${a.date>T?'futur':a.date===T?'auj':'passe'}" style="--tc:${couleurActe(a)}"${a.d.masque?' class="cp-masque"':a.d.aValider?' class="cp-avalider" title="Tarification mise automatiquement : à valider"':''}>
+      return repere+bandeauCompta(L, ia, ncol)+`<tr data-k="${esc(a.k)}" data-id="${esc(a.id)}"${a.fige?' data-fige="1"':''} data-t="${a.date>T?'futur':a.date===T?'auj':'passe'}" style="--tc:${couleurActe(a)}"${a.d.masque?' class="cp-masque"':a.d.aValider?' class="cp-avalider" title="Tarification mise automatiquement : à valider"':''}>
       <td class="cp-gauche"><span class="cp-poignee" title="Glisser pour déplacer la ligne">⋮⋮</span>${a.date>T?'<span class="cp-tag cp-tag-futur" title="Acte à venir : ligne prévisionnelle, montants pas encore réglés">à venir</span>':a.date===T?'<span class="cp-tag cp-tag-auj" title="Acte du jour">auj.</span>':''}${a.d.aValider&&!a.d.masque?`<input type="checkbox" class="cp-cbv" data-cbv="${esc(a.k+'|'+a.id)}" ${selValider.has(a.k+'|'+a.id)?'checked':''} title="Cocher pour valider plusieurs lignes d'un coup (Maj+clic : toute une plage)"><button class="cp-ok" data-valider title="Valider cette ligne (tarification mise automatiquement)">✓</button>`:''}</td>${site==='PSG'?`<td class="cp-polyc"><button class="cp-pastille${a.d.poly?'':' vide'}" data-poly style="--pc:${POLY_COULEURS[a.d.poly]||'transparent'}" title="Polysomnographe prêté : ${esc(a.d.poly||'non noté')} (cliquer pour choisir)"></button></td>`:''}
       <td><input type="date" data-cf="date" value="${esc(a.date)}"></td>
       <td class="cp-nomc"><button class="cp-fiche" data-fiche title="Ouvrir la fiche du patient">👤</button>${site==='PSG'?`<input data-cpat class="cp-pat" value="${esc([a.e.nom,a.e.prenom].filter(Boolean).join(' '))}" title="NOM Prénom (le nom en majuscules, puis le prénom)" placeholder="NOM Prénom">`:`<input data-cf="nom" class="cp-nom" value="${esc(a.e.nom)}" title="Nom" placeholder="NOM"><input data-cf="prenom" class="cp-prenom" value="${esc(a.e.prenom)}" title="Prénom" placeholder="Prénom">`}${a.visite>1?`<sup class="cp-vis" title="${a.visite}e passage de ce patient">${a.visite}</sup>`:''}</td>
@@ -5063,11 +5200,18 @@ function renderComptaOnglet(){
   const cm=app.querySelector('#cp-masques'); if(cm) cm.onchange=()=>{ viewCompta.voirMasques=cm.checked; renderComptaOnglet(); };
   const qi=app.querySelector('#q-compta'); qi.oninput=()=>{ viewCompta.q=qi.value; renderComptaOnglet(); const n=document.getElementById('q-compta'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); };
   const tb=app.querySelector('.cp-t tbody');
-  app.querySelectorAll('tr[data-id]').forEach(tr=>{ const k=tr.dataset.k, id=tr.dataset.id, a=L.find(x=>x.k===k&&x.id===id);
+  app.querySelectorAll('tr[data-id]').forEach(tr=>{ const k=tr.dataset.k, id=tr.dataset.id, a=L.find(x=>x.k===k&&x.id===id&&!!x.fige===(tr.dataset.fige==='1'));
+    if(a&&a.fige){ tr.classList.add('cp-fige'); tr.querySelectorAll('input,select,button:not([data-fiche])').forEach(x=>x.disabled=true);
+      const g=tr.querySelector('.cp-gauche'); g&&g.insertAdjacentHTML('beforeend', `<span class="cp-tag cp-tag-fige" title="Mois clôturé : ligne figée (débloquer le mois pour la modifier)">🔒</span>${a.ecart?`<span class="cp-tag cp-tag-ecart" title="Depuis la clôture : ${esc(a.ecart)}. La ligne reste comptée telle qu’elle a été clôturée.">⚠️</span>`:''}`);
+      const x=tr.querySelector('[data-suppr]'); if(x) x.style.visibility='hidden'; }
+    if(a&&a.nouveau){ tr.classList.add('cp-nouveau'); const g=tr.querySelector('.cp-gauche');
+      g&&g.insertAdjacentHTML('beforeend', `<button class="cp-tag cp-tag-nv" data-nv title="${a.raison==='modifiee'?'Modifiée depuis l’onglet Patients':a.raison==='apresCloture'?'Ajoutée après la clôture du mois':'Nouvelle ligne'} : ne compte pas encore — cliquer pour vérifier">🆕 à vérifier</button>`);
+      g.querySelector('[data-nv]').onclick=e=>{ e.stopPropagation(); fenetreVerifCompta(site, new Set([a.k+'|'+a.id])); }; }
     tr.querySelector('[data-fiche]').onclick=()=>{ if(a) fichePatient(a.c); };
     const cpat=tr.querySelector('[data-cpat]'); if(cpat) cpat.onchange=()=>{ const {nom,prenom}=separerNomPrenom(cpat.value); if(!nom){ cpat.value=[a.e.nom,a.e.prenom].filter(Boolean).join(' '); return; } majActe(k, id, {nom, prenom}); renderComptaOnglet(); };
     tr.querySelectorAll('[data-cf]').forEach(el=>el.onchange=()=>{ const cf=el.dataset.cf, v=el.value.trim();
-      if(a && ['date','iah','presta','com'].includes(cf) && ecrireSourceActe(a, cf, v)){ save(); renderComptaOnglet(); return; }
+      if(a && ['date','iah','presta','com'].includes(cf) && ecrireSourceActe(a, cf, v)){ save(); if(cf==='date') resignerActe(k, id.startsWith('ponct:')?'ponct:'+v:id); renderComptaOnglet(); return; }
+      if(cf==='type' || cf==='date'){ majActe(k, id, {[cf]:v}); resignerActe(k, id); renderComptaOnglet(); return; }
       // code noté → facturation + règlement patient correspondants, mode CB si rien de noté
       majActe(k, id, {...(cf==='code'?valeursCode(v, (((state.rdv||{})[k]||{}).compta||{})[id]||{}):{[cf]:v}), ...(['code','fact','regl','mode'].includes(cf)?{aValider:false}:{})}); if(cf!=='com') renderComptaOnglet(); });
     const bp=tr.querySelector('[data-poly]'); if(bp) bp.onclick=e=>{ e.stopPropagation(); document.querySelectorAll('.cp-polymenu').forEach(x=>x.remove());
@@ -5099,14 +5243,20 @@ function renderComptaOnglet(){
     // déposer au-dessus (moitié haute) ou au-dessous (moitié basse) de la ligne visée ; on renumérote toute la liste affichée,
     // ce qui permet aussi de réordonner des lignes du même jour (heures différentes)
     tr.ondrop=e=>{ e.preventDefault(); const bas=enBas(e); nettoyer();
-      const idS=e.dataTransfer.getData('text/plain'), src=L.find(x=>x.id===idS && tb.querySelector(`tr.cp-glisse[data-id="${CSS.escape(idS)}"]`)?.dataset.k===x.k) || L.find(x=>x.id===idS); if(!src||src===a) return;
+      const idS=e.dataTransfer.getData('text/plain'), src=L.find(x=>x.id===idS && !x.fige && tb.querySelector(`tr.cp-glisse[data-id="${CSS.escape(idS)}"]`)?.dataset.k===x.k) || L.find(x=>x.id===idS && !x.fige); if(!src||src===a) return;
+      if(a.fige || moisClos(src.site, src.date)){ toast('🔒 Mois clôturé : débloquez-le pour déplacer des lignes'); return; }
       const N=L.filter(x=>x!==src); N.splice(N.indexOf(a)+(bas?1:0), 0, src);
       const dt=a.date, change=src.date!==dt;
       numeroterJour(dt, N.filter(x=>x===src || x.date===dt));
-      if(change){ if(!ecrireSourceActe(src, 'date', dt)) majActe(src.k, src.id, {date:dt}); }
+      if(change){ if(!ecrireSourceActe(src, 'date', dt)) majActe(src.k, src.id, {date:dt}); save(); resignerActe(src.k, src.id.startsWith('ponct:')?'ponct:'+dt:src.id); }
       save(); toast(change?`Ligne déplacée au ${fmtDate(dt)} (date changée aussi dans l’onglet Patients)`:'Ligne déplacée'); rendreComptaSansSaut(); };
   });
   app.querySelector('#cp-ajout').onclick=()=>ajouterActe(site);
+  const vb=app.querySelector('#cp-verif-btn'); if(vb) vb.onclick=()=>fenetreVerifCompta(site);
+  const bc=app.querySelector('[data-clore]'); if(bc) bc.onclick=()=>cloturer(site, moisDePortee(portee, ref));
+  const bd=app.querySelector('[data-declore]'); if(bd) bd.onclick=()=>decloturer(site, moisDePortee(portee, ref));
+  // à l'arrivée : lignes douteuses (doublon, mois passé, mois clôturé) → la fenêtre de vérification s'ouvre une fois par session
+  if(!verifCptVue && nvSite.some(a=>alertesActe(a, tous).some(w=>w.g>=2))){ verifCptVue=true; setTimeout(()=>{ if(!document.querySelector('.cr-modal')) fenetreVerifCompta(site); }, 400); }
 
   app.querySelector('#cp-tot-bascule').onclick=()=>{ state.reglages={...(state.reglages||{}), comptaTotauxMasques:!(state.reglages||{}).comptaTotauxMasques}; save(); renderComptaOnglet(); };
   app.querySelectorAll('[data-teinte]').forEach(b=>b.onclick=()=>{ state.reglages={...(state.reglages||{}), comptaTeinte:b.dataset.teinte}; save(); renderComptaOnglet(); });
@@ -5333,7 +5483,7 @@ function ajouterActe(site){
       const cn={id:uid(), date:examen?date:'', nom:nom.toUpperCase(), prenom:capName(prenom||''), iah:'', analyse:site, info:'', statut:'rien', traitement:'', prestataire:'', commentaire:''};
       state.consults.push(regleStatut(cn));
       if(!examen){ const o=rdvInfo(patientKey(cn)); o.actes=[...(o.actes||[]), {id:uid(), date, type, lib:f.lib.value.trim(), site}]; } }
-    save(); fond.remove(); viewCompta.mois=date.slice(0,7); renderComptaOnglet(); toast('Ligne ajoutée ✔'); };
+    save(); fond.remove(); viewCompta.mois=date.slice(0,7); renderComptaOnglet(); toast(moisClos(site, date)?'Ligne ajoutée — mois clôturé : elle restera « à vérifier » tant que le mois n’est pas débloqué':'Ligne ajoutée : 🆕 à vérifier puis intégrer pour qu’elle compte'); };
 }
 // ---- Statistiques de la comptabilité : par jour, semaine, mois, trimestre, semestre ou année ; mesures au choix (mémorisées)
 const STAT_GRAINS=[['jour','Jour'],['semaine','Semaine'],['mois','Mois'],['trimestre','3 mois'],['semestre','6 mois'],['annee','Année']];
@@ -5349,7 +5499,7 @@ function libPeriode(k, g){ if(g==='jour') return new Date(k+'T12:00').toLocaleDa
   if(g==='mois') return nomMois(k); if(g==='trimestre') return k.replace(/(\d{4})-T(\d)/,'$2e trimestre $1').replace(/^1e/,'1er'); if(g==='semestre') return k.replace(/(\d{4})-S(\d)/,'$2e semestre $1').replace(/^1e/,'1er'); return k; }
 function renderStatsCompta(){
   const app=document.getElementById('app'), site=siteActif(), R=(state.reglages||{}).statsCompta||{}, g=R.grain||'mois', choix=R.mesures||STAT_DEFAUT, M=statMesures();
-  const L=actesCompta().filter(a=>(sitesTous()||a.site===site) && !a.d.masque);
+  const L=actesCompta().filter(a=>(sitesTous()||a.site===site) && compteActe(a));
   const groupes=new Map(); L.forEach(a=>{ const k=clePeriode(a.date,g); (groupes.get(k)||groupes.set(k,[]).get(k)).push(a); });
   const calc=(l,m)=>{ if(m==='n') return l.length; if(m==='patients') return new Set(l.map(a=>a.k)).size; if(m==='fact') return l.reduce((s,a)=>s+nbEuro(a.e.fact),0);
     if(m==='regl') return l.reduce((s,a)=>s+nbEuro(a.e.regl),0); if(m==='nonF') return l.filter(a=>!a.e.fact).length;
@@ -5409,7 +5559,7 @@ const courtPeriode=(k,g)=>g==='semaine'?'S'+semISO(new Date(k+'T12:00')):g==='mo
 function renderGraphCompta(){
   const app=document.getElementById('app'), site=siteActif(), RG=(state.reglages||{}).graphCompta||{}, gr=RG.grain||'mois', forme=RG.forme||'barres', NP=NOM_P[gr];
   const majRG=v=>{ state.reglages={...(state.reglages||{}), graphCompta:{grain:gr, forme, ...v}}; save(); renderGraphCompta(); };
-  const L=actesCompta().filter(a=>(sitesTous()||a.site===site) && !a.d.masque), cle=a=>clePeriode(a.date,gr);
+  const L=actesCompta().filter(a=>(sitesTous()||a.site===site) && compteActe(a)), cle=a=>clePeriode(a.date,gr);
   const moisDispo=[...new Set(L.map(cle))].sort().reverse();
   const voulu=viewCompta.periode&&viewCompta.periode.g===gr?viewCompta.periode.k:(viewCompta.mois&&viewCompta.mois!=='tout'?clePeriode(viewCompta.mois+'-01',gr):viewCompta.ref?clePeriode(viewCompta.ref,gr):'');
   const m=voulu&&moisDispo.includes(voulu)?voulu:(moisDispo[0]||clePeriode(today(),gr));
