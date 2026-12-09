@@ -1091,6 +1091,7 @@ tr.dbl-hors td{opacity:.45}tr.dbl-hors td:first-child{opacity:1}.dbl-n3{margin:0
 .cp-zd-b{display:flex;flex-direction:column;gap:7px}.cp-zd-btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .cp-tarif{font-size:13px;color:var(--muted)}.cp-tarif small{font-size:11px}
 .cp-zd details.aff-reg>summary{font-size:12.5px;padding:3px 10px;color:var(--ink)}
+.suppr-l{margin:0 0 4px;padding-left:20px;max-height:40vh;overflow:auto}.suppr-l li{margin:3px 0}
 .dap-alerte{margin:6px 0;padding:7px 10px;border-radius:9px;background:color-mix(in srgb,#e8590c 10%,var(--card));border:1px solid color-mix(in srgb,#e8590c 40%,var(--line))}
 .cp-pnav{display:inline-flex;align-items:center;gap:6px}.cp-pnav b{min-width:150px;text-align:center}.cp-t tr.cp-ban-sem .cp-ban-t{font-weight:600}
 table.tc-trie tr.cp-ban{display:none}
@@ -1118,6 +1119,7 @@ table.tc-trie tr.cp-ban{display:none}
 .cp-vis{display:inline-grid;place-items:center;min-width:15px;height:15px;border-radius:50%;background:#1971c2;color:#fff;font-size:10px;font-weight:800;margin-left:3px}
 .cp-x{color:#e03131;border-color:transparent;background:transparent}.cp-x:hover{background:color-mix(in srgb,#e03131 12%,transparent)}
 tr.cp-masque td{opacity:.45;text-decoration:line-through}
+tr.cp-glisse{opacity:.4}td.td-glisse{white-space:nowrap}.pt-poignee{display:inline-block;margin-right:2px;vertical-align:middle;opacity:.45}tr:hover .pt-poignee{opacity:1}
 tr.cp-glisse{opacity:.4}tr.cp-cible td{box-shadow:inset 0 3px 0 #1971c2!important}tr.cp-cible-bas td{box-shadow:inset 0 -3px 0 #1971c2!important}
 .cp-poignee{padding:4px 2px}.cp-poignee:hover{color:var(--ink)}.cp-poignee:active{cursor:grabbing}
 .st-choix{display:flex;flex-wrap:wrap;gap:4px 14px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13px;background:var(--card)}
@@ -2740,7 +2742,7 @@ function fillConsultRows(){
   const k=view.sortKey, d=view.sortDir;
   const val=c=> k==='iah' ? num(c.iah) : k==='statut' ? STATUTS.findIndex(s=>s.v===(c.statut||'rien')) : k==='annonce' ? (((state.rdv||{})[patientKey(c)]||{}).annonce||'')
     : ['envoi','relance','courrier','livret','dossier'].includes(k) ? (()=>{ const pr=((state.rdv||{})[patientKey(c)]||{}).prep||{}; return (k==='envoi'?envoiFait(pr):k==='relance'?relanceFaite(pr):k==='courrier'?!!pr.courrier:k==='livret'?livretEtat(pr)==='fait':dossierComplet(pr))?1:0; })()
-    : k==='prestataire' ? (c.traitement==='PPC'?c.prestataire:'') : (c[k]||'');
+    : k==='prestataire' ? (c.traitement==='PPC'?c.prestataire:'') : k==='date' ? (estDate(c.date)?-ordreJour(c.date, rangConsult(c)):'') : (c[k]||'');
   // à valeur égale : ordre alphabétique des noms
   const vign=vueVignettes();
   if(vign && k!=='date') rows.sort((a,b)=>cmpVals(a.date||'',b.date||'',-1) || cmpVals(a.nom+' '+a.prenom, b.nom+' '+b.prenom, 1));
@@ -2749,13 +2751,13 @@ function fillConsultRows(){
   const simple=!vueDetaillee(), tb=document.getElementById('tbody'), ORD=simple?COLS_SIMPLES.map(k=>COLS.find(c=>c.k===k)):colonnesVisibles(), NC=simple?1:ORD.length;
   if(!rows.length){ tb.innerHTML=`<tr><td colspan="${NC}" class="empty">${state.consults.length?'Aucun résultat.':'Aucune consultation. Cliquez sur « + Nouvelle consultation ».'}</td></tr>`; majSelection(rows); return; }
 
-  const docsPar=documentsParPatient();
+  const docsPar=documentsParPatient(), glisser=!simple && !vign && k==='date';
   const ligne=c=>{
     const st=c.statut||'rien', isPPC=c.traitement==='PPC';
     const cls=[c.date&&c.date===today()?'row-auj':'', c.date&&c.date>today()?'row-futur':'', isPPC?'row-ppc':'', alerte(c)?'row-alerte':'', num(c.iah)>30?'row-iah30':'', st==='cr'?'row-cr':''].filter(Boolean).join(' ');
     const cellules={
       _sel:`<td class="cell-sel" title="Cliquer pour cocher · glisser vers le haut ou le bas pour cocher plusieurs lignes · Maj+clic pour cocher une plage"><input type="checkbox" class="sel" ${view.sel.has(c.id)?'checked':''}></td>`,
-      date:`<td><button class="date-btn" data-date-menu title="${esc(fmtDate(c.date)||'Sans date')} — cliquer pour modifier (saisie ou calendrier)">${c.date?`<span class="dj">${jour3(c.date)}</span> ${esc(dateCourte(c.date))}`:'<span class="muted">jj/mm</span>'}</button></td>`,
+      date:`<td class="${glisser?'td-glisse':''}">${glisser?'<span class="cp-poignee pt-poignee" title="Glisser pour déplacer la ligne (au milieu d’une autre date : la date change, ici et en comptabilité)">⋮⋮</span>':''}<button class="date-btn" data-date-menu title="${esc(fmtDate(c.date)||'Sans date')} — cliquer pour modifier (saisie ou calendrier)">${c.date?`<span class="dj">${jour3(c.date)}</span> ${esc(dateCourte(c.date))}`:'<span class="muted">jj/mm</span>'}</button></td>`,
       // nom : un clic ouvre la fiche complète du patient (modifiable) ; ligne nouvelle sans nom : saisie directe
       nom:c.nom?`<td><div class="nom-cell"><button class="nom-lien" data-fiche="${c.id}" title="Ouvrir la fiche de ${esc(c.nom)} ${esc(c.prenom||'')}">${esc(c.nom)}${simple&&c.prenom?` <span class="nom-pn">${esc(c.prenom)}</span>`:''}</button></div></td>`
         :`<td><input type="text" class="nom-in" data-f="nom" value="" placeholder="NOM"></td>`,
@@ -2868,6 +2870,23 @@ function fillConsultRows(){
   tb.querySelectorAll('[data-date-menu]').forEach(b=>b.onclick=e=>{ e.stopPropagation();
     const c=state.consults.find(x=>x.id===b.closest('tr').dataset.id); if(c) menuDate(b, c); });
   const kDe=el=>{ const id=el.closest('tr[data-id]')?.dataset.id, c=state.consults.find(x=>x.id===id); return c?patientKey(c):null; };
+  // glisser une ligne (poignée ⋮⋮) : même ordre qu'en comptabilité ; déposée parmi une autre date → elle prend cette date
+  if(glisser) tb.querySelectorAll('tr[data-id]').forEach(tr=>{ const pg=tr.querySelector('.pt-poignee'); if(!pg) return;
+    const nettoyer=()=>tb.querySelectorAll('.cp-cible,.cp-cible-bas').forEach(x=>x.classList.remove('cp-cible','cp-cible-bas'));
+    const enBas=e=>{ const r=tr.getBoundingClientRect(); return e.clientY>r.top+r.height/2; };
+    pg.onmousedown=e=>{ e.stopPropagation(); tr.draggable=true; }; tr.onmouseup=()=>{ tr.draggable=false; };
+    tr.ondragstart=e=>{ e.dataTransfer.setData('text/plain', tr.dataset.id); e.dataTransfer.effectAllowed='move'; tr.classList.add('cp-glisse'); };
+    tr.ondragend=()=>{ tr.draggable=false; tr.classList.remove('cp-glisse'); nettoyer(); };
+    tr.ondragover=e=>{ if(!tb.querySelector('tr.cp-glisse')) return; e.preventDefault(); e.dataTransfer.dropEffect='move'; nettoyer(); tr.classList.add(enBas(e)?'cp-cible-bas':'cp-cible'); };
+    tr.ondrop=e=>{ e.preventDefault(); const bas=enBas(e); nettoyer();
+      const src=rows.find(x=>x.id===e.dataTransfer.getData('text/plain')), a=rows.find(x=>x.id===tr.dataset.id); if(!src||!a||src===a||!estDate(a.date)) return;
+      const N=rows.filter(x=>x!==src); N.splice(N.indexOf(a)+(bas?1:0), 0, src);
+      const dt=a.date, change=src.date!==dt;
+      if(change){ src.date=dt; if(src.poly&&src.poly.date) src.poly.date=dt; const o=(state.rdv||{})[patientKey(src)]; if(o&&o.compta&&o.compta['ex:'+src.id]) delete o.compta['ex:'+src.id].date; }
+      const jour=N.filter(x=>x.date===dt).map(x=>({k:patientKey(x), id:'ex:'+x.id}));
+      numeroterJour(dt, d===-1?jour:jour.reverse()); // affichage du plus ancien au plus récent : ordre inversé
+      save(); toast(change?`Consultation déplacée au ${fmtDate(dt)} (date changée aussi en comptabilité)`:'Ligne déplacée'); fillConsultRows(); };
+  });
   tb.querySelectorAll('[data-dos]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const k=kDe(b); if(!k) return; const pr=prepDe(k), f=b.dataset.dos, T=today();
     if(f==='envoi'){ const v=!envoiFait(pr); pr.envoi=v; pr.envoiDate=v?T:''; if(!v && livretEtat(pr)==='envoye') pr.livret=''; }
     else if(f==='relance'){ const v=!relanceFaite(pr); pr.relance=v; pr.relanceDate=v?T:''; if(!v){ delete pr.relanceFaite; delete pr.relancePrevue; } }
@@ -2886,7 +2905,7 @@ function fillConsultRows(){
   tb.querySelectorAll('button[data-act]').forEach(b=>b.onclick=()=>{
     const c=state.consults.find(x=>x.id===b.closest('tr').dataset.id);
     if(b.dataset.act==='del'){
-      if(confirm(`Supprimer la consultation de ${c.nom} ${c.prenom} du ${fmtDate(c.date)} ?`)){ state.consults=state.consults.filter(x=>x!==c); save(); renderConsultations(); }
+      if(confirm(`Supprimer la consultation de ${c.nom} ${c.prenom} du ${fmtDate(c.date)} ?\n\nSa ligne de comptabilité sera aussi retirée (à valider dans l’onglet Comptabilité).`)){ supprimerConsults([c]); save(); renderConsultations(); }
     } else if(b.dataset.act==='cr'){
       ouvrirCR(c);
     } else if(b.dataset.act==='mail'){
@@ -3143,8 +3162,8 @@ function fichePatient(c){
   q('#fp-consult').onclick=()=>{ const v=prompt('Date de la consultation (JJ/MM/AAAA)', fmtDate(today())); if(v==null) return; const m=v.trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
     if(!m){ toast('Date non reconnue (JJ/MM/AAAA)'); return; } const d=`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`; noterSuivi(k,{date:d, suiviType:'ponctuel'}); save(); modifie=true; toast('Consultation ajoutée le '+fmtDate(d)); render(); modifie=false; fichePatient(c); };
   go('#fp-oam',()=>{ viewOAM.q=c.nom; viewOAM.filtre=''; location.hash='oam'; });
-  q('#fp-suppr').onclick=()=>{ if(!confirm(`Supprimer la consultation de ${c.nom} ${c.prenom||''} du ${fmtDate(c.date)||'(sans date)'} ?`)) return;
-    state.consults=state.consults.filter(x=>x!==c); save(); modifie=true; fermer(); };
+  q('#fp-suppr').onclick=()=>{ if(!confirm(`Supprimer la consultation de ${c.nom} ${c.prenom||''} du ${fmtDate(c.date)||'(sans date)'} ?\n\nSa ligne de comptabilité sera aussi retirée (à valider dans l’onglet Comptabilité).`)) return;
+    supprimerConsults([c]); save(); modifie=true; fermer(); };
 }
 // Petit menu « Contact » : Doctolib, téléphone, ou retirer
 // Tous les champs date de l'application : le petit calendrier ci-dessus (la saisie au clavier reste possible avec Tab)
@@ -3200,7 +3219,7 @@ function menuDateGen(btn, valeur, poserFn){
 // Sélection au rectangle : cliquer dans une zone libre du tableau puis glisser coche toutes les lignes touchées
 function bindLasso(tb, fin){
   tb.onmousedown=e=>{
-    if(e.button!==0 || e.target.closest('input,select,textarea,.rz,td.cell-sel,th,[data-ct-menu],[data-st-menu],[data-date-menu],.iah-ics,a')) return;
+    if(e.button!==0 || e.target.closest('input,select,textarea,.rz,td.cell-sel,th,[data-ct-menu],[data-st-menu],[data-date-menu],.iah-ics,.pt-poignee,a')) return;
     const x0=e.clientX, y0=e.clientY, surBouton=!!e.target.closest('button');
     if(!surBouton) e.preventDefault(); // pas de sélection de texte
     let rect=null; const avant=new Set(view.sel);
@@ -3280,8 +3299,8 @@ function majSelection(affichees){
     view.sel.clear(); save(); fillConsultRows(); toast(`${ajout} patient(s) ajouté(s) aux patients compliqués`);
   };
   bar.querySelector('#b-suppr').onclick=()=>{
-    if(!confirm(`Supprimer définitivement ${n} consultation${n>1?'s':''} ?${caches?`\n(dont ${caches} actuellement masquée${caches>1?'s':''} par les filtres)`:''}\n\nPensez à faire une sauvegarde (💾) avant si besoin.`)) return;
-    state.consults=state.consults.filter(c=>!view.sel.has(c.id)); view.sel.clear(); save(); toast(`${n} consultation(s) supprimée(s)`); renderConsultations();
+    if(!confirm(`Supprimer définitivement ${n} consultation${n>1?'s':''} ?${caches?`\n(dont ${caches} actuellement masquée${caches>1?'s':''} par les filtres)`:''}\n\nLeurs lignes de comptabilité seront aussi retirées (à valider dans l’onglet Comptabilité).\nPensez à faire une sauvegarde (💾) avant si besoin.`)) return;
+    supprimerConsults(state.consults.filter(c=>view.sel.has(c.id))); view.sel.clear(); save(); toast(`${n} consultation(s) supprimée(s)`); renderConsultations();
   };
   bar.querySelector('#b-appliquer').onclick=()=>{
     const v=id=>bar.querySelector(id).value, st=v('#b-statut'), tr=v('#b-trait'), pr=v('#b-presta'), inf=v('#b-info'), an=v('#b-analyse');
@@ -4830,9 +4849,9 @@ function actesCompta(){
     const siteDe=c=>c.analyse==='PSG'?'PSG':'PG', site=cs.some(c=>c.analyse==='PSG')?'PSG':'PG';
     const exs=cs.map(c=>({d:dateExamen(c)||c.date||'', s:siteDe(c)})).filter(e=>estDate(e.d)).sort((a,b)=>a.d.localeCompare(b.d));
     const siteDate=dt=>{ let r=''; for(const e of exs) if(e.d<=dt) r=e.s; return r||(exs[0]&&exs[0].s)||site; };
-    const ajout=(id,date,type,extra={})=>{ const d=(o.compta||{})[id]||{}, dt=d.date||date; if(!estDate(dt)) return;
+    const ajout=(id,date,type,extra={})=>{ const d=(o.compta||{})[id]||{}, dt=estDate(date)?date:d.date; if(!estDate(dt)) return; // date du dossier patient d'abord
       const {siteFixe, ...x}=extra; L.push({k, id, date:dt, type:d.type||type, c:ref, site:d.site||siteFixe||siteDate(dt), d, ...x}); };
-    for(const c of cs){ const d=dateExamen(c)||c.date; ajout('ex:'+c.id, d, siteDe(c), {iah:c.iah, siteFixe:siteDe(c)}); }
+    for(const c of cs){ const d=dateExamen(c)||c.date; ajout('ex:'+c.id, d, siteDe(c), {iah:c.iah, siteFixe:siteDe(c), cons:c}); }
     ajout('annonce', o.annonce, 'annonce', {polyPMB:cs.some(c=>c.analyse!=='PSG' && (c.iah||c.poly||c.cr))});
     ajout('suivi4', o.suivi4, 'suivi', {natDef:'4 mois'}); ajout('suiviAn', o.suiviAn, 'suivi', {natDef:'Annuel'});
     (o.ponctuels||[]).forEach(d=>ajout('ponct:'+d, d, 'suivi', {natDef:'Ponctuel'}));
@@ -4850,7 +4869,7 @@ function actesCompta(){
     if(auto) pr.regl=''; // PMB : ni part patient ni mode de règlement
     a.auto=auto;
     a.e={nature:nat, fact:a.d.fact||pr.fact, regl:a.d.regl||pr.regl, mode:a.d.mode||'', pFact:pr.fact, pRegl:pr.regl,
-      nom:a.d.nom||a.c.nom, prenom:a.d.prenom??(a.c.prenom||''), presta:a.d.presta??(a.c.traitement==='PPC'?a.c.prestataire||'':''), iah:a.d.iah??(a.iah||a.c.iah||'')};
+      nom:a.d.nom||a.c.nom, prenom:a.d.prenom??(a.c.prenom||''), presta:(a.c.traitement==='PPC'&&a.c.prestataire)||a.d.presta||'', iah:(a.cons?a.cons.iah:a.c.iah)||a.d.iah||''};
     a.e.code=a.d.code||(a.auto&&a.type==='PG'&&a.e.fact?'GLQP007':codeDe(a.e.fact)); });
   return L;
 }
@@ -4871,11 +4890,83 @@ function optionsCode(a){
   const autres=cur&&!CODES_LISTE.some(x=>x[0]===normCode(cur))?[[cur,'autre']]:[];
   return `<option value="">${!cur&&a.e.code?esc(a.e.code)+(a.auto?'':' ?'):'—'}</option>`+[...CODES_LISTE,...autres].map(x=>`<option title="${esc(info(x))}" value="${esc(x[0])}"${normCode(x[0])===normCode(cur)&&cur?' selected':''}>${esc(lib(x))}</option>`).join('')+'<option value="__autre">Autre code…</option>';
 }
-const cleOrdre = a => a.d.rang!=null ? a.d.rang : -Date.parse(a.date+'T12:00')/864e5; // par défaut : la plus récente en haut
+// Ordre des lignes, commun à la Comptabilité et à l'onglet Patients : la date d'abord (la plus récente en haut),
+// puis, dans une même journée, le rang choisi en glissant les lignes (décalage 0 ≤ r < 1 par rapport au jour).
+const baseJour = dt => -Date.parse(dt+'T12:00')/864e5;
+const ordreJour = (dt, rang) => { const b=baseJour(dt), o=rang!=null?rang-b:0; return b+(o>=0&&o<1?o:0); };
+const cleOrdre = a => ordreJour(a.date, a.d.rang);
+const rangConsult = c => (((((state.rdv||{})[patientKey(c)]||{}).compta)||{})['ex:'+c.id]||{}).rang;
+// numérote les lignes d'une même journée dans l'ordre donné (haut → bas)
+function numeroterJour(dt, liste){ const b=baseJour(dt); liste.forEach((x,i)=>{ const o=rdvInfo(x.k); o.compta=o.compta||{}; o.compta[x.id]={...(o.compta[x.id]||{}), rang:b+i*1e-3}; }); }
 const majActe = (k, id, champs) => { const o=rdvInfo(k); o.compta=o.compta||{}; o.compta[id]={...(o.compta[id]||{}), ...champs}; save(); };
 const nbEuro = v => { const n=num(v); return n==null?0:n; };
 const fmtEuro = n => n.toLocaleString('fr-FR',{minimumFractionDigits:2, maximumFractionDigits:2})+' €';
+// ===== Lien Patients ↔ Comptabilité =====
+// Un champ modifié dans la comptabilité est écrit dans le dossier patient (même donnée des deux côtés).
+function ecrireSourceActe(a, cf, v){
+  const o=rdvInfo(a.k); o.compta=o.compta||{}; const d=o.compta[a.id]=o.compta[a.id]||{};
+  const cons=a.id.startsWith('ex:')?state.consults.find(x=>x.id===a.id.slice(3)):null, cible=cons||a.c;
+  if(cf==='date'){ if(!estDate(v)) return false;
+    if(cons){ cons.date=v; if(cons.poly&&cons.poly.date) cons.poly.date=v; }
+    else if(['annonce','suivi4','suiviAn'].includes(a.id)) o[a.id]=v;
+    else if(a.id.startsWith('ponct:')){ const old=a.id.slice(6); o.ponctuels=(o.ponctuels||[]).map(x=>x===old?v:x); o.compta['ponct:'+v]={...d}; delete o.compta[a.id]; return true; }
+    else if(a.manuel){ const x=(o.actes||[]).find(y=>y.id===a.manuel); if(x) x.date=v; }
+    else return false;
+    delete d.date; return true; }
+  if(cf==='iah'){ if(!cible) return false; cible.iah=v; delete d.iah; return true; }
+  if(cf==='presta'){ const c=a.c||cible; if(!c) return false; c.prestataire=v; if(v && !c.traitement){ c.traitement='PPC'; regleStatut(c); } delete d.presta; return true; }
+  if(cf==='com'){ if(!cons) return false; cons.commentaire=v; if(v) cons.comDate=today(); delete d.com; return true; }
+  return false;
+}
+// Consultations supprimées dans l'onglet Patients : leurs lignes de comptabilité sont mises de côté,
+// et la suppression est à valider (ou à annuler) en arrivant dans la Comptabilité.
+function supprimerConsults(liste){
+  const enAttente=state.comptaSuppr=state.comptaSuppr||[];
+  for(const c of liste){ const k=patientKey(c), id='ex:'+c.id, o=(state.rdv||{})[k]||{};
+    if(c.nom && c.analyse!=='?' && estDate(dateExamen(c)||c.date)) enAttente.push({k, id, c:JSON.parse(JSON.stringify(c)), le:today()}); }
+  const ids=new Set(liste.map(c=>c.id)); state.consults=state.consults.filter(c=>!ids.has(c.id));
+}
+const libLigneSuppr = x => `${esc(x.c.nom)} ${esc(x.c.prenom||'')} · ${x.c.analyse==='PSG'?'PSG (polysomnographie)':'PV (polygraphie)'} du ${fmtDate(dateExamen(x.c)||x.c.date)}${(()=>{ const d=(((state.rdv||{})[x.k]||{}).compta||{})[x.id]||{}; return d.fact?` · facturé ${esc(d.fact)} €`:''; })()}`;
+let supprPlusTard=0;
+function verifierSupprCompta(){
+  const L=state.comptaSuppr||[]; if(!L.length || Date.now()<supprPlusTard || document.querySelector('.suppr-compta')) return;
+  const fond=document.createElement('div'); fond.className='cr-modal';
+  fond.innerHTML=`<div class="cr-boite suppr-compta" style="width:min(580px,100%)"><h3 style="margin:0 0 8px">🗑️ Lignes à retirer de la comptabilité</h3>
+    <p style="margin:0 0 8px">${L.length>1?`Ces ${L.length} consultations ont été supprimées`:'Cette consultation a été supprimée'} dans l’onglet <b>Patients</b>. ${L.length>1?'Leurs lignes':'Sa ligne'} de comptabilité ${L.length>1?'vont':'va'} donc être supprimée${L.length>1?'s':''} :</p>
+    <ul class="suppr-l">${L.map(x=>`<li>${libLigneSuppr(x)}</li>`).join('')}</ul>
+    <div class="toolbar" style="margin:12px 0 0;gap:8px;flex-wrap:wrap"><button class="primary" data-ok>✓ Valider la suppression</button><button data-rest title="Remet ces consultations dans l’onglet Patients et leurs lignes en comptabilité">↺ C’était une erreur : tout remettre</button><div class="spacer"></div><button class="small" data-tard>Plus tard</button></div></div>`;
+  document.body.appendChild(fond);
+  const fin=()=>{ fond.remove(); save(); renderComptaOnglet(); };
+  fond.querySelector('[data-ok]').onclick=()=>{ for(const x of L){ const o=(state.rdv||{})[x.k]; if(o&&o.compta) delete o.compta[x.id]; } toast(`${L.length} ligne${L.length>1?'s':''} supprimée${L.length>1?'s':''} de la comptabilité`); state.comptaSuppr=[]; fin(); };
+  fond.querySelector('[data-rest]').onclick=()=>{ for(const x of L) if(!state.consults.some(c=>c.id===x.c.id)) state.consults.push(x.c); toast('Consultations remises dans l’onglet Patients'); state.comptaSuppr=[]; fin(); };
+  fond.querySelector('[data-tard]').onclick=()=>{ supprPlusTard=Date.now()+10*60000; fond.remove(); };
+}
+// Supprimer une ligne de la comptabilité : proposer de l'enlever aussi du dossier patient
+function supprimerLigneCompta(a){
+  const o=rdvInfo(a.k), cons=a.id.startsWith('ex:')?state.consults.find(x=>x.id===a.id.slice(3)):null;
+  const champ=['annonce','suivi4','suiviAn'].includes(a.id)?a.id:a.id.startsWith('ponct:')?'ponct':'';
+  const nom=`${esc(a.e.nom||a.c.nom)} ${esc(a.e.prenom||'')}`, quoi=`${esc(COMPTA_TYPES[a.type]||a.type)} du ${fmtDate(a.date)}`;
+  const seul=cons && state.consults.filter(x=>patientKey(x)===a.k).length===1;
+  const effet=cons?`La consultation du ${fmtDate(cons.date||a.date)} sera aussi supprimée dans l’onglet <b>Patients</b>.${seul?' <b>C’est la seule consultation de ce patient : il disparaîtra de la liste des patients.</b>':''}`
+    :champ==='annonce'?'La date d’annonce sera aussi effacée du dossier patient.':champ?'Cette consultation de suivi sera aussi effacée du dossier patient.':'';
+  const fond=document.createElement('div'); fond.className='cr-modal';
+  fond.innerHTML=`<div class="cr-boite" style="width:min(540px,100%)"><h3 style="margin:0 0 8px">🗑️ Supprimer : ${nom} · ${quoi}</h3>
+    ${effet?`<p style="margin:0 0 8px">${effet}</p>`:''}
+    <div class="toolbar" style="margin:12px 0 0;gap:8px;flex-wrap:wrap">${effet?'<button class="danger" data-partout>Supprimer partout</button><button data-compta title="La ligne passe dans « lignes supprimées » ; le dossier patient ne change pas">Retirer seulement de la comptabilité</button>':'<button class="danger" data-compta>Supprimer la ligne</button>'}<div class="spacer"></div><button data-x>Annuler</button></div></div>`;
+  document.body.appendChild(fond);
+  const fin=m=>{ fond.remove(); save(); if(m) toast(m); renderComptaOnglet(); };
+  fond.querySelector('[data-x]').onclick=()=>fond.remove(); fond.onclick=e=>{ if(e.target===fond) fond.remove(); };
+  const bp=fond.querySelector('[data-partout]'); if(bp) bp.onclick=()=>{
+    if(cons) state.consults=state.consults.filter(x=>x!==cons);
+    else if(champ==='ponct') o.ponctuels=(o.ponctuels||[]).filter(x=>x!==a.id.slice(6));
+    else if(champ) o[champ]='';
+    if(o.compta) delete o.compta[a.id]; fin('Supprimé de la comptabilité et du dossier patient'); };
+  fond.querySelector('[data-compta]').onclick=()=>{
+    if(a.manuel){ o.actes=(o.actes||[]).filter(x=>x.id!==a.manuel); if(o.compta) delete o.compta[a.id]; fin('Ligne supprimée'); }
+    else { o.compta=o.compta||{}; o.compta[a.id]={...(o.compta[a.id]||{}), masque:true}; fin('Ligne retirée du tableau (case « lignes supprimées » pour la retrouver)'); } };
+}
 function renderComptaOnglet(){
+  setTimeout(verifierSupprCompta, 0);
   if(viewCompta.vue==='stats') return renderStatsCompta();
   if(viewCompta.vue==='graph') return renderGraphCompta();
   const app=document.getElementById('app'), site=siteActif(), q=norm(viewCompta.q);
@@ -4941,7 +5032,7 @@ function renderComptaOnglet(){
       <td><select class="cp-c${sug(a.d.mode)}" data-cf="mode">${(a.e.mode?MODES_REGL:['',...MODES_REGL]).map(v=>`<option value="${v}"${v===a.e.mode?' selected':''}>${v||'—'}</option>`).join('')}</select></td>`:''}
       <td><select data-cf="presta"><option value="">—</option>${PRESTATAIRES.map(p=>`<option${p===a.e.presta?' selected':''}>${esc(p)}</option>`).join('')}</select></td>
       <td><input class="cp-c ${classeIAH(a.e.iah)}" data-cf="iah" value="${esc(a.e.iah)}" inputmode="decimal"></td>
-      <td><input data-cf="com" value="${esc(a.d.com||'')}" placeholder="—"></td>
+      <td><input data-cf="com" value="${esc(a.d.com||(a.cons&&a.cons.commentaire)||'')}" placeholder="—"${a.cons?' title="Commentaire partagé avec l’onglet Patients"':''}></td>
       <td class="hint">${estDate(r.ddn)?fmtDate(r.ddn):'—'}</td><td class="hint">${r.nir?esc(fmtNir(r.nir)):'—'}</td><td class="hint">${esc(a.c.adresseur||'')||'—'}</td>
       <td>${a.d.masque?'<button class="small" data-restaurer title="Remettre cette ligne">↺</button>':'<button class="small cp-x" data-suppr title="Supprimer cette ligne">✕</button>'}</td></tr>`; }).join('')||`<tr><td colspan="${site==='PSG'?17:16}" class="empty">Aucun acte sur cette période.</td></tr>`}
     </tbody></table></div>
@@ -4967,6 +5058,7 @@ function renderComptaOnglet(){
     tr.querySelector('[data-fiche]').onclick=()=>{ if(a) fichePatient(a.c); };
     const cpat=tr.querySelector('[data-cpat]'); if(cpat) cpat.onchange=()=>{ const {nom,prenom}=separerNomPrenom(cpat.value); if(!nom){ cpat.value=[a.e.nom,a.e.prenom].filter(Boolean).join(' '); return; } majActe(k, id, {nom, prenom}); renderComptaOnglet(); };
     tr.querySelectorAll('[data-cf]').forEach(el=>el.onchange=()=>{ const cf=el.dataset.cf, v=el.value.trim();
+      if(a && ['date','iah','presta','com'].includes(cf) && ecrireSourceActe(a, cf, v)){ save(); renderComptaOnglet(); return; }
       // code noté → facturation + règlement patient correspondants, mode CB si rien de noté
       majActe(k, id, {...(cf==='code'?valeursCode(v, (((state.rdv||{})[k]||{}).compta||{})[id]||{}):{[cf]:v}), ...(['code','fact','regl','mode'].includes(cf)?{aValider:false}:{})}); if(cf!=='com') renderComptaOnglet(); });
     const bp=tr.querySelector('[data-poly]'); if(bp) bp.onclick=e=>{ e.stopPropagation(); document.querySelectorAll('.cp-polymenu').forEach(x=>x.remove());
@@ -4975,10 +5067,7 @@ function renderComptaOnglet(){
       document.body.appendChild(m); const rc=bp.getBoundingClientRect(); m.style.left=Math.min(rc.left, innerWidth-140)+'px'; m.style.top=(rc.bottom+150>innerHeight?rc.top-154:rc.bottom+4)+'px';
       m.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{ m.remove(); majActe(k, id, {poly:b.dataset.pc}); renderComptaOnglet(); });
       setTimeout(()=>document.addEventListener('click', function f(){ m.remove(); document.removeEventListener('click', f); }),0); };
-    const sp=tr.querySelector('[data-suppr]'); if(sp) sp.onclick=()=>{
-      if(a&&a.manuel){ const o=rdvInfo(k); o.actes=(o.actes||[]).filter(x=>x.id!==a.manuel); if(o.compta) delete o.compta[id]; save(); toast('Ligne supprimée'); }
-      else { majActe(k, id, {masque:true}); toast('Ligne retirée du tableau (case « lignes supprimées » pour la retrouver)'); }
-      renderComptaOnglet(); };
+    const sp=tr.querySelector('[data-suppr]'); if(sp) sp.onclick=()=>{ if(a) supprimerLigneCompta(a); };
     const rs=tr.querySelector('[data-restaurer]'); if(rs) rs.onclick=()=>{ majActe(k, id, {masque:false}); renderComptaOnglet(); };
     const vd=tr.querySelector('[data-valider]'); if(vd) vd.onclick=()=>{ selValider.delete(k+'|'+id); majActe(k, id, {aValider:false}); toast('Ligne validée ✔'); rendreComptaSansSaut(); };
     const cbv=tr.querySelector('[data-cbv]'); if(cbv) cbv.onclick=e=>{ const cle=cbv.dataset.cbv, tous=[...tb.querySelectorAll('[data-cbv]')];
@@ -5003,9 +5092,10 @@ function renderComptaOnglet(){
     tr.ondrop=e=>{ e.preventDefault(); const bas=enBas(e); nettoyer();
       const idS=e.dataTransfer.getData('text/plain'), src=L.find(x=>x.id===idS && tb.querySelector(`tr.cp-glisse[data-id="${CSS.escape(idS)}"]`)?.dataset.k===x.k) || L.find(x=>x.id===idS); if(!src||src===a) return;
       const N=L.filter(x=>x!==src); N.splice(N.indexOf(a)+(bas?1:0), 0, src);
-      let prec=-Infinity; N.forEach(x=>{ const base=-Date.parse(x.date+'T12:00')/864e5, r=Math.max(base, prec+1e-4); prec=r;
-        const o=rdvInfo(x.k); o.compta=o.compta||{}; o.compta[x.id]={...(o.compta[x.id]||{}), rang:r}; });
-      save(); toast('Ligne déplacée'); rendreComptaSansSaut(); };
+      const dt=a.date, change=src.date!==dt;
+      numeroterJour(dt, N.filter(x=>x===src || x.date===dt));
+      if(change){ if(!ecrireSourceActe(src, 'date', dt)) majActe(src.k, src.id, {date:dt}); }
+      save(); toast(change?`Ligne déplacée au ${fmtDate(dt)} (date changée aussi dans l’onglet Patients)`:'Ligne déplacée'); rendreComptaSansSaut(); };
   });
   app.querySelector('#cp-ajout').onclick=()=>ajouterActe(site);
 
