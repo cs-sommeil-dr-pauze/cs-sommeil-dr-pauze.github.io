@@ -420,6 +420,14 @@ table.fixed tr.mois input.sel-mois{width:15px;height:15px;margin:0 6px 0 0;verti
 #wrap-consult{zoom:var(--zoom-tab,1)}
 /* ---- Tableau des consultations : affichage plus léger, couleurs adoucies ---- */
 .tab-outils{display:flex;align-items:center;gap:12px;margin:0 0 6px}
+.dos-b{font-size:12.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:transparent;white-space:nowrap;cursor:pointer}
+.dos-b.on{background:color-mix(in srgb,#2f9e44 12%,var(--card));border-color:color-mix(in srgb,#2f9e44 45%,var(--line));color:#2b7a3d;font-weight:600}
+.dos-sel{font-size:12.5px;padding:2px 4px;border-radius:8px}.dos-sel.dos-l-fait{color:#2b7a3d;font-weight:600;border-color:color-mix(in srgb,#2f9e44 45%,var(--line))}.dos-sel.dos-l-envoye{color:#1c64b0}
+.dos-p{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.dos-ok{background:color-mix(in srgb,#2f9e44 14%,var(--card));color:#2b7a3d;border:1px solid color-mix(in srgb,#2f9e44 45%,transparent)}
+.dos-ko{background:color-mix(in srgb,#e8590c 9%,var(--card));color:#b4510f;border:1px solid color-mix(in srgb,#e8590c 35%,transparent)}
+[data-theme="dark"] .dos-ok,[data-theme="dark"] .dos-b.on,[data-theme="dark"] .dos-sel.dos-l-fait{color:#8ce99a}[data-theme="dark"] .dos-ko{color:#ffa94d}
+.dos-rel{white-space:nowrap}.dos-rel label{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted)}.dos-rel input{font-size:12px;padding:1px 3px;width:118px}
 body[data-page="consultations"] #app > .barre-options.bo-mini{position:sticky;top:var(--hd-h,0px);z-index:5;margin:-6px -22px 0;padding:8px 22px 6px;
   background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(1.3) blur(10px);-webkit-backdrop-filter:saturate(1.3) blur(10px)}
 body[data-page="consultations"] #app > .barre-options.bo-mini ~ .tab-outils{position:sticky;top:calc(var(--hd-h,0px) + var(--bo-h,0px));z-index:5;margin:0 -22px 6px;padding:4px 22px 7px;
@@ -1562,8 +1570,8 @@ function migrer(s){ if(!(s.reglages||{}).tarifGLQP){ s.reglages={...(s.reglages|
 // Un patient sous PPC ou OAM est considéré comme « Terminé »
 function regleStatut(c){
   if(c.traitement==='PPC' || c.traitement==='OAM') c.statut='termine';
-  // Analyse Somnum (polysomnographie) : toujours « Terminé », patient contacté par téléphone
-  if(c.analyse==='PSG'){ c.statut='termine'; c.info='Appel'; }
+  // Analyse Somnum (polysomnographie) : toujours « Terminé » ; le contact reste « pas prévenu » tant qu'on ne l'a pas noté
+  if(c.analyse==='PSG'){ c.statut='termine'; }
   return c;
 }
 function save(){
@@ -2062,9 +2070,14 @@ function renderCalendrier(){
 /* ============ Vue 1 : tableau des consultations ============ */
 // Colonnes (largeurs par défaut en pixels, réglables à la souris et mémorisées dans ce navigateur)
 const COLS=[{k:'_sel',label:'',w:30},{k:'date',label:'Date',w:105},{k:'nom',label:'Nom',w:165},{k:'prenom',label:'Prénom',w:125},{k:'iah',label:'IAH',w:110},
-  {k:'analyse',label:'Analyse',w:100},{k:'info',label:'Contact',w:76},{k:'annonce',label:'Annonce',w:96},{k:'statut',label:'Statut',w:130},{k:'traitement',label:'Traitement',w:115},
+  {k:'analyse',label:'Analyse',w:100},{k:'info',label:'Contact',w:76},{k:'annonce',label:'Annonce',w:96},{k:'courrier',label:'Courrier',w:96},{k:'livret',label:'Livret',w:96},{k:'dossier',label:'Dossier',w:104},{k:'relance',label:'Relance',w:150},{k:'statut',label:'Statut',w:130},{k:'traitement',label:'Traitement',w:115},
   {k:'prestataire',label:'Prestataire PPC',w:150},{k:'adresseur',label:'Médecin adresseur',w:170},{k:'commentaire',label:'Commentaire',w:220},{k:'_act',label:'',w:160},{k:'docs',label:'Documents',w:130}];
 const COMMUNICATION=['', 'Doctolib', 'Appel'];
+// Dossier avant l'examen (rdv.prep) : courrier du médecin reçu, livret de questionnaires (rien / envoyé / rempli), relances
+const livretEtat = pr => pr.livret===true||pr.livret==='fait' ? 'fait' : pr.livret==='envoye' ? 'envoye' : '';
+const dossierComplet = pr => !!(pr && (pr.complet || (pr.courrier && livretEtat(pr)==='fait')));
+const LIVRET_LIB={'':'Rien', envoye:'Envoyé', fait:'Rempli'};
+function prepDe(k){ const o=rdvInfo(k); o.prep=o.prep||{}; return o.prep; }
 // Icônes « Contact avec le patient » : pastille Doctolib (D bleu) et téléphone
 const ICONES_CONTACT={
   Doctolib:'<svg viewBox="0 0 24 24" width="18" height="18" aria-label="Doctolib"><circle cx="12" cy="12" r="11" fill="#107aca"/><path d="M8 6.5h3.6c3.4 0 5.6 2.2 5.6 5.5s-2.2 5.5-5.6 5.5H8z M10.6 9v6h1c1.9 0 3-1.1 3-3s-1.1-3-3-3z" fill="#fff" fill-rule="evenodd"/></svg>',
@@ -2695,6 +2708,7 @@ function fillConsultRows(){
   });
   const k=view.sortKey, d=view.sortDir;
   const val=c=> k==='iah' ? num(c.iah) : k==='statut' ? STATUTS.findIndex(s=>s.v===(c.statut||'rien')) : k==='annonce' ? (((state.rdv||{})[patientKey(c)]||{}).annonce||'')
+    : ['courrier','livret','dossier','relance'].includes(k) ? (()=>{ const pr=((state.rdv||{})[patientKey(c)]||{}).prep||{}; return k==='courrier'?(pr.courrier?1:0):k==='livret'?({'':0,envoye:1,fait:2})[livretEtat(pr)]:k==='dossier'?(dossierComplet(pr)?1:0):(pr.relanceFaite||pr.relancePrevue||''); })()
     : k==='prestataire' ? (c.traitement==='PPC'?c.prestataire:'') : (c[k]||'');
   // à valeur égale : ordre alphabétique des noms
   const vign=vueVignettes();
@@ -2719,6 +2733,12 @@ function fillConsultRows(){
       iah:`<td><div class="iahcell"><span class="iah-ics">${aInformer(c)?`<span class="ic-informer" data-informer-mois="${esc((c.date||'').slice(0,7)||'sans')}" title="À informer : compte rendu fait mais patient pas encore prévenu — cliquer pour choisir les patients à prévenir via Doctolib">📣</span>`:''}${icTraitement(c)}</span><input class="num iah-in ${classeIAH(c.iah)}" type="text" inputmode="decimal" data-f="iah" value="${esc(c.iah)}" placeholder="—"></div></td>`,
       analyse:`<td>${selAnalyse(c.analyse)}</td>`,
       annonce:(()=>{ const a=((state.rdv||{})[patientKey(c)]||{}).annonce; return `<td><button class="date-btn" data-annonce-menu title="Date de la consultation d'annonce des résultats — cliquer pour la noter ou la modifier">${estDate(a)?esc(dateCourte(a)):a==='fait'?'✔':'<span class="muted">jj/mm</span>'}</button></td>`; })(),
+      courrier:(()=>{ const pr=((state.rdv||{})[patientKey(c)]||{}).prep||{}; return `<td><button class="dos-b${pr.courrier?' on':''}" data-dos="courrier" title="${pr.courrier?'Courrier du médecin reçu'+(estDate(pr.courrierDate)?' le '+fmtDate(pr.courrierDate):'')+' — cliquer pour annuler':'Courrier du médecin pas encore reçu — cliquer quand il arrive'}">${pr.courrier?'📄 Reçu':'<span class="muted">— à recevoir</span>'}</button></td>`; })(),
+      livret:(()=>{ const pr=((state.rdv||{})[patientKey(c)]||{}).prep||{}, v=livretEtat(pr); return `<td><select class="dos-sel dos-l-${v||'rien'}" data-dos-livret title="Livret de questionnaires">${Object.entries(LIVRET_LIB).map(([x,l])=>`<option value="${x}"${x===v?' selected':''}>${x==='fait'?'✔ ':x==='envoye'?'✉ ':''}${l}</option>`).join('')}</select></td>`; })(),
+      dossier:(()=>{ const pr=((state.rdv||{})[patientKey(c)]||{}).prep||{}, ok=dossierComplet(pr), manque=[!pr.courrier&&'courrier du médecin', livretEtat(pr)!=='fait'&&'livret rempli'].filter(Boolean);
+        return `<td><span class="dos-p ${ok?'dos-ok':'dos-ko'}" title="${ok?'Dossier complet':'Manque : '+manque.join(' et ')}">${ok?'✅ Complet':'⚠️ Incomplet'}</span></td>`; })(),
+      relance:(()=>{ const pr=((state.rdv||{})[patientKey(c)]||{}).prep||{}; if(dossierComplet(pr)) return '<td><span class="muted">—</span></td>';
+        return `<td class="dos-rel"><label title="Date à laquelle relancer le patient">à faire <input type="date" data-dos-rel="relancePrevue" value="${esc(estDate(pr.relancePrevue)?pr.relancePrevue:'')}"></label><label title="Date à laquelle la relance a été faite">faite <input type="date" data-dos-rel="relanceFaite" value="${esc(estDate(pr.relanceFaite)?pr.relanceFaite:'')}"></label></td>`; })(),
       info:`<td><div class="contact">${c.info&&ICONES_CONTACT[c.info]?`<button class="ct on" data-ct-menu title="${c.info==='Doctolib'?'Prévenu par Doctolib':'Prévenu par téléphone'} — cliquer pour changer">${ICONES_CONTACT[c.info]}</button>`:`<button class="ct-vide" data-ct-menu title="Pas encore prévenu — cliquer pour choisir Doctolib ou téléphone">○</button>`}</div></td>`,
       // statut : simple pastille (gris rien de fait, orange CR fait, vert terminé) ; un clic propose les trois
       statut:`<td><div class="st-cell"><button class="st-pastille st-p-${st}" data-st-menu title="${esc(ST_LABEL(st))} — cliquer pour changer"></button></div></td>`,
@@ -2816,6 +2836,12 @@ function fillConsultRows(){
   tb.querySelectorAll('tr[data-id] [data-informer-mois]').forEach(x=>x.onclick=e=>{ e.stopPropagation(); fenetreInformerDoctolib({mois:x.dataset.informerMois}); });
   tb.querySelectorAll('[data-date-menu]').forEach(b=>b.onclick=e=>{ e.stopPropagation();
     const c=state.consults.find(x=>x.id===b.closest('tr').dataset.id); if(c) menuDate(b, c); });
+  const kDe=el=>{ const id=el.closest('tr[data-id]')?.dataset.id, c=state.consults.find(x=>x.id===id); return c?patientKey(c):null; };
+  tb.querySelectorAll('[data-dos="courrier"]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const k=kDe(b); if(!k) return; const pr=prepDe(k); pr.courrier=!pr.courrier; pr.courrierDate=pr.courrier?today():'';
+    save(); toast(pr.courrier?(dossierComplet(pr)?'📄 Courrier reçu — ✅ dossier complet':'📄 Courrier du médecin reçu'):'Courrier repassé « à recevoir »'); fillConsultRows(); });
+  tb.querySelectorAll('[data-dos-livret]').forEach(sl=>sl.onchange=()=>{ const k=kDe(sl); if(!k) return; const pr=prepDe(k); pr.livret=sl.value; pr.livretDate=sl.value?today():'';
+    save(); if(dossierComplet(pr)) toast('✅ Dossier complet'); fillConsultRows(); });
+  tb.querySelectorAll('[data-dos-rel]').forEach(i=>{ i.onclick=e=>e.stopPropagation(); i.onchange=()=>{ const k=kDe(i); if(!k) return; prepDe(k)[i.dataset.dosRel]=i.value; save(); toast(i.dataset.dosRel==='relanceFaite'?(i.value?'Relance notée faite le '+fmtDate(i.value):'Relance effacée'):(i.value?'Relance prévue le '+fmtDate(i.value):'Relance prévue effacée')); }; });
   tb.querySelectorAll('[data-annonce-menu]').forEach(b=>b.onclick=e=>{ e.stopPropagation();
     const c=state.consults.find(x=>x.id===b.closest('tr').dataset.id); if(!c) return; const k=patientKey(c);
     menuDateGen(b, ((state.rdv||{})[k]||{}).annonce, v=>{ rdvInfo(k).annonce=v; save(); renderConsultations(); toast(v?`Annonce notée le ${fmtDate(v)}`:'Date d’annonce effacée'); }); });
@@ -4480,7 +4506,7 @@ function renderSuiviVue(v){
     // 2) préparation des poses de la semaine
     const PR=P.filter(p=>p.par.dEx && p.par.dEx>=lun && p.par.dEx<=dim).sort((a,b)=>a.par.dEx.localeCompare(b.par.dEx));
     const SD=P.filter(p=>p.par.etape==='contact' && !p.par.dEx);
-    const nComplet=PR.filter(p=>(p.par.o.prep||{}).complet).length;
+    const nComplet=PR.filter(p=>dossierComplet(p.par.o.prep)).length;
     // 3) rendez-vous de la semaine
     const V=[]; P.forEach(p=>{ const o=p.par.o;
       if(estDate(o.rdv4) && !estDate(o.suivi4) && o.rdv4>=lun && o.rdv4<=dim) V.push({p, d:o.rdv4, lib:'Visite de suivi à 4 mois', type:'suivi4', de:'rdv4'});
@@ -4507,11 +4533,11 @@ function renderSuiviVue(v){
         <div class="sv2-quoi"><b>${esc(e.lib)} vers le ${fmtDate(e.date)}</b>${resumeH(p,e)}</div>
         <div class="sv2-tel-c">${telH(p)}</div>
         <div class="sv2-act">${actSuivi(x)}</div></div>`; };
-    const lignePrep=p=>{ const pr=p.par.o.prep||{}, ok=!!pr.complet;
+    const lignePrep=p=>{ const pr=p.par.o.prep||{}, ok=dossierComplet(pr);
       return `<div class="sv2-l sv2-prep${ok?' sv2-complet':''}" data-k="${esc(p.k)}">
         <div class="sv2-d"><small>${p.par.dEx?jourCourt(p.par.dEx):'examen'}</small><b>${p.par.dEx?fmtDate(p.par.dEx).slice(0,5):'à fixer'}</b></div>
         <div class="sv2-qui">${nomH(p)}<span class="hint">${p.par.dEx?esc(libPose(p)):'examen sans date'}${p.c.adresseur?' · adressé par '+esc(p.c.adresseur):''}</span></div>
-        <div class="sv2-quoi sv2-chk"><label><input type="checkbox" data-prep="livret" ${pr.livret?'checked':''}> 📝 Livret de questionnaires rempli</label><label><input type="checkbox" data-prep="courrier" ${pr.courrier?'checked':''}> 📄 Courrier d’adressage envoyé</label><input data-prep-com placeholder="Commentaire…" value="${esc(pr.com||'')}"></div>
+        <div class="sv2-quoi sv2-chk"><label>📝 Livret <select data-prep-livret>${Object.entries(LIVRET_LIB).map(([x,l])=>`<option value="${x}"${x===livretEtat(pr)?' selected':''}>${l}</option>`).join('')}</select></label><label><input type="checkbox" data-prep="courrier" ${pr.courrier?'checked':''}> 📄 Courrier du médecin reçu</label><input data-prep-com placeholder="Commentaire…" value="${esc(pr.com||'')}"></div>
         <div class="sv2-tel-c">${telH(p)}</div>
         <div class="sv2-act">${chipsH('prep',moyPrep(p))}<label class="sv2-cplt" title="Tout est prêt : la ligne passe en vert"><input type="checkbox" data-prep="complet" ${ok?'checked':''}> Dossier complet</label></div></div>`; };
     // vue semaine façon agenda : lundi → vendredi en colonnes (samedi / dimanche rangés le vendredi)
@@ -4524,10 +4550,10 @@ function renderSuiviVue(v){
         <div class="sv2-cj-h">${nomH(p)}</div>
         <div class="sv2-cj-t"><b>${esc(e.lib)}</b> vers le ${fmtDate(e.date)}${x.retard?` <b class="val-bad">rappel du ${fmtDate(e.rappel).slice(0,5)}</b>`:horsJour(e.rappel)}</div>
         ${resumeH(p,e)}<div>${telH(p)}</div><div class="sv2-cj-a">${actSuivi(x)}</div></div>`; };
-    const cartePrep=p=>{ const pr=p.par.o.prep||{}, ok=!!pr.complet;
+    const cartePrep=p=>{ const pr=p.par.o.prep||{}, ok=dossierComplet(pr);
       return `<div class="sv2-cj sv2-prep${ok?' sv2-complet':''}" data-k="${esc(p.k)}">
         <div class="sv2-cj-h">${nomH(p)}</div><div class="sv2-cj-t">${esc(libPose(p))}${horsJour(p.par.dEx)}${p.c.adresseur?`<br><span class="hint">adressé par ${esc(p.c.adresseur)}</span>`:''}</div><div>${telH(p)}</div>
-        <div class="sv2-chk"><label><input type="checkbox" data-prep="livret" ${pr.livret?'checked':''}> 📝 Livret de questionnaires rempli</label><label><input type="checkbox" data-prep="courrier" ${pr.courrier?'checked':''}> 📄 Courrier d’adressage envoyé</label></div>
+        <div class="sv2-chk"><label>📝 Livret <select data-prep-livret>${Object.entries(LIVRET_LIB).map(([x,l])=>`<option value="${x}"${x===livretEtat(pr)?' selected':''}>${l}</option>`).join('')}</select></label><label><input type="checkbox" data-prep="courrier" ${pr.courrier?'checked':''}> 📄 Courrier du médecin reçu</label></div>
         ${chipsH('prep',moyPrep(p))}
         <textarea data-prep-com rows="2" placeholder="Commentaire…">${esc(pr.com||'')}</textarea>
         <label class="sv2-cplt" title="Tout est prêt : la carte passe en vert"><input type="checkbox" data-prep="complet" ${ok?'checked':''}> Dossier complet</label></div>`; };
@@ -4592,7 +4618,8 @@ function renderSuiviVue(v){
   app.querySelectorAll('[data-reprendre]').forEach(b=>b.onclick=()=>{ delete rdvInfo(cle(b)).pause; save(); majBadgeAlertes(); toast('↩︎ Patient remis dans le suivi'); renderSuivi(); });
   app.querySelectorAll('[data-prep-com]').forEach(t=>t.onchange=()=>{ const o=rdvInfo(cle(t)); o.prep={...(o.prep||{}), com:t.value.trim()}; save(); toast('Commentaire enregistré'); });
   app.querySelectorAll('[data-ong]').forEach(b=>b.onclick=()=>{ viewSuivi.ong=b.dataset.ong; renderSuivi(); });
-  app.querySelectorAll('[data-prep]').forEach(i=>i.onchange=()=>{ const o=rdvInfo(cle(i)); o.prep={...(o.prep||{}), [i.dataset.prep]:i.checked}; save(); if(i.dataset.prep==='complet') toast(i.checked?'✅ Dossier complet':'Dossier repassé à compléter'); renderSuivi(); });
+  app.querySelectorAll('[data-prep-livret]').forEach(sl=>sl.onchange=()=>{ const o=rdvInfo(cle(sl)); o.prep={...(o.prep||{}), livret:sl.value, livretDate:sl.value?today():''}; save(); if(dossierComplet(o.prep)) toast('✅ Dossier complet'); renderSuivi(); });
+  app.querySelectorAll('[data-prep]').forEach(i=>i.onchange=()=>{ const o=rdvInfo(cle(i)); o.prep={...(o.prep||{}), [i.dataset.prep]:i.checked, ...(i.dataset.prep==='courrier'?{courrierDate:i.checked?today():''}:{})}; save(); if(i.dataset.prep==='complet') toast(i.checked?'✅ Dossier complet':'Dossier repassé à compléter'); renderSuivi(); });
   app.querySelectorAll('[data-moy]').forEach(b=>b.onclick=()=>{ const row=b.closest('[data-k]'), o=rdvInfo(row.dataset.k), m=b.dataset.moy, on=b.classList.contains('on');
     if(b.dataset.cible==='prep'){ const pr={...(o.prep||{})}; pr.moyens=(pr.moyens||[]).filter(x=>x!==m); pr.retires=(pr.retires||[]).filter(x=>x!==m); if(on) pr.retires.push(m); else { pr.moyens.push(m); pr.dateContact=today(); } o.prep=pr; }
     else { const R=o.rappelsSuivi=o.rappelsSuivi||{}, r=R[row.dataset.rkey]=R[row.dataset.rkey]||{}; r.moyens=(r.moyens||[]).filter(x=>x!==m); if(!on){ r.moyens.push(m); r.dateInfo=today(); } }
@@ -4653,7 +4680,7 @@ function appliquerSomnum(r){
   const lst=(base?rowsOf(base):rowsOf(r)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   r._nouveau=!lst.length; // nom ajouté au tableau par cet import
   const ident=lst[0]||{nom:r.nom.toUpperCase(), prenom:r.prenom||''};
-  const nouvelle=x=>{ const c={id:uid(), date:'', nom:ident.nom, prenom:ident.prenom||'', iah:'', analyse:'PSG', info:'Appel', statut:'termine', traitement:'', prestataire:'', commentaire:'', ...(r.adresseur?{adresseur:formaterAdresseur(r.adresseur)}:{}), ...x}; state.consults.push(c); return c; };
+  const nouvelle=x=>{ const c={id:uid(), date:'', nom:ident.nom, prenom:ident.prenom||'', iah:'', analyse:'PSG', info:'', statut:'termine', traitement:'', prestataire:'', commentaire:'', ...(r.adresseur?{adresseur:formaterAdresseur(r.adresseur)}:{}), ...x}; state.consults.push(c); return c; };
   let c;
   if(r._somnum==='psg'){
     c=r.choix==='ligne'?null:(lst.find(x=>x.date===r.date)||lst.find(x=>!x.date)); // même date que le compte rendu : même ligne
