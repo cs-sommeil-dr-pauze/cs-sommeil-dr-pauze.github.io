@@ -1060,6 +1060,7 @@ tr.dbl-hors td{opacity:.45}tr.dbl-hors td:first-child{opacity:1}.dbl-n3{margin:0
 .cp-zd-b{display:flex;flex-direction:column;gap:7px}.cp-zd-btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .cp-tarif{font-size:13px;color:var(--muted)}.cp-tarif small{font-size:11px}
 .cp-zd details.aff-reg>summary{font-size:12.5px;padding:3px 10px;color:var(--ink)}
+.dap-alerte{margin:6px 0;padding:7px 10px;border-radius:9px;background:color-mix(in srgb,#e8590c 10%,var(--card));border:1px solid color-mix(in srgb,#e8590c 40%,var(--line))}
 .cp-pnav{display:inline-flex;align-items:center;gap:6px}.cp-pnav b{min-width:150px;text-align:center}.cp-t tr.cp-ban-sem .cp-ban-t{font-weight:600}
 table.tc-trie tr.cp-ban{display:none}
 .gd-seg{opacity:.85}.gd-seg.on{opacity:1}.gd-leg-l{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 0;padding:0}
@@ -1086,7 +1087,8 @@ table.tc-trie tr.cp-ban{display:none}
 .cp-vis{display:inline-grid;place-items:center;min-width:15px;height:15px;border-radius:50%;background:#1971c2;color:#fff;font-size:10px;font-weight:800;margin-left:3px}
 .cp-x{color:#e03131;border-color:transparent;background:transparent}.cp-x:hover{background:color-mix(in srgb,#e03131 12%,transparent)}
 tr.cp-masque td{opacity:.45;text-decoration:line-through}
-tr.cp-glisse{opacity:.4}tr.cp-cible td{box-shadow:inset 0 2px 0 #1971c2}
+tr.cp-glisse{opacity:.4}tr.cp-cible td{box-shadow:inset 0 3px 0 #1971c2!important}tr.cp-cible-bas td{box-shadow:inset 0 -3px 0 #1971c2!important}
+.cp-poignee{padding:4px 2px}.cp-poignee:hover{color:var(--ink)}.cp-poignee:active{cursor:grabbing}
 .st-choix{display:flex;flex-wrap:wrap;gap:4px 14px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13px;background:var(--card)}
 .st-choix[hidden]{display:none}
 .st-v{text-align:right;font-variant-numeric:tabular-nums}.st-total td{border-top:2px solid var(--line)}
@@ -4931,12 +4933,18 @@ function renderComptaOnglet(){
     const pg=tr.querySelector('.cp-poignee');
     pg.onmousedown=()=>{ tr.draggable=true; }; tr.onmouseup=()=>{ tr.draggable=false; };
     tr.ondragstart=e=>{ e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed='move'; tr.classList.add('cp-glisse'); };
-    tr.ondragend=()=>{ tr.draggable=false; tr.classList.remove('cp-glisse'); tb.querySelectorAll('.cp-cible').forEach(x=>x.classList.remove('cp-cible')); };
-    tr.ondragover=e=>{ e.preventDefault(); tb.querySelectorAll('.cp-cible').forEach(x=>x.classList.remove('cp-cible')); tr.classList.add('cp-cible'); };
-    tr.ondrop=e=>{ e.preventDefault(); const idS=e.dataTransfer.getData('text/plain'), src=L.find(x=>x.id===idS && tb.querySelector(`tr[data-id="${CSS.escape(idS)}"]`)?.dataset.k===x.k); if(!src||src===a) return;
-      const i=L.indexOf(a), avant=L[i-1]&&L[i-1]!==src?L[i-1]:L[i-2]; // la ligne déposée vient se placer au-dessus de la cible
-      const r2=cleOrdre(a), r1=avant&&avant!==src?cleOrdre(avant):r2-1;
-      majActe(src.k, src.id, {rang:(r1+r2)/2}); renderComptaOnglet(); };
+    const nettoyer=()=>tb.querySelectorAll('.cp-cible,.cp-cible-bas').forEach(x=>x.classList.remove('cp-cible','cp-cible-bas'));
+    tr.ondragend=()=>{ tr.draggable=false; tr.classList.remove('cp-glisse'); nettoyer(); };
+    const enBas=e=>{ const r=tr.getBoundingClientRect(); return e.clientY>r.top+r.height/2; };
+    tr.ondragover=e=>{ e.preventDefault(); e.dataTransfer.dropEffect='move'; nettoyer(); tr.classList.add(enBas(e)?'cp-cible-bas':'cp-cible'); };
+    // déposer au-dessus (moitié haute) ou au-dessous (moitié basse) de la ligne visée ; on renumérote toute la liste affichée,
+    // ce qui permet aussi de réordonner des lignes du même jour (heures différentes)
+    tr.ondrop=e=>{ e.preventDefault(); const bas=enBas(e); nettoyer();
+      const idS=e.dataTransfer.getData('text/plain'), src=L.find(x=>x.id===idS && tb.querySelector(`tr.cp-glisse[data-id="${CSS.escape(idS)}"]`)?.dataset.k===x.k) || L.find(x=>x.id===idS); if(!src||src===a) return;
+      const N=L.filter(x=>x!==src); N.splice(N.indexOf(a)+(bas?1:0), 0, src);
+      let prec=-Infinity; N.forEach(x=>{ const base=-Date.parse(x.date+'T12:00')/864e5, r=Math.max(base, prec+1e-4); prec=r;
+        const o=rdvInfo(x.k); o.compta=o.compta||{}; o.compta[x.id]={...(o.compta[x.id]||{}), rang:r}; });
+      save(); toast('Ligne déplacée'); rendreComptaSansSaut(); };
   });
   app.querySelector('#cp-ajout').onclick=()=>ajouterActe(site);
 
@@ -8535,8 +8543,38 @@ async function importerDAP(text, f){
     if(cible.statut!=='termine'){ cible.statut='termine'; faits.push('statut <b>Terminé</b>'); }
     save();
   }
-  const maj=trait?(faits.length?` — ${faits.join(', ')}`:` — ${trait} et « Terminé » déjà notés`):' — <i>ni OAM ni PPC reconnu dans le texte : traitement à vérifier</i>';
+  // date de la DAP = (presque toujours) date de la consultation d'annonce
+  if(date){ const r=await annonceDepuisDAP(c, date); if(r){ faits.push(r); save(); } }
+  const maj=trait?(faits.length?` — ${faits.join(', ')}`:` — ${trait} et « Terminé » déjà notés`):' — <i>ni OAM ni PPC reconnu dans le texte : traitement à vérifier</i>'+(faits.length?' — '+faits.join(', '):'');
   return (ajoute?`🛡️ DAP ${trait?trait+' ':''}de <b>${esc(c.nom)} ${esc(c.prenom||'')}</b>${date?' du '+fmtDate(date):''} rangée dans ses documents`:`↩️ ${nomF} : DAP déjà rangée pour ${esc(c.nom)} ${esc(c.prenom||'')}`)+maj+'.';
+}
+// DAP datée : la date correspond presque toujours à la consultation d'annonce.
+// Pas d'annonce notée → on la note (sauf écart de plus d'un mois avec la pose : on demande) ; annonce différente → on demande.
+function annonceDepuisDAP(c, date){
+  const k=patientKey(c), o=rdvInfo(k), ancien=estDate(o.annonce)?o.annonce:'';
+  if(ancien===date) return Promise.resolve('');
+  const ex=state.consults.filter(x=>patientKey(x)===k && (x.analyse==='PG'||x.analyse==='PSG')).map(x=>({d:dateExamen(x)||x.date||'', a:x.analyse})).filter(x=>estDate(x.d)).sort((a,b)=>a.d.localeCompare(b.d));
+  const pose=ex.filter(x=>x.d<=date).pop()||ex[ex.length-1]||null;
+  const ecart=pose?Math.round((Date.parse(date)-Date.parse(pose.d))/864e5):null, loin=ecart!=null && (ecart>31 || ecart<0);
+  const libPose=pose?(pose.a==='PSG'?'pose du polysomnographe':'pose du polygraphe')+' le '+fmtDate(pose.d):'';
+  const noter=()=>{ o.annonce=date; return `annonce des résultats notée au <b>${fmtDate(date)}</b>${ancien?` (au lieu du ${fmtDate(ancien)})`:''}`; };
+  const aVerifier=txt=>{ o.notes=o.notes||[]; o.notes.push({id:'n'+Date.now().toString(36), date:today(), src:'DAP', txt}); };
+  if(!ancien && !loin) return Promise.resolve(noter());
+  return new Promise(ok=>{
+    const fond=document.createElement('div'); fond.className='cr-modal';
+    const alerte=loin?`<p class="dap-alerte">⚠️ ${ecart<0?`La DAP est datée <b>avant</b> la ${libPose}`:`<b>${ecart} jours</b> entre la ${libPose} et la date de la DAP (plus d’un mois)`} : à vérifier.</p>`:'';
+    fond.innerHTML=`<div class="cr-boite" style="width:min(520px,100%)"><h3 style="margin:0 0 8px">📣 Date d’annonce — ${esc(c.nom)} ${esc(c.prenom||'')}</h3>
+      <p style="margin:0 0 6px">La DAP est datée du <b>${fmtDate(date)}</b> : c’est en général la date de la consultation d’annonce.</p>
+      ${ancien?`<p style="margin:0 0 6px">Une annonce est déjà notée au <b>${fmtDate(ancien)}</b>.</p>`:'<p style="margin:0 0 6px">Aucune date d’annonce n’est encore notée.</p>'}
+      ${pose?`<p class="hint" style="margin:0 0 6px">🧪 ${libPose.charAt(0).toUpperCase()+libPose.slice(1)}.</p>`:''}${alerte}
+      <div class="toolbar" style="margin:12px 0 0;gap:8px;flex-wrap:wrap"><button class="primary" data-oui>${ancien?`Remplacer par le ${fmtDate(date)}`:`Noter l’annonce au ${fmtDate(date)}`}</button>
+        <button data-non>${ancien?`Garder le ${fmtDate(ancien)}`:'Ne pas la noter'}</button><button data-plus-tard title="Ajoute un commentaire daté dans la fiche du patient">À vérifier plus tard</button></div></div>`;
+    document.body.appendChild(fond);
+    const fin=v=>{ fond.remove(); ok(v); };
+    fond.querySelector('[data-oui]').onclick=()=>fin(noter());
+    fond.querySelector('[data-non]').onclick=()=>fin(ancien?`annonce conservée au ${fmtDate(ancien)} (DAP du ${fmtDate(date)})`:'');
+    fond.querySelector('[data-plus-tard]').onclick=()=>{ aVerifier(`Date d’annonce à vérifier : DAP datée du ${fmtDate(date)}${ancien?`, annonce notée au ${fmtDate(ancien)}`:''}${loin&&pose?`, ${libPose}`:''}.`); fin('<b>date d’annonce à vérifier</b> (commentaire ajouté dans la fiche)'); };
+  });
 }
 // Traitement demandé dans une DAP : orthèse d'avancée mandibulaire (OAM) ou pression positive continue (PPC)
 function traitementDAP(text){
