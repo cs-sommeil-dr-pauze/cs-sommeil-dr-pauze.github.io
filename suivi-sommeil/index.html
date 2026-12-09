@@ -2431,7 +2431,7 @@ function renderConsultations(){
 
       ${masque?`<input type="search" id="q-mini" placeholder="Patient ou médecin adresseur…" value="${esc(view.q)}" style="min-width:220px">
         <button class="primary small" id="add-mini">+ Nouvelle consultation</button>`:''}
-      ${attenteDossier.cr||attenteDossier.psg?`<button class="small primary" id="dos-verifier2" title="La vérification hebdomadaire des dossiers de comptes rendus est due : le navigateur demande de confirmer l'accès">📁 Vérifier les nouveaux comptes rendus</button>`:''}
+      ${attenteDossier.cr||attenteDossier.psg||attenteDossier.final?`<button class="small primary" id="dos-verifier2" title="La vérification hebdomadaire des dossiers de comptes rendus est due : le navigateur demande de confirmer l'accès">📁 Vérifier les nouveaux comptes rendus</button>`:''}
       ${actifs.length?`<span class="filtres-actifs">Filtres actifs : <b>${actifs.join(' · ')}</b> <button class="small" id="raz-filtres">✕ Effacer</button></span>`:''}
 
     </div>
@@ -2445,6 +2445,8 @@ function renderConsultations(){
         <button id="btn-dap" title="Demande d'accord préalable (Sécurité sociale) : rangée dans les documents du patient (colonne « Documents »)">🛡️ Importer une DAP<span class="sous">demande d'accord préalable (PDF ou capture)</span></button>
         ${dossierHTML('cr')}
         ${dossierHTML('psg')}
+        <button id="btn-final" title="Compte rendu final généré (questionnaire du patient, PDF) : rangé dans les documents du patient et livret noté reçu">🧾 Importer un compte rendu final<span class="sous">PDF du questionnaire, un ou plusieurs fichiers</span></button>
+        ${dossierHTML('final')}
         <button id="btn-lecture-doc" title="Lire le médecin adresseur directement dans Doctolib ouvert (favori à installer une fois)">📖 Lecture Doctolib<span class="sous">médecins adresseurs, sans capture</span></button>
         <button id="b-informer-doc" title="Envoyer à chaque patient « à informer » le message Doctolib « 1 - Résultat de polygraphie » (favori à installer une fois)">${ICONES_CONTACT.Doctolib.replace('width="18" height="18"','width="15" height="15" style="vertical-align:-3px"')} Informer via Doctolib <b>${patientsAInformer().length}</b><span class="sous">message « 1 - Résultat de polygraphie » aux patients à informer</span></button>
         <a class="btn" href="#email" title="Lire un e-mail (fichier .eml ou texte copié) et ses pièces jointes">📧 Importer un e-mail</a>
@@ -2521,6 +2523,10 @@ function renderConsultations(){
   app.querySelector('#ajout-fermer').onclick=()=>basculerAjout(false);
   if(view.ajoutOuvert) basculerAjout(true);
   app.querySelector('#btn-dap').onclick=()=>document.getElementById('dap-import').click();
+  app.querySelector('#btn-final').onclick=()=>{ const i=document.createElement('input'); i.type='file'; i.accept='.pdf,application/pdf'; i.multiple=true;
+    i.onchange=async()=>{ const L=[...i.files]; if(!L.length) return; importLog={done:false, p:0, label:'Comptes rendus finaux…', lines:[]}; render();
+      for(const [n,f] of L.entries()){ importLog.label=`${f.name} (${n+1}/${L.length})`; importLog.p=n/L.length; refreshLog(); importLog.lines.push((await importerCRFinal(f, true)).ligne); }
+      importLog.done=true; render(); }; i.click(); };
   bindDossier(app);
   const bl=app.querySelector('#btn-lecture-doc'); if(bl) bl.onclick=()=>siteActif()==='PSG'?fenetreLectureSomnum():fenetreLectureDoctolib();
   if(siteActif()==='PSG'){ // Somnum : lecture des polysomnographies / annonces / suivis et messages Doctolib au choix
@@ -8617,6 +8623,7 @@ const DOC_TYPES={
   cr:{ic:'📄', lib:'Compte rendu de polygraphie (Nox)', coul:'#7a55c9'},
   ppc:{ic:'💨', lib:'Rapport PPC', coul:'#2e8b3e'},
   dap:{ic:'🛡️', lib:'DAP — demande d\'accord préalable', coul:'#1971c2'},
+  final:{ic:'🧾', lib:'Compte rendu final (questionnaire)', coul:'#0b7285'},
   autre:{ic:'📎', lib:'Document', coul:'#8a8f9c'}};
 // Tous les documents d'un patient (toutes ses consultations), du plus récent au plus ancien
 function documentsParPatient(){
@@ -9248,12 +9255,15 @@ let dossierAttente=false; // (ancien nom, remplacé par attenteDossier)
 // rangés par mois dans des sous-dossiers : on choisit une fois le dossier parent, les sous-dossiers sont parcourus).
 const DOSSIERS={
   cr:{cle:'dossierCR', id:'crNox', icone:'📁', titre:'Comptes rendus automatiques', exemple:'CR Nox', analyse:''},
-  psg:{cle:'dossierPSG', id:'crPSG', icone:'🌙', titre:'CR PSG (Somnum)', exemple:'PSG CR', analyse:'PSG'}};
+  psg:{cle:'dossierPSG', id:'crPSG', icone:'🌙', titre:'CR PSG (Somnum)', exemple:'PSG CR', analyse:'PSG'},
+  // comptes rendus finaux (questionnaires des patients) : dossier partagé, vérifié à CHAQUE ouverture
+  final:{cle:'dossierFinal', id:'crFinal', icone:'🧾', titre:'Comptes rendus finaux', exemple:'Questionnaires patients', analyse:'', mode:'final', jours:0,
+    chemin:'G:\\Mon Drive\\Professionnel\\Sommeil (G Drive)\\Questionnaires patients'}};
 const regDossier = t => (state.reglages||{})[DOSSIERS[t].cle] || {};
 const majDossier = (t, v) => { state.reglages={...(state.reglages||{}), [DOSSIERS[t].cle]:v}; save(); };
 const dossierCR = () => regDossier('cr');
 const dossierPossible = () => typeof window.showDirectoryPicker==='function';
-const attenteDossier={cr:false, psg:false};
+const attenteDossier={cr:false, psg:false, final:false};
 async function choisirDossierCR(t='cr'){
   const cfg=DOSSIERS[t];
   if(!dossierPossible()){ toast('Ouvrez ce fichier dans Chrome ou Edge pour choisir un dossier'); return; }
@@ -9262,7 +9272,7 @@ async function choisirDossierCR(t='cr'){
   // Premier passage : tout l'historique, ou seulement les comptes rendus à venir
   toast('Comptage des comptes rendus du dossier…');
   const deja=[]; try{ for await (const x of pdfsDuDossier(h)){ const f=await x.e.getFile(); deja.push(x.chemin+'|'+f.size+'|'+f.lastModified); } }catch(e){ console.error(e); }
-  const tout=deja.length && confirm(`Le dossier « ${h.name} » (et ses sous-dossiers) contient déjà ${deja.length} PDF.\n\nOK : les intégrer maintenant (selon le réglage « Lire », par défaut les ${CR_MAX_DEFAUT} plus récents ; page ouverte ; les patients absents du tableau seront ajoutés).\nAnnuler : ne rien reprendre de l'existant, seulement les comptes rendus ajoutés à partir d'aujourd'hui.`);
+  const tout=deja.length && confirm(`Le dossier « ${h.name} » (et ses sous-dossiers) contient déjà ${deja.length} PDF.\n\nOK : les intégrer maintenant (selon le réglage « Lire », par défaut les ${CR_MAX_DEFAUT} plus récents ; page ouverte${cfg.mode==='final'?'':' ; les patients absents du tableau seront ajoutés'}).\nAnnuler : ne rien reprendre de l'existant, seulement les comptes rendus ajoutés à partir d'aujourd'hui.`);
   const vus={}; if(!tout) deja.forEach(k=>vus[k]=today());
   majDossier(t, {...regDossier(t), nom:h.name, choisi:today(), derniere:tout?'':new Date().toISOString(), vus});
   toast(`${cfg.icone} Dossier « ${h.name} » mémorisé${tout?' : intégration en cours…':' : vérification chaque semaine'}`);
@@ -9286,6 +9296,7 @@ async function verifierDossierCR(parUtilisateur=false, t='cr', complet=false){
   let perm=await h.queryPermission({mode:'read'});
   if(perm!=='granted' && parUtilisateur) perm=await h.requestPermission({mode:'read'});
   if(perm!=='granted'){ attenteDossier[t]=true; render(); return; }
+  if(cfg.mode==='final') return verifierDossierFinal(h, t, complet, parUtilisateur);
   attenteDossier[t]=false;
   const d=regDossier(t), vus=d.vus||{};
   importLog={done:false, p:0, label:`Lecture du dossier « ${h.name} »…`, lines:[]}; render();
@@ -9326,16 +9337,79 @@ async function verifierDossierAuto(){
   for(const t of Object.keys(DOSSIERS)){
     const d=regDossier(t); if(!d.nom) continue;
     const der=d.derniere?Date.parse(d.derniere):0;
-    if(Date.now()-der < DOSSIER_JOURS*864e5) continue;
+    if(Date.now()-der < (DOSSIERS[t].jours??DOSSIER_JOURS)*864e5) continue;
     while(importLog && !importLog.done) await new Promise(r=>setTimeout(r,1000));
     await verifierDossierCR(false, t);
   }
 }
+/* ============ Comptes rendus finaux (questionnaires des patients) ============ */
+// Fichier type : « Questionnaire_sommeil_DUPONT_Marie_2026-12-01.pdf » (PDF généré par le livret en ligne).
+// Patient reconnu par le nom du fichier (sinon par le texte du PDF) ; rangé dans ses documents ; livret noté reçu.
+async function importerCRFinal(f, interactif){
+  const nomF=f.name||'document', base=nomF.replace(/\.pdf$/i,'');
+  const m=base.match(/(\d{4})-(\d{2})-(\d{2})/), date=m?`${m[1]}-${m[2]}-${m[3]}`:new Date(f.lastModified||Date.now()).toISOString().slice(0,10);
+  const nomTxt=base.replace(/^questionnaire[\s_-]*(du[\s_-]*)?sommeil[\s_-]*/i,'').replace(/\d{4}-\d{2}-\d{2}/,'').replace(/[_-]+/g,' ');
+  let P=patientsDansTexte(nomTxt);
+  if(P.length!==1){ let text=''; try{ text=await fileToText(f); }catch(e){} const P2=patientsDansTexte(text); if(P2.length===1 || !P.length) P=P2; }
+  let c=P.length===1?P[0]:null;
+  if(!c && interactif) c=await choisirPatient(`🧾 Compte rendu final « ${nomF} » : à quel patient le rattacher ?`, P);
+  if(!c) return {ok:false, ligne:`⚠️ ${esc(nomF)} : patient ${P.length>1?'ambigu (plusieurs possibles)':'non trouvé dans le tableau'} — non rattaché ; nouvel essai à la prochaine vérification (ou « 🧾 Importer un compte rendu final » pour choisir le patient).`};
+  const k=patientKey(c), cible=state.consults.filter(x=>patientKey(x)===k).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0]||c;
+  const ajoute=await attacherDoc(cible, 'final', f, date);
+  const pr=prepDe(k), deja=livretEtat(pr)==='fait';
+  if(!deja){ pr.livret='fait'; pr.livretDate=date; } if(pr.envoi!==true){ pr.envoi=true; pr.envoiDate=pr.envoiDate||date; } save();
+  const qui=`<b>${esc(c.nom)} ${esc(c.prenom||'')}</b>`;
+  return {ok:true, ligne:ajoute?`🧾 Compte rendu final de ${qui} du ${fmtDate(date)} rangé dans ses documents${deja?'':' — livret noté reçu'}${dossierComplet(pr)?' — ✅ dossier complet':''}.`:`↩️ ${esc(nomF)} : déjà rangé pour ${qui}.`};
+}
+async function verifierDossierFinal(h, t, complet, parUtilisateur){
+  const cfg=DOSSIERS[t]; attenteDossier[t]=false;
+  const d=regDossier(t), vus=d.vus||{}, signales={...(d.signales||{})}; let nNouvSignal=0;
+  importLog={done:false, p:0, label:`Lecture du dossier « ${h.name} »…`, lines:[]}; render();
+  const nouveaux=[];
+  try{ for await (const x of pdfsDuDossier(h)){ const f=await x.e.getFile(); const k=x.chemin+'|'+f.size+'|'+f.lastModified; if(complet || !vus[k]) nouveaux.push({k,f,chemin:x.chemin}); } }
+  catch(e){ console.error(e); importLog.lines.push(`❌ Lecture du dossier impossible (${esc(e.message||e)}).`); }
+  const max=complet?0:+(d.max??CR_MAX_DEFAUT); let nVieux=0;
+  nouveaux.sort((a,b)=>b.f.lastModified-a.f.lastModified);
+  if(max>0 && nouveaux.length>max){ const vieux=nouveaux.splice(max); vieux.forEach(x=>vus[x.k]=today()); nVieux=vieux.length; }
+  let nI=0, nR=0, nD=0;
+  for(const [i,x] of nouveaux.entries()){
+    importLog.label=`${x.chemin} (${i+1}/${nouveaux.length})`; importLog.p=i/nouveaux.length; refreshLog();
+    try{ const r=await importerCRFinal(x.f, false);
+      if(r.ok){ vus[x.k]=today(); delete signales[x.k]; if(/^↩️/.test(r.ligne)) nD++; else { nI++; importLog.lines.push(r.ligne); } }
+      else { nR++; importLog.lines.push(r.ligne); if(!signales[x.k]){ signales[x.k]=today(); nNouvSignal++; } } // patient pas encore dans le tableau : réessayé à chaque ouverture
+    }catch(e){ console.error(e); importLog.lines.push(`❌ ${esc(x.chemin)} : lecture impossible (${esc(e.message||e)}).`); }
+    majDossier(t, {...regDossier(t), vus});
+  }
+  majDossier(t, {...regDossier(t), nom:h.name, derniere:new Date().toISOString(), vus, signales});
+  importLog.lines.unshift(nI||nR
+    ? `${cfg.icone} Dossier « ${esc(h.name)} »${complet?' (importation complète)':''} : ${nI} compte(s) rendu(s) final(aux) rangé(s)${nR?`, ${nR} non rattaché(s)`:''}${nD?`, ${nD} déjà rangé(s)`:''}${nVieux?` ; ${nVieux} plus ancien(s) non lu(s) (réglage : les ${max} plus récents)`:''}.`
+    : `${cfg.icone} Dossier « ${esc(h.name)} » : aucun nouveau compte rendu final.`);
+  importLog.done=true;
+  // vérification automatique sans rien de nouveau : pas de bandeau
+  // (les fichiers non rattachés déjà signalés ne refont pas apparaître le bandeau à chaque ouverture)
+  if(!parUtilisateur && !nI && !nNouvSignal){ importLog=null; }
+  render();
+}
+// Première ouverture sur cet ordinateur : proposer de choisir le dossier partagé (le chemin peut différer d'un PC à l'autre)
+async function proposerDossierFinal(){
+  if(!dossierPossible() || localStorage.getItem('crFinalPropose')) return;
+  let h=null; try{ h=await DocsCR.get(DOSSIERS.final.cle); }catch(e){} if(h) return;
+  if(document.querySelector('.cr-modal')) { setTimeout(proposerDossierFinal, 5000); return; }
+  const cfg=DOSSIERS.final, fond=document.createElement('div'); fond.className='cr-modal';
+  fond.innerHTML=`<div class="cr-boite" style="width:min(560px,100%)"><h3 style="margin:0 0 8px">🧾 Comptes rendus finaux des patients</h3>
+    <p style="margin:0 0 8px">Choisissez une fois, sur cet ordinateur, le dossier partagé où arrivent les comptes rendus finaux (questionnaires des patients). Il sera ensuite vérifié <b>à chaque ouverture</b> : chaque compte rendu est rangé dans les documents du patient et son livret est noté reçu.</p>
+    <p class="hint" style="margin:0 0 8px">Sur le poste du cabinet : <code>${esc(cfg.chemin)}</code><br>Le chemin peut être différent sur un autre ordinateur (lettre du lecteur, nom du Drive).</p>
+    <div class="toolbar" style="margin:12px 0 0;gap:8px;flex-wrap:wrap"><button class="primary" data-ok>📁 Choisir le dossier</button><div class="spacer"></div><button class="small" data-tard>Plus tard</button><button class="small" data-jamais title="Le dossier reste choisissable dans « ➕ Ajouter »">Ne plus proposer ici</button></div></div>`;
+  document.body.appendChild(fond);
+  fond.querySelector('[data-ok]').onclick=()=>{ fond.remove(); localStorage.setItem('crFinalPropose','1'); choisirDossierCR('final'); };
+  fond.querySelector('[data-tard]').onclick=()=>fond.remove();
+  fond.querySelector('[data-jamais]').onclick=()=>{ fond.remove(); localStorage.setItem('crFinalPropose','1'); };
+}
 function dossierHTML(t='cr'){
   const cfg=DOSSIERS[t], d=regDossier(t), att=attenteDossier[t];
   if(!d.nom) return `<button data-dos="choisir" data-t="${t}" title="Choisir une fois le dossier où sont rangés ces comptes rendus (ex. ${cfg.exemple}) ; ses sous-dossiers (un par mois…) sont lus aussi. Ils seront ensuite intégrés automatiquement chaque semaine">${cfg.icone} ${cfg.titre}<span class="sous">choisir le dossier (ex. ${cfg.exemple})</span></button>`;
-  const der=d.derniere?new Date(d.derniere):null, proch=der?new Date(der.getTime()+DOSSIER_JOURS*864e5):null;
-  return `<div class="dossier-cr${att?' attente':''}"><div><b>${cfg.icone} ${esc(d.nom)}</b>${t==='psg'?' <span class="sous">(Somnum, sous-dossiers compris)</span>':''} <span class="sous">${der?`vérifié le ${der.toLocaleDateString('fr-FR')} · prochaine fois vers le ${proch.toLocaleDateString('fr-FR')}`:'jamais vérifié'}</span>
+  const der=d.derniere?new Date(d.derniere):null, proch=der?new Date(der.getTime()+(cfg.jours??DOSSIER_JOURS)*864e5):null;
+  return `<div class="dossier-cr${att?' attente':''}"><div><b>${cfg.icone} ${esc(d.nom)}</b>${t==='psg'?' <span class="sous">(Somnum, sous-dossiers compris)</span>':''} <span class="sous">${der?`vérifié le ${der.toLocaleDateString('fr-FR')}${cfg.jours===0?' à '+der.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · vérifié à chaque ouverture':` · prochaine fois vers le ${proch.toLocaleDateString('fr-FR')}`}`:'jamais vérifié'}</span>
     ${att?'<span class="sous" style="color:var(--warn)">⏰ vérification due : cliquez « Vérifier » pour autoriser l\'accès</span>':''}</div>
     <div class="toolbar" style="margin:4px 0 0"><button class="small${att?' primary':''}" data-dos="verifier" data-t="${t}">🔄 Vérifier maintenant</button><button class="small" data-dos="complet" data-t="${t}" title="Lire TOUS les comptes rendus du dossier et de ses sous-dossiers, y compris les anciens déjà vus ou écartés (ceux déjà importés ne sont pas doublés)">📥 Importation complète</button><button class="small" data-dos="choisir" data-t="${t}" title="Choisir un autre dossier">Changer</button>
       <label class="sous" title="Les comptes rendus plus anciens ne sont pas relus : ils sont notés comme vus">Lire : <select data-dos-max="${t}">${[[10,'les 10 plus récents'],[20,'les 20 plus récents'],[50,'les 50 plus récents'],[0,'tous les nouveaux']].map(([v,l])=>`<option value="${v}"${v===+(d.max??CR_MAX_DEFAUT)?' selected':''}>${l}</option>`).join('')}</select></label></div></div>`;
@@ -10424,6 +10498,7 @@ function majBoutonAuto(){
 })();
 render();
 setTimeout(verifierDossierAuto, 1500);
+setTimeout(proposerDossierFinal, 2500);
 document.getElementById('btn-alertes').onclick=()=>{ viewSuivi.vue='semaine'; viewSuivi.sem=0; if(location.hash==='#suivi') renderSuivi(); else location.hash='suivi'; };
 // Rubriques : dernière vue utilisée
 document.querySelectorAll('[data-rub]').forEach(a=>a.onclick=e=>{ e.preventDefault(); let v='';
