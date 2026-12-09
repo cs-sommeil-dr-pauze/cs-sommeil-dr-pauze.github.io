@@ -420,6 +420,10 @@ table.fixed tr.mois input.sel-mois{width:15px;height:15px;margin:0 6px 0 0;verti
 #wrap-consult{zoom:var(--zoom-tab,1)}
 /* ---- Tableau des consultations : affichage plus léger, couleurs adoucies ---- */
 .tab-outils{display:flex;align-items:center;gap:12px;margin:0 0 6px}
+body[data-page="consultations"] #app > .barre-options.bo-mini{position:sticky;top:var(--hd-h,0px);z-index:5;margin:-6px -22px 0;padding:8px 22px 6px;
+  background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(1.3) blur(10px);-webkit-backdrop-filter:saturate(1.3) blur(10px)}
+body[data-page="consultations"] #app > .barre-options.bo-mini ~ .tab-outils{position:sticky;top:calc(var(--hd-h,0px) + var(--bo-h,0px));z-index:5;margin:0 -22px 6px;padding:4px 22px 7px;
+  background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(1.3) blur(10px);-webkit-backdrop-filter:saturate(1.3) blur(10px);border-bottom:1px solid var(--line);box-shadow:0 8px 16px -14px rgba(0,0,0,.35)}
 .cols-menu{position:relative}
 .cols-liste{position:absolute;z-index:30;top:calc(100% + 4px);left:0;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:8px 10px;display:grid;grid-template-columns:repeat(2,minmax(150px,auto));gap:4px 14px;font-size:13px}
 .cols-liste[hidden]{display:none}
@@ -2373,7 +2377,7 @@ function renderConsultations(){
   const masque=optionsMasquees(), cMasque=comptaMasquee(), actifs=filtresActifs(), nDbl=nbDoublons(), nSomnum=state.consults.filter(c=>c.analyse==='PSG').length;
   const filtreRapide=view.fAlerte||view.fIah30||view.fStatut==='cr'||view.fAnalyse||view.fInformer||view.fTrait==='OAM'||view.fTrait==='PPC';
   app.innerHTML = `
-    <div class="barre-options">
+    <div class="barre-options${masque?' bo-mini':''}">
       ${basculeSiteHTML('multi')}
       <button class="btn-panneau${masque?'':' on'}" id="tog-options" title="${masque?'Afficher':'Masquer'} les compteurs, l'ajout de consultations et les filtres">⚙️ Options et filtres <span class="fl">${masque?'▾':'▴'}</span></button>
 
@@ -3552,7 +3556,7 @@ function renderStatsPresta(){
 function renderPPCList(){
   if((state.reglages||{}).ppcVue==='stats') return renderStatsPresta();
   const cartes=(state.reglages||{}).ppcVue!=='tableau';
-  const tous=ppcPatients().map(p=>{ const s=suivis(p.key); return {...p, s, l:s[s.length-1]||{}, rv:(state.rdv||{})[p.key]||{}}; });
+  const tous=ppcPatients().filter(p=>siteOkA(p.analyse, p.key)).map(p=>{ const s=suivis(p.key); return {...p, s, l:s[s.length-1]||{}, rv:(state.rdv||{})[p.key]||{}}; }); // seulement le lieu affiché
   const nb=p=>tous.filter(x=>p==='__none'?!x.prestataire:x.prestataire===p).length;
   const q=norm(viewPPC.q);
   let pts=tous.filter(p=>siteOkA(p.analyse, p.key) && (!viewPPC.presta || (viewPPC.presta==='__none'?!p.prestataire:p.prestataire===viewPPC.presta))
@@ -8696,7 +8700,7 @@ document.addEventListener('drop',e=>{
 
 // hauteur de l'en-tête (variable selon la largeur) : les barres collantes se placent juste dessous
 (function(){ const hd=document.querySelector('header'); if(!hd) return; const maj=()=>{ const r=document.documentElement.style, tb=document.querySelector('#app > .toolbar:first-child');
-    r.setProperty('--hd-h', hd.offsetHeight+'px'); r.setProperty('--tb-h', (tb && getComputedStyle(tb).position==='sticky' ? tb.offsetHeight : 0)+'px'); };
+    r.setProperty('--hd-h', hd.offsetHeight+'px'); const bo=document.querySelector('#app > .barre-options.bo-mini'); r.setProperty('--bo-h', (bo?bo.offsetHeight:0)+'px'); r.setProperty('--tb-h', (tb && getComputedStyle(tb).position==='sticky' ? tb.offsetHeight : 0)+'px'); };
   maj(); if(window.ResizeObserver) new ResizeObserver(maj).observe(hd); addEventListener('resize', maj); addEventListener('scroll', maj, {passive:true});
   const app=document.getElementById('app'); if(app && window.MutationObserver) new MutationObserver(()=>requestAnimationFrame(maj)).observe(app, {childList:true}); })();
 /* ============ Réglages d'affichage (menu ⚙️ › Affichage) : un clic pour activer / désactiver ============ */
