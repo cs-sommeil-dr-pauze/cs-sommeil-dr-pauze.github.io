@@ -2510,7 +2510,10 @@ function renderConsultations(){
 
   const fc=app.querySelector('#ferme-compta'); if(fc) fc.onclick=()=>{ basculerCompta(); renderConsultations(); };
   app.querySelector('#add').onclick=()=>{
-    state.consults.push({id:uid(), date:today(), nom:'', prenom:'', iah:'', info:'', statut:'rien', traitement:'', prestataire:''});
+    // lieu du bouton actif (PMB → polygraphie, Somnum → PSG) : sinon la ligne serait aussitôt masquée par le filtre de lieu
+    const lieu=sitesTous()?'':siteActif()==='PSG'?'PSG':'PG';
+    state.consults.push({id:uid(), date:today(), nom:'', prenom:'', iah:'', info:'', statut:'rien', traitement:'', prestataire:'', analyse:lieu});
+    view.fStatut=''; view.fTrait=''; view.fAnalyse=''; view.fInformer=false; view.fIah30=false; view.fAdr='';
     save(); view.sortKey='date'; view.sortDir=-1; view.q=''; view.fAlerte=false; renderConsultations();
     const first=document.querySelector(`#tbody tr:not(.mois) input[data-f=nom]`); first&&first.focus();
   };
