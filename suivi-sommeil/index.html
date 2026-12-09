@@ -8593,7 +8593,7 @@ async function importerDAP(text, f){
   const P=patientsDansTexte(text);
   const c=P.length===1?P[0]:await choisirPatient(`🛡️ DAP « ${f.name||'capture'} » : à quel patient la rattacher ?`, P);
   if(!c) return `⚠️ ${nomF} : DAP non rattachée (aucun patient choisi).`;
-  const m=normText(text||'').match(/(?:fait|etabli|date)[^0-9]{0,20}(\d{2})[\/.](\d{2})[\/.](\d{4})/), date=m?`${m[3]}-${m[2]}-${m[1]}`:'';
+  const date=dateDAP(text, ((state.rdv||{})[patientKey(c)]||{}).ddn);
   const cible=state.consults.filter(x=>patientKey(x)===patientKey(c)).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0]||c;
   const ajoute=await attacherDoc(cible, 'dap', f, date);
   // traitement demandé (OAM ou PPC) -> consultation mise à jour : traitement noté, statut « Terminé »
@@ -8636,6 +8636,19 @@ function annonceDepuisDAP(c, date){
     fond.querySelector('[data-non]').onclick=()=>fin(ancien?`annonce conservée au ${fmtDate(ancien)} (DAP du ${fmtDate(date)})`:'');
     fond.querySelector('[data-plus-tard]').onclick=()=>{ aVerifier(`Date d’annonce à vérifier : DAP datée du ${fmtDate(date)}${ancien?`, annonce notée au ${fmtDate(ancien)}`:''}${loin&&pose?`, ${libPose}`:''}.`); fin('<b>date d’annonce à vérifier</b> (commentaire ajouté dans la fiche)'); };
   });
+}
+// Date de la DAP : forcément de l'année en cours (ou l'année d'avant / d'après, au passage d'année).
+// Une date en 19xx ou trop ancienne est la date de naissance, jamais celle de la DAP.
+function dateDAP(text, ddn){
+  const n=normText(text||''), an=+today().slice(0,4), C=[];
+  const re=/(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4})/g; let m, fin=0;
+  while((m=re.exec(n))){ const y=+m[3], mo=+m[2], d=+m[1], debut=fin; fin=m.index+m[0].length; if(y<an-1 || y>an+1 || mo<1 || mo>12 || d<1 || d>31) continue;
+    const iso=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`; if(ddn && iso===ddn) continue;
+    const avant=n.slice(Math.max(debut,m.index-40), m.index); // texte juste avant, sans remonter au-delà de la date précédente
+    if(/naissance|\bne\(?e?\)? le|\bnee? le/.test(avant)) continue;
+    C.push({iso, score:(/fait|etabli|date|le\s*$/.test(avant)?2:0) + (iso<=today()?1:0)}); }
+  if(!C.length) return '';
+  C.sort((a,b)=>b.score-a.score || b.iso.localeCompare(a.iso)); return C[0].iso;
 }
 // Traitement demandé dans une DAP : orthèse d'avancée mandibulaire (OAM) ou pression positive continue (PPC)
 function traitementDAP(text){
