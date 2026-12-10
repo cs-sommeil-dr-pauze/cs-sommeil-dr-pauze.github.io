@@ -421,8 +421,20 @@ table.fixed tr.mois input.sel-mois{width:15px;height:15px;margin:0 6px 0 0;verti
 /* ---- Tableau des consultations : affichage plus léger, couleurs adoucies ---- */
 .tab-outils{display:flex;align-items:center;gap:12px;margin:0 0 6px}
 /* Aujourd'hui : voile bleu discret + filet, par-dessus la couleur de la ligne */
-tr.row-auj>td{background-image:linear-gradient(color-mix(in srgb,#1c7ed6 10%,transparent),color-mix(in srgb,#1c7ed6 10%,transparent))!important;box-shadow:inset 0 1px 0 color-mix(in srgb,#1c7ed6 55%,transparent),inset 0 -1px 0 color-mix(in srgb,#1c7ed6 55%,transparent)}
-tr.row-auj>td:first-child{box-shadow:inset 4px 0 0 #1c7ed6,inset 0 1px 0 color-mix(in srgb,#1c7ed6 55%,transparent),inset 0 -1px 0 color-mix(in srgb,#1c7ed6 55%,transparent)}
+/* aujourd'hui : un encadré fin, discret mais net, autour de toute la ligne */
+tr.row-auj{--auj:color-mix(in srgb,#1c7ed6 90%,transparent)}
+tr.row-auj>td{background-image:linear-gradient(color-mix(in srgb,#1c7ed6 4%,transparent),color-mix(in srgb,#1c7ed6 4%,transparent))!important;box-shadow:inset 0 1.5px 0 var(--auj),inset 0 -1.5px 0 var(--auj)!important}
+tr.row-auj>td:first-child{box-shadow:inset 1.5px 0 0 var(--auj),inset 0 1.5px 0 var(--auj),inset 0 -1.5px 0 var(--auj)!important;border-top-left-radius:7px;border-bottom-left-radius:7px}
+tr.row-auj>td:last-child{box-shadow:inset -1.5px 0 0 var(--auj),inset 0 1.5px 0 var(--auj),inset 0 -1.5px 0 var(--auj)!important;border-top-right-radius:7px;border-bottom-right-radius:7px}
+/* plusieurs patients aujourd'hui : un seul encadré pour le groupe (pas de trait entre eux) */
+tr.row-auj{--h:var(--auj);--b:var(--auj)}
+tr.row-auj+tr.row-auj{--h:transparent}
+tr.row-auj:has(+tr.row-auj){--b:transparent}
+tr.row-auj>td{box-shadow:inset 0 1.5px 0 var(--h),inset 0 -1.5px 0 var(--b)!important}
+tr.row-auj>td:first-child{box-shadow:inset 1.5px 0 0 var(--auj),inset 0 1.5px 0 var(--h),inset 0 -1.5px 0 var(--b)!important}
+tr.row-auj>td:last-child{box-shadow:inset -1.5px 0 0 var(--auj),inset 0 1.5px 0 var(--h),inset 0 -1.5px 0 var(--b)!important}
+tr.row-auj+tr.row-auj>td:first-child,tr.row-auj+tr.row-auj>td:last-child{border-top-left-radius:0;border-top-right-radius:0}
+tr.row-auj:has(+tr.row-auj)>td:first-child,tr.row-auj:has(+tr.row-auj)>td:last-child{border-bottom-left-radius:0;border-bottom-right-radius:0}
 /* Comptabilité */
 .cp-t tbody tr[data-id][data-t="auj"]>td{background-image:linear-gradient(color-mix(in srgb,#1c7ed6 8%,transparent),color-mix(in srgb,#1c7ed6 8%,transparent))}
 .cp-t tbody tr[data-id][data-t="futur"]>td{background-image:repeating-linear-gradient(135deg,transparent 0 7px,color-mix(in srgb,var(--ink) 4%,transparent) 7px 9px);border-bottom-style:dashed}
@@ -504,8 +516,8 @@ body[data-page="consultations"] #app > .barre-options.bo-mini ~ .tab-outils{posi
 .duo-grille{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-start}
 .sem-grille{display:grid;grid-template-columns:repeat(2,calc(var(--mw) + 14px));gap:10px 20px;align-items:start}
 @media (max-width:1100px){.sem-grille{grid-template-columns:calc(var(--mw) + 14px)}}
-.sem-boite{border:1px solid var(--line);border-radius:10px;padding:4px 6px 6px;background:var(--card)}
-.sem-boite-t{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;color:var(--muted);padding:1px 4px 4px;border-bottom:1px solid var(--line);margin-bottom:3px}
+.sem-boite{border:1px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:10px;padding:0 6px 6px;background:var(--card);overflow:hidden}
+.sem-boite-t{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:color-mix(in srgb,var(--ink) 78%,transparent);padding:4px 10px;margin:0 -6px 4px;background:color-mix(in srgb,var(--ink) 9%,transparent);border-bottom:2px solid color-mix(in srgb,var(--ink) 40%,transparent)}
 .sem-boite-t b{margin-left:auto;font-size:11px;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:8px;padding:0 7px;color:var(--ink)}
 table.mini{flex:none}
 .cols-menu[hidden]{display:none}
@@ -595,7 +607,7 @@ tr.mois td{background:var(--mois-bg);color:#fff;font-weight:700;font-size:14.5px
 #t-consult tr.mois td{padding-top:8px;padding-bottom:9px}
 tr.mois:first-child td{border-top:0}
 tr.mois .fl{display:inline-block;width:14px}
-tr.sem-sep td{padding:0 10px !important;height:13px;line-height:12px;border:0 !important;border-top:2px solid color-mix(in srgb,var(--ink) 32%,transparent) !important;background:color-mix(in srgb,var(--ink) 3%,transparent) !important;font-size:10px;color:var(--muted);text-align:left;padding-left:34px !important;white-space:nowrap;overflow:hidden}
+tr.sem-sep td{padding:0 10px !important;height:16px;line-height:15px;border:0 !important;border-top:2px solid color-mix(in srgb,var(--ink) 48%,transparent) !important;background:color-mix(in srgb,var(--ink) 9%,transparent) !important;font-size:10.5px;color:color-mix(in srgb,var(--ink) 72%,transparent);text-align:left;padding-left:34px !important;white-space:nowrap;overflow:hidden}
 tr.sem-sep span{font-weight:600;letter-spacing:.2px}
 tr.mois .mois-n{font-weight:400;font-size:12px;opacity:.85;margin-left:10px}
 table.fixed tr.mois td{overflow:visible}
@@ -2824,7 +2836,7 @@ function fillConsultRows(){
   // vue simplifiée : les plus récents dans la colonne de gauche, la suite dans celle de droite
   const W=largeursSimples(), totW=ORD.reduce((s,c)=>s+W[c.k],0);
   const mini=(liste,tete=true)=>`<table class="fixed mini" style="width:${totW}px"><colgroup>${ORD.map(c=>`<col data-k="${c.k}" style="width:${W[c.k]}px">`).join('')}</colgroup>
-    <thead${tete?'':' hidden'}><tr>${ORD.map(c=>c.k==='_sel'?'<th class="cell-sel"></th>':th(c.k,c.k==='nom'?'Patient':c.label).replace('</th>',`<span class="rz rz-s" data-k="${c.k}" title="Glisser pour régler la largeur (les colonnes suivantes se décalent)"></span></th>`)).join('')}</tr></thead><tbody>${liste.map(ligne).join('')}</tbody></table>`;
+    <thead${tete?'':' hidden'}><tr>${ORD.map(c=>c.k==='_sel'?'<th class="cell-sel"></th>':th(c.k,c.k==='nom'?'Patient':c.k==='info'&&pmbSeul()?'Informé':c.label).replace('</th>',`<span class="rz rz-s" data-k="${c.k}" title="Glisser pour régler la largeur (les colonnes suivantes se décalent)"></span></th>`)).join('')}</tr></thead><tbody>${liste.map(ligne).join('')}</tbody></table>`;
   // vignette : date de l'examen, NOM Prénom, IAH (couleur selon la sévérité) ; un clic ouvre la fiche du patient
   // IAH > 30 : sigle ⚠ et IAH surligné en rouge ; patient appareillé (PPC) : logo du prestataire et vignette mise en avant
   const vignette=c=>{ const de=dateExamen(c)||c.date, grave=num(c.iah)>30, ppc=c.traitement==='PPC';
