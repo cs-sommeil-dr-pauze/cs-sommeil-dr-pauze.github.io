@@ -523,6 +523,7 @@ table.mini{flex:none}
 .cols-menu[hidden]{display:none}
 .a-informer-l{flex:none;font-size:11px;font-weight:600;color:#c2410c;background:color-mix(in srgb,#e8590c 14%,var(--card));border:1px solid color-mix(in srgb,#e8590c 40%,transparent);border-radius:999px;padding:0 8px;line-height:18px;white-space:nowrap}
 .nom-lien .nom-pn{font-weight:400}
+.nom-nouv{display:flex;gap:4px}.nom-nouv input{min-width:0;flex:1}
 /* jour de la semaine : discret dégradé de fond (lundi bleu → dimanche rose) */
 [data-jd="1"]{--jc:#4dabf7}[data-jd="2"]{--jc:#38d9a9}[data-jd="3"]{--jc:#94d82d}[data-jd="4"]{--jc:#fcc419}[data-jd="5"]{--jc:#ff922b}[data-jd="6"]{--jc:#b197fc}[data-jd="0"]{--jc:#f783ac}
 /* réglages d'affichage (⚙️ › Affichage), propres à cet ordinateur : classes sur <html> */
@@ -2234,8 +2235,10 @@ function basculerColonne(k, montrer){ const m=colsMasquees(); if(montrer) m.dele
 // à PMB, la colonne « Informé » (résultats prêts → le patient doit prendre rendez-vous) suffit.
 const COLS_SOMNUM=['envoi','relance','livret','courrier','dossier'];
 const pmbSeul = () => !sitesTous() && siteActif()==='PG';
-const colonnesVisibles = () => { const m=colsMasquees(), pmb=pmbSeul();
-  return colonnes().filter(c=>!m.has(c.k) && !(pmb && COLS_SOMNUM.includes(c.k))).map(c=>pmb&&c.k==='info'?{...c, label:'Informé', w:Math.max(c.w||0,96)}:c); };
+const nomFusionne = () => !!affLire().fusionNom; // réglage d'affichage (par défaut : une seule colonne « Patient »)
+const colonnesVisibles = () => { const m=colsMasquees(), pmb=pmbSeul(), fus=nomFusionne();
+  return colonnes().filter(c=>!m.has(c.k) && !(pmb && COLS_SOMNUM.includes(c.k)) && !(fus && c.k==='prenom'))
+    .map(c=>pmb&&c.k==='info'?{...c, label:'Informé', w:Math.max(c.w||0,96)}:fus&&c.k==='nom'?{...c, label:'Patient', w:Math.max(c.w||0,210)}:c); };
 const LIB_COL = c => c.label || (c.k==='_act'?'Actions':c.k);
 function sauverOrdre(keys){ ordreMem=keys.slice(); try{ localStorage.setItem(ORDRE_KEY, JSON.stringify(keys)); }catch(e){} }
 // Zone du haut (compteurs, boutons, filtres) repliable ; choix mémorisé
@@ -2796,7 +2799,7 @@ function fillConsultRows(){
   const simple=!vueDetaillee(), tb=document.getElementById('tbody'), ORD=simple?COLS_SIMPLES.map(k=>COLS.find(c=>c.k===k)):colonnesVisibles(), NC=simple?1:ORD.length;
   if(!rows.length){ tb.innerHTML=`<tr><td colspan="${NC}" class="empty">${state.consults.length?'Aucun résultat.':'Aucune consultation. Cliquez sur « + Nouvelle consultation ».'}</td></tr>`; majSelection(rows); return; }
 
-  const docsPar=documentsParPatient(), glisser=!simple && !vign && k==='date';
+  const fusNom=nomFusionne(), docsPar=documentsParPatient(), glisser=!simple && !vign && k==='date';
   const ligne=c=>{
     const st=c.statut||'rien', isPPC=c.traitement==='PPC';
     const cls=[c.date&&c.date===today()?'row-auj':'', c.date&&c.date>today()?'row-futur':'', alerte(c)?'row-alerte':'', num(c.iah)>30?'row-iah30':'', st==='cr'?'row-cr':''].filter(Boolean).join(' ');
@@ -2804,7 +2807,8 @@ function fillConsultRows(){
       _sel:`<td class="cell-sel" title="Cliquer pour cocher · glisser vers le haut ou le bas pour cocher plusieurs lignes · Maj+clic pour cocher une plage"><input type="checkbox" class="sel" ${view.sel.has(c.id)?'checked':''}></td>`,
       date:`<td class="${glisser?'td-glisse':''}">${glisser?'<span class="cp-poignee pt-poignee" title="Glisser pour déplacer la ligne (au milieu d’une autre date : la date change, ici et en comptabilité)">⋮⋮</span>':''}<button class="date-btn" data-date-menu title="${esc(fmtDate(c.date)||'Sans date')} — cliquer pour modifier (saisie ou calendrier)">${c.date?`<span class="dj">${jour3(c.date)}</span> ${esc(dateCourte(c.date))}`:'<span class="muted">jj/mm</span>'}</button></td>`,
       // nom : un clic ouvre la fiche complète du patient (modifiable) ; ligne nouvelle sans nom : saisie directe
-      nom:c.nom?`<td><div class="nom-cell"><button class="nom-lien" data-fiche="${c.id}" title="Ouvrir la fiche de ${esc(c.nom)} ${esc(c.prenom||'')}">${esc(c.nom)}${simple&&c.prenom?` <span class="nom-pn">${esc(c.prenom)}</span>`:''}</button></div></td>`
+      nom:c.nom?`<td><div class="nom-cell"><button class="nom-lien" data-fiche="${c.id}" title="Ouvrir le dossier de ${esc(c.nom)} ${esc(c.prenom||'')}${fusNom||simple?' (pour corriger le nom ou le prénom : « Modifier les informations du patient »)':''}">${esc(c.nom)}${(simple||fusNom)&&c.prenom?` <span class="nom-pn">${esc(c.prenom)}</span>`:''}</button></div></td>`
+        :fusNom&&!simple?`<td><div class="nom-cell nom-nouv"><input type="text" class="nom-in" data-f="nom" value="" placeholder="NOM"><input type="text" class="prenom-in" data-f="prenom" value="${esc(c.prenom||'')}" placeholder="Prénom"></div></td>`
         :`<td><input type="text" class="nom-in" data-f="nom" value="" placeholder="NOM"></td>`,
       prenom:`<td><input type="text" class="prenom-in" data-f="prenom" value="${esc(c.prenom)}" placeholder="Prénom" title="${esc(c.prenom)}"></td>`,
       // à gauche de l'IAH : 📣 si le patient est à informer, puis le traitement (icTraitement)
@@ -9094,6 +9098,7 @@ document.addEventListener('drop',e=>{
 const AFF_OPTS=[['nuit','🌙 Style illustré (ciel nocturne)','Bandeau ciel étoilé, grands onglets, effet verre. Décocher pour un style plus sobre',true,'Style'],
   ['jours','🎨 Couleur des jours de la semaine','Léger fond coloré selon le jour (lundi bleu … dimanche rose) dans la vue consultations',true,'Style'],
   ['carre','▢ Coins moins arrondis','Cadres, boutons et cartes aux angles plus droits',false,'Style'],
+  ['fusionNom','👤 Nom et prénom dans une seule colonne','Onglet Patients (vue consultations, PMB et Somnum) : NOM et prénom réunis dans la colonne « Patient ». Pour corriger un nom ou un prénom : ouvrir le dossier du patient (clic sur le nom). Décocher pour deux colonnes séparées',true,'Tableaux'],
   ['zebre','▤ Lignes alternées','Une ligne sur deux légèrement grisée : plus facile de suivre une ligne dans les grands tableaux',false,'Tableaux'],
   ['survol','👆 Surligner la ligne survolée','La ligne sous la souris est mise en évidence',true,'Tableaux'],
   ['colsep','┃ Séparer les colonnes','Fin trait vertical entre les colonnes des tableaux',false,'Tableaux'],
@@ -9113,7 +9118,9 @@ function affLire(){ const o=affBrut(); if(o.taille==null && o.grand) o.taille='1
 function affEcrire(v){ try{ localStorage.setItem(AFF_KEY, JSON.stringify({...affBrut(), ...v, grand:undefined})); }catch(x){} affAppliquer(); }
 function affAppliquer(){ const o=affLire(), r=document.documentElement; AFF_OPTS.forEach(([k])=>r.classList.toggle('aff-'+k, !!o[k])); r.classList.remove('aff-grand');
   AFF_CHOIX.forEach(([k])=>{ r.dataset['aff'+k.charAt(0).toUpperCase()+k.slice(1)]=o[k]; });
-  const f=document.querySelector('.aff-fen'); if(f) remplirFenetreAffichage(f); }
+  const f=document.querySelector('.aff-fen'); if(f) remplirFenetreAffichage(f);
+  // nom / prénom fusionnés ou non : la vue consultations est redessinée
+  const fus=!!o.fusionNom; if(affAppliquer.fus!==undefined && affAppliquer.fus!==fus && document.getElementById('t-consult') && typeof renderConsultations==='function') setTimeout(renderConsultations,0); affAppliquer.fus=fus; }
 function remplirFenetreAffichage(f){
   const o=affLire(), th=(()=>{ let t=null; try{ t=localStorage.getItem('suiviSommeil_theme'); }catch(e){} return t||'auto'; })();
   const seg=(attr,val,liste)=>`<span class="aff-seg" role="group">${liste.map(([v,l])=>`<button class="small${v===val?' on':''}" ${attr}="${esc(v)}">${esc(l)}</button>`).join('')}</span>`;
