@@ -808,6 +808,8 @@ tr.mois td{background:linear-gradient(90deg,var(--mois-bg),color-mix(in srgb,var
 .sync-banniere{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:40;width:min(820px,calc(100% - 32px));display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;
   background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:14px;padding:12px 16px;box-shadow:var(--ombre-haute)}
 .sync-banniere .hint{display:block;margin-top:2px}
+.local-banniere{position:fixed;right:18px;bottom:18px;z-index:41;width:min(460px,calc(100% - 36px));background:var(--card);border:1px solid var(--line);border-left:5px solid #2b8a3e;border-radius:14px;padding:12px 16px;box-shadow:var(--ombre-haute)}
+.local-banniere .hint{display:block;margin:3px 0 8px}.local-banniere .toolbar{margin:0;gap:6px;flex-wrap:wrap}
 /* Moins de couleurs : filtres rapides et médecins sur fond blanc, seul le texte est coloré ;
    un filtre actif se reconnaît à son contour de la couleur du texte */
 .btn-fc,.btn-fc:hover{background:var(--card);border:1.5px solid var(--line)}
@@ -1076,6 +1078,8 @@ tr.dbl-hors td{opacity:.45}tr.dbl-hors td:first-child{opacity:1}.dbl-n3{margin:0
 .cp-t tr.cp-ban-mois .cp-ban-t{font-size:15px;color:var(--ink);text-transform:capitalize}
 .cp-t tr.cp-ban-sem>td{padding:0 12px !important;height:13px;line-height:12px;font-size:10px;background:transparent !important;border-top:1.5px solid color-mix(in srgb,var(--ink) 82%,transparent) !important;text-align:right;white-space:nowrap;color:color-mix(in srgb,var(--ink) 75%,transparent)}
 .cp-tri-info{margin:6px 0;padding:6px 10px;border-radius:8px;font-size:12.5px;background:color-mix(in srgb,#f59f00 12%,var(--card));border:1px solid color-mix(in srgb,#f59f00 45%,transparent)}
+.cp-sem-v{font:inherit;font-size:9.5px;line-height:11px;padding:0 5px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;opacity:.75}
+.cp-sem-v:hover{opacity:1;border-color:var(--line);background:var(--card)}.cp-sem-v.on{color:#2b7a3d;opacity:1}
 .cp-t tr.cp-ban-sem .cp-sem-lib{position:sticky;right:12px;float:right;display:inline-flex;gap:10px;align-items:baseline}
 .cp-t tr.cp-ban-sem .cp-sem-lib>span{margin-left:0}.cp-t tr.cp-ban-sem .cp-sem-lib b{font-weight:600}
 .cp-t td.cp-jcol{color:var(--muted);font-size:12px;font-weight:600;text-align:center;width:36px;white-space:nowrap}
@@ -1156,7 +1160,7 @@ table.tc-trie tr.cp-ban{display:none}
 .cp-fiche{all:unset;cursor:pointer;font-size:12px;opacity:.6;margin-right:3px}.cp-fiche:hover{opacity:1}
 .cp-nomc{display:flex;align-items:center;gap:2px}
 .cp-nomc .cp-pat{flex:1 1 auto;min-width:170px;font-weight:600}
-.cp-vis{display:inline-grid;place-items:center;min-width:15px;height:15px;border-radius:50%;background:#1971c2;color:#fff;font-size:10px;font-weight:800;margin-left:3px}
+.cp-t td.cp-vis{text-align:center;color:var(--muted);font-size:12px;white-space:nowrap}.cp-t td.cp-vis sup{font-size:8.5px;margin-left:1px}
 .cp-x{color:#e03131;border-color:transparent;background:transparent}.cp-x:hover{background:color-mix(in srgb,#e03131 12%,transparent)}
 tr.cp-masque td{opacity:.45;text-decoration:line-through}
 tr.cp-glisse{opacity:.4}td.td-glisse{white-space:nowrap}.pt-poignee{display:inline-block;margin-right:2px;vertical-align:middle;opacity:.45}tr:hover .pt-poignee{opacity:1}
@@ -4893,7 +4897,7 @@ function bandeauCompta(L, i, ncol){
     return `<span class="cp-ban-n">${l.length} acte${l.length>1?'s':''}</span><span>facturé <b>${fmtEuro(F)}</b></span>${a.site==='PSG'?`<span>réglé <b>${fmtEuro(R)}</b></span>`:''}`; };
   let h='';
   if(!p || p.date.slice(0,7)!==m) h+=`<tr class="cp-ban cp-ban-mois"><td colspan="${ncol}"><b class="cp-ban-t">${esc(nomMois(m))}</b>${somme(x=>x.date.startsWith(m))}</td></tr>`;
-  if(!p || p.date.slice(0,7)!==m || clePeriode(p.date,'semaine')!==s) h+=`<tr class="cp-ban cp-ban-sem"><td colspan="${ncol}"><span class="cp-sem-lib"><span class="cp-ban-t">${esc(libPeriode(s,'semaine'))}</span>${somme(x=>x.date.startsWith(m) && clePeriode(x.date,'semaine')===s)}</span></td></tr>`;
+  if(!p || p.date.slice(0,7)!==m || clePeriode(p.date,'semaine')!==s) h+=`<tr class="cp-ban cp-ban-sem"><td colspan="${ncol}"><span class="cp-sem-lib">${verrouSemaine(a.site, s)}<span class="cp-ban-t">${esc(libPeriode(s,'semaine'))}</span>${somme(x=>x.date.startsWith(m) && clePeriode(x.date,'semaine')===s)}</span></td></tr>`;
   return h;
 }
 // Lignes de la comptabilité. Chaque valeur peut être changée à la main (state.rdv[clé].compta[id] : date, type, nom, prénom,
@@ -5034,7 +5038,18 @@ function supprimerLigneCompta(a){
 const sigActe = a => a.date+'|'+a.type+'|'+a.site;
 const moisCle = (site, d) => site+'|'+String(d||'').slice(0,7);
 const clotures = () => state.comptaClos||{};
-const moisClos = (site, d) => !!clotures()[moisCle(site, d)];
+// une période clôturée = un mois (« 2026-12 »), une semaine (« S|lundi ») ou un jour (« J|date ») ; clé = site|période
+const unitesDe = d => [String(d||'').slice(0,7), 'S|'+clePeriode(d,'semaine'), 'J|'+d];
+const closDe = (site, d) => { const C=clotures(); return d ? unitesDe(d).map(u=>C[site+'|'+u]).filter(Boolean) : []; };
+const moisClos = (site, d) => closDe(site, d).length>0; // la date est dans une période clôturée (mois, semaine ou jour)
+const dansUnite = (u, d) => u.startsWith('J|') ? d===u.slice(2) : u.startsWith('S|') ? clePeriode(d,'semaine')===u.slice(2) : String(d).slice(0,7)===u;
+const libUnite = u => u.startsWith('J|') ? libPeriode(u.slice(2),'jour') : u.startsWith('S|') ? libPeriode(u.slice(2),'semaine') : nomMois(u);
+const debutUnite = u => u.startsWith('J|')||u.startsWith('S|') ? u.slice(2) : u+'-01';
+const joursUnite = u => { const d0=new Date(debutUnite(u)+'T12:00'), n=u.startsWith('J|')?1:u.startsWith('S|')?7:new Date(d0.getFullYear(), d0.getMonth()+1, 0).getDate();
+  return Array.from({length:n},(_,i)=>{ const x=new Date(d0); x.setDate(x.getDate()+i); return isoLocal(x); }); };
+// état d'une période : sa propre clôture, ou « comprise » si tous ses jours sont déjà dans d'autres périodes clôturées
+const etatUnite = (site, u) => { const c=clotures()[site+'|'+u]; if(c) return {propre:true, le:c.le};
+  return joursUnite(u).every(d=>moisClos(site,d)) ? {propre:false} : null; };
 const compteActe = a => !a.d.masque && !a.nouveau; // ligne qui entre dans les calculs
 function controleCompta(L){
   const R=state.reglages||{};
@@ -5044,8 +5059,8 @@ function controleCompta(L){
   L.forEach(a=>{ a.sig=sigActe(a); a.nouveau=!a.d.masque && (!a.d.integre || a.d.sig!==a.sig);
     if(a.nouveau){ a.raison=!a.d.integre?'ajoutee':'modifiee'; if(a.raison==='modifiee'){ const [d0,t0]=String(a.d.sig||'').split('|'); a.avant={date:d0, type:t0}; } } });
   const C=clotures(); if(!Object.keys(C).length) return L;
-  const out=L.filter(a=>{ const c=C[moisCle(a.site, a.date)]; if(!c) return true;
-    if(c.lignes.some(x=>x.k===a.k && x.id===a.id && x.sig===a.sig)) return false; // remplacée par sa version figée
+  const out=L.filter(a=>{ const cs=closDe(a.site, a.date); if(!cs.length) return true;
+    if(cs.some(c=>(c.lignes||[]).some(x=>x.k===a.k && x.id===a.id && x.sig===a.sig))) return false; // remplacée par sa version figée
     if(!a.d.masque){ a.nouveau=true; a.raison=a.raison==='modifiee'?'modifiee':'apresCloture'; }
     return true; });
   const live=new Map(L.map(a=>[a.k+'|'+a.id, a]));
@@ -5069,7 +5084,7 @@ function ecarterActes(A){ for(const a of A){ const o=rdvInfo(a.k); o.compta=o.co
 // Points d'attention d'une ligne à vérifier
 function alertesActe(a, tous){
   const W=[], nn=norm(a.e.nom||''), np=norm(a.e.prenom||''), T=today();
-  if(moisClos(a.site, a.date)) W.push({g:3, t:'🔒 mois clôturé : à débloquer pour l’intégrer'});
+  if(moisClos(a.site, a.date)) W.push({g:3, t:'🔒 période clôturée : à débloquer pour l’intégrer'});
   if(a.date.slice(0,7)<T.slice(0,7)) W.push({g:2, t:`📅 dans un mois passé (${nomMois(a.date.slice(0,7))})`});
   const dbl=tous.find(x=>x!==a && !x.d.masque && x.site===a.site && x.date===a.date && x.type===a.type
     && (x.k===a.k || (nn && norm(x.e.nom||'')===nn) || (np && norm(x.e.prenom||'')===np && norm(x.e.nom||'').slice(0,3)===nn.slice(0,3))));
@@ -5109,37 +5124,53 @@ function fenetreVerifCompta(site, cibles){
 }
 // Clôture d'un mois (ou de tous les mois écoulés d'une année)
 function moisDePortee(portee, ref){ if(portee==='mois') return [ref.slice(0,7)];
+  if(portee==='semaine') return ['S|'+clePeriode(ref,'semaine')]; if(portee==='jour') return ['J|'+ref];
   const an=ref.slice(0,4), T=today().slice(0,7); return Array.from({length:12},(_,i)=>`${an}-${String(i+1).padStart(2,'0')}`).filter(m=>m<=T); }
+const LIB_CLORE={mois:['le mois','ce mois','Mois clôturé'], annee:['l’année','cette année','Année clôturée'], semaine:['la semaine','cette semaine','Semaine clôturée'], jour:['la journée','cette journée','Journée clôturée']};
 function boutonCloture(site, portee, ref){
-  if(portee!=='mois' && portee!=='annee') return '';
-  const M=moisDePortee(portee, ref), C=clotures(), clos=M.filter(m=>C[site+'|'+m]);
-  if(!M.length) return `<span class="cp-clos-i" title="Période à venir : rien à clôturer">🔓 ouvert</span>`;
-  if(clos.length===M.length){ const le=C[site+'|'+M[M.length-1]].le;
-    return `<span class="cp-clos-i on" title="Comptabilité figée : les changements faits dans les dossiers ne la modifient plus">🔒 ${portee==='mois'?'Mois clôturé':'Année clôturée'} le ${fmtDate(le)}</span><button class="small" data-declore>🔓 Débloquer</button>`; }
-  return `<button class="small cp-clore" data-clore title="Vérifier puis figer la comptabilité de ${portee==='mois'?'ce mois':'cette année'}">🔒 Valider et clôturer ${portee==='mois'?'le mois':'l’année'}${portee==='annee'&&clos.length?` (${clos.length}/${M.length} mois déjà clos)`:''}</button>`;
+  const L=LIB_CLORE[portee]; if(!L) return '';
+  const M=moisDePortee(portee, ref), T=today();
+  if(!M.length || debutUnite(M[0])>T) return `<span class="cp-clos-i" title="Période à venir : rien à clôturer">🔓 ouvert</span>`;
+  const E=M.map(u=>etatUnite(site,u)), nClos=E.filter(Boolean).length;
+  if(nClos===M.length){
+    if(E.every(e=>!e.propre)) return `<span class="cp-clos-i on" title="Cette période fait partie d’une période plus large déjà clôturée (débloquez celle-ci pour y toucher)">🔒 Comprise dans une période clôturée</span>`;
+    const le=E.filter(e=>e.propre).map(e=>e.le).sort().pop();
+    return `<span class="cp-clos-i on" title="Comptabilité figée : les changements faits dans les dossiers ne la modifient plus">🔒 ${L[2]} le ${fmtDate(le)}</span><button class="small" data-declore>🔓 Débloquer</button>`; }
+  return `<button class="small cp-clore" data-clore title="Vérifier puis figer la comptabilité de ${L[1]}">🔒 Valider et clôturer ${L[0]}${portee==='annee'&&nClos?` (${nClos}/${M.length} mois déjà clos)`:''}</button>`;
+}
+// petit verrou dans le filet de chaque semaine (vues sur plusieurs semaines)
+function verrouSemaine(site, s){
+  if(s>today()) return '';
+  const e=etatUnite(site, 'S|'+s);
+  if(e && e.propre) return `<button class="cp-sem-v on" data-declore-sem="${s}" title="Semaine clôturée le ${fmtDate(e.le)} — cliquer pour la débloquer">🔒</button>`;
+  if(e) return `<span class="cp-sem-v on" title="Comprise dans une période clôturée">🔒</span>`;
+  return `<button class="cp-sem-v" data-clore-sem="${s}" title="Valider et clôturer cette semaine (comme un mois)">🔓 clôturer</button>`;
 }
 function cloturer(site, M){
-  const tous=actesCompta().filter(a=>a.site===site), dans=a=>M.includes(a.date.slice(0,7));
+  const tous=actesCompta().filter(a=>a.site===site), dans=a=>M.some(u=>dansUnite(u,a.date));
   const nv=tous.filter(a=>a.nouveau && dans(a) && !moisClos(site,a.date)), av=tous.filter(a=>a.d.aValider && !a.d.masque && dans(a) && !a.fige);
   if(nv.length){ alert(`Impossible de clôturer : ${nv.length} ligne(s) de cette période attend(ent) encore votre vérification (🆕).\nIntégrez-les ou écartez-les d’abord.`); fenetreVerifCompta(site); return; }
   if(av.length && !confirm(`${av.length} tarification(s) mise(s) automatiquement (lignes surlignées « à valider ») sur cette période.\nLes valider telles quelles et clôturer ?`)) return;
-  const aClore=M.filter(m=>!moisClos(site, m+'-01'));
-  const lignes=m=>tous.filter(a=>!a.fige && a.date.slice(0,7)===m);
-  const res=aClore.map(m=>{ const l=lignes(m).filter(a=>!a.d.masque); return {m, n:l.length, f:l.reduce((t,a)=>t+nbEuro(a.e.fact),0), r:l.reduce((t,a)=>t+nbEuro(a.e.regl),0)}; });
-  if(!confirm(`Clôturer la comptabilité ${LIB_ANALYSE[site]} :\n\n${res.map(x=>`• ${nomMois(x.m)} : ${x.n} acte(s), facturé ${fmtEuro(x.f)}${site==='PSG'?`, réglé ${fmtEuro(x.r)}`:''}`).join('\n')}\n\nUne fois clôturée, la période est figée : ce qui est ajouté ou changé ensuite (onglet Patients, imports…) ne la modifie plus et apparaît « à vérifier ». Il faudra la débloquer pour y toucher.`)) return;
+  const C0=clotures(), aClore=M.filter(u=>!C0[site+'|'+u]);
+  const lignes=u=>tous.filter(a=>!a.fige && dansUnite(u,a.date));
+  const res=aClore.map(u=>{ const l=lignes(u).filter(a=>!a.d.masque); return {u, n:l.length, f:l.reduce((t,a)=>t+nbEuro(a.e.fact),0), r:l.reduce((t,a)=>t+nbEuro(a.e.regl),0)}; });
+  if(!aClore.length) return;
+  if(!confirm(`Clôturer la comptabilité ${LIB_ANALYSE[site]} :\n\n${res.map(x=>`• ${libUnite(x.u)} : ${x.n} acte(s), facturé ${fmtEuro(x.f)}${site==='PSG'?`, réglé ${fmtEuro(x.r)}`:''}`).join('\n')}\n\nUne fois clôturée, la période est figée : ce qui est ajouté ou changé ensuite (onglet Patients, imports…) ne la modifie plus et apparaît « à vérifier ». Il faudra la débloquer pour y toucher.`)) return;
   av.forEach(a=>{ const o=rdvInfo(a.k); o.compta[a.id]={...o.compta[a.id], aValider:false}; });
   const C={...clotures()};
-  for(const m of aClore){ const l=actesCompta().filter(a=>a.site===site && !a.fige && a.date.slice(0,7)===m), x=l.filter(a=>!a.d.masque);
-    C[site+'|'+m]={le:today(), n:x.length, fact:x.reduce((t,a)=>t+nbEuro(a.e.fact),0), regl:x.reduce((t,a)=>t+nbEuro(a.e.regl),0),
+  for(const u of aClore){ const l=actesCompta().filter(a=>a.site===site && !a.fige && dansUnite(u,a.date)), x=l.filter(a=>!a.d.masque);
+    C[site+'|'+u]={le:today(), n:x.length, fact:x.reduce((t,a)=>t+nbEuro(a.e.fact),0), regl:x.reduce((t,a)=>t+nbEuro(a.e.regl),0),
       lignes:l.map(a=>({k:a.k, id:a.id, date:a.date, type:a.type, site:a.site, sig:a.sig, d:{...a.d, aValider:false}, e:{...a.e}, sous:a.sous||'', manuel:a.manuel||'', visite:a.visite, visiteSite:a.visiteSite,
         auto:a.auto, natDef:a.natDef||'', polyPMB:!!a.polyPMB, iah:a.iah||'', consId:a.cons?a.cons.id:'', c:{id:a.c.id, nom:a.c.nom, prenom:a.c.prenom||'', adresseur:a.c.adresseur||'', analyse:a.c.analyse||'', traitement:a.c.traitement||'', prestataire:a.c.prestataire||''}}))}; }
-  state.comptaClos=C; save(); toast(`🔒 ${aClore.length>1?aClore.length+' mois clôturés':nomMois(aClore[0])+' clôturé'}`); renderComptaOnglet();
+  state.comptaClos=C; save(); toast(`🔒 ${aClore.length>1?aClore.length+' périodes clôturées':libUnite(aClore[0])+' : clôturé'}`); renderComptaOnglet();
 }
 function decloturer(site, M){
-  const C={...clotures()}, cles=M.map(m=>site+'|'+m).filter(k=>C[k]); if(!cles.length) return;
-  const tous=actesCompta().filter(a=>a.site===site), dans=a=>cles.includes(moisCle(a.site,a.date));
+  const C={...clotures()}, cles=M.map(u=>site+'|'+u).filter(k=>C[k]);
+  if(!cles.length){ toast('🔒 Cette période fait partie d’une période plus large clôturée : débloquez celle-ci'); return; }
+  const unites=cles.map(k=>k.slice(site.length+1));
+  const tous=actesCompta().filter(a=>a.site===site), dans=a=>unites.some(u=>dansUnite(u,a.date));
   const ec=tous.filter(a=>a.fige && a.ecart && dans(a)), nv=tous.filter(a=>a.nouveau && dans(a));
-  const msg=`Débloquer ${cles.length>1?`${cles.length} mois`:nomMois(cles[0].split('|')[1])} (${LIB_ANALYSE[site]}) ?\n\nLa comptabilité sera de nouveau calculée d’après les dossiers des patients.`
+  const msg=`Débloquer ${unites.length>1?`${unites.length} périodes`:libUnite(unites[0])} (${LIB_ANALYSE[site]}) ?\n\nLa comptabilité sera de nouveau calculée d’après les dossiers des patients.`
     +(ec.length?`\n\n⚠️ ${ec.length} ligne(s) clôturée(s) ont changé depuis dans les dossiers :\n${ec.slice(0,12).map(a=>`• ${a.e.nom} ${a.e.prenom||''} · ${COMPTA_TYPES[a.type]||a.type} du ${fmtDate(a.date)} — ${a.ecart}`).join('\n')}${ec.length>12?'\n…':''}\nElles prendront leur nouvel état.`:'')
     +(nv.length?`\n\n🆕 ${nv.length} ligne(s) ajoutée(s) depuis resteront « à vérifier ».`:'')
     +`\n\nPensez à re-clôturer la période une fois vérifiée.`;
@@ -5200,15 +5231,16 @@ function renderComptaOnglet(){
     <datalist id="dl-fact">${FACT_PRESETS.map(v=>`<option value="${v}">${codeDe(v)}</option>`).join('')}</datalist><datalist id="dl-regl">${REGL_PRESETS.map(v=>`<option value="${v}">`).join('')}</datalist>
     <datalist id="dl-code">${[...new Set(CODES_ACTES.map(c=>c[1]).concat(['AMQP015']))].map(v=>`<option value="${v}">`).join('')}</datalist>
     ${Object.keys(COMPTA_TYPES).map(t=>`<datalist id="dl-nat-${t}">${[...new Set([...(NATURES_TYPE[t]||[]), ...(natUtil[t]||[])])].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('')}
-    <div class="tablewrap"><table class="cp-t cp-teinte-${teinteCompta()}"><thead><tr><th data-col="" class="cp-gauche" title="Cocher toutes les lignes à valider">${L.some(a=>a.d.aValider&&!a.d.masque)?`<input type="checkbox" id="cp-cbv-tout" ${L.filter(a=>a.d.aValider&&!a.d.masque).every(a=>selValider.has(a.k+'|'+a.id))?'checked':''}>`:''}</th>${site==='PSG'?'<th title="Polysomnographe prêté (couleur)">Poly.</th>':''}<th data-col="" class="cp-jcol" title="Jour de la semaine">Jour</th><th>Date</th><th>Patient</th><th>Examen / acte</th><th>Nature</th><th>Code</th><th>Facturation (€)</th>${site==='PSG'?'<th>Règlement patient (€)</th><th>Mode</th>':''}<th>Prestataire</th><th>IAH</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Médecin adresseur</th><th data-col=""></th></tr></thead><tbody>
-    ${L.map((a,ia)=>{ const r=(state.rdv||{})[a.k]||{}, sug=(v)=>v?'':' cp-sug', T=today(), ncol=site==='PSG'?18:15;
+    <div class="tablewrap"><table class="cp-t cp-teinte-${teinteCompta()}"><thead><tr><th data-col="" class="cp-gauche" title="Cocher toutes les lignes à valider">${L.some(a=>a.d.aValider&&!a.d.masque)?`<input type="checkbox" id="cp-cbv-tout" ${L.filter(a=>a.d.aValider&&!a.d.masque).every(a=>selValider.has(a.k+'|'+a.id))?'checked':''}>`:''}</th>${site==='PSG'?'<th title="Polysomnographe prêté (couleur)">Poly.</th>':''}<th data-col="" class="cp-jcol" title="Jour de la semaine">Jour</th><th>Date</th><th>Patient</th><th>Examen / acte</th><th>Nature</th><th title="Numéro de passage du patient (1er, 2e, 3e…)">Passage</th><th>Code</th><th>Facturation (€)</th>${site==='PSG'?'<th>Règlement patient (€)</th><th>Mode</th>':''}<th>Prestataire</th><th>IAH</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Médecin adresseur</th><th data-col=""></th></tr></thead><tbody>
+    ${L.map((a,ia)=>{ const r=(state.rdv||{})[a.k]||{}, sug=(v)=>v?'':' cp-sug', T=today(), ncol=site==='PSG'?19:16;
       const repere=ia>0 && a.date<=T && L[ia-1].date>T ? `<tr class="cp-ban cp-ban-auj"><td colspan="${ncol}"><b>▼ Aujourd’hui · ${esc(new Date(T+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</b><span>au-dessus : actes à venir, montants prévisionnels (pas encore réglés)</span></td></tr>`:'';
       return repere+bandeauCompta(L, ia, ncol)+`<tr data-k="${esc(a.k)}" data-id="${esc(a.id)}"${a.fige?' data-fige="1"':''} data-t="${a.date>T?'futur':a.date===T?'auj':'passe'}" data-jd="${new Date(a.date+'T12:00').getDay()}" style="--tc:${couleurActe(a)}"${a.d.masque?' class="cp-masque"':a.d.aValider?' class="cp-avalider" title="Tarification mise automatiquement : à valider"':''}>
       <td class="cp-gauche"><span class="cp-poignee" title="Glisser pour déplacer la ligne">⋮⋮</span>${a.date>T?'<span class="cp-tag cp-tag-futur" title="Acte à venir : ligne prévisionnelle, montants pas encore réglés">à venir</span>':a.date===T?'<span class="cp-tag cp-tag-auj" title="Acte du jour">auj.</span>':''}${a.d.aValider&&!a.d.masque?`<input type="checkbox" class="cp-cbv" data-cbv="${esc(a.k+'|'+a.id)}" ${selValider.has(a.k+'|'+a.id)?'checked':''} title="Cocher pour valider plusieurs lignes d'un coup (Maj+clic : toute une plage)"><button class="cp-ok" data-valider title="Valider cette ligne (tarification mise automatiquement)">✓</button>`:''}</td>${site==='PSG'?`<td class="cp-polyc"><button class="cp-pastille${a.d.poly?'':' vide'}" data-poly style="--pc:${POLY_COULEURS[a.d.poly]||'transparent'}" title="Polysomnographe prêté : ${esc(a.d.poly||'non noté')} (cliquer pour choisir)"></button></td>`:''}
       <td class="cp-jcol">${esc(jour3(a.date))}</td><td><input type="date" data-cf="date" value="${esc(a.date)}"></td>
-      <td class="cp-nomc"><button class="cp-fiche" data-fiche title="Ouvrir la fiche du patient">👤</button>${site==='PSG'?`<input data-cpat class="cp-pat" value="${esc([a.e.nom,a.e.prenom].filter(Boolean).join(' '))}" title="NOM Prénom (le nom en majuscules, puis le prénom)" placeholder="NOM Prénom">`:`<input data-cf="nom" class="cp-nom" value="${esc(a.e.nom)}" title="Nom" placeholder="NOM"><input data-cf="prenom" class="cp-prenom" value="${esc(a.e.prenom)}" title="Prénom" placeholder="Prénom">`}${a.visite>1?`<sup class="cp-vis" title="${a.visite}e passage de ce patient">${a.visite}</sup>`:''}</td>
+      <td class="cp-nomc"><button class="cp-fiche" data-fiche title="Ouvrir la fiche du patient">👤</button>${site==='PSG'?`<input data-cpat class="cp-pat" value="${esc([a.e.nom,a.e.prenom].filter(Boolean).join(' '))}" title="NOM Prénom (le nom en majuscules, puis le prénom)" placeholder="NOM Prénom">`:`<input data-cf="nom" class="cp-nom" value="${esc(a.e.nom)}" title="Nom" placeholder="NOM"><input data-cf="prenom" class="cp-prenom" value="${esc(a.e.prenom)}" title="Prénom" placeholder="Prénom">`}</td>
       <td class="cp-type" style="--tc:${TYPE_COULEUR[a.type]||'#868e96'}"><select class="cp-c" data-cf="type">${typesSite.concat(typesSite.includes(a.type)?[]:[a.type]).map(t=>`<option value="${t}"${t===a.type?' selected':''}>${esc(COMPTA_TYPES[t]||t)}</option>`).join('')}</select>${a.sous?`<div class="hint">${esc(a.sous)}</div>`:''}</td>
       <td><input class="cp-c${sug(a.d.nature)}" data-cf="nature" list="dl-nat-${a.type}" value="${esc(a.d.nature?a.e.nature:'')}" placeholder="${esc(a.e.nature||'—')}"></td>
+      <td class="cp-vis" title="${(a.visite||1)>1?`${a.visite}e passage de ce patient`:'1er passage de ce patient'}">${(a.visite||1)>1?`${a.visite}<sup>e</sup>`:'1<sup>er</sup>'}</td>
       <td><select class="cp-c cp-code${sug(a.d.code)}" data-code title="Cotation : choisir un code remplit la facturation et le règlement patient">${optionsCode(a)}</select></td>
       <td><input class="cp-eur${sug(a.d.fact)}" data-cf="fact" list="dl-fact" value="${esc(a.d.fact||'')}" placeholder="${esc(a.e.pFact||'—')}" inputmode="decimal"></td>
       ${site==='PSG'?`<td><input class="cp-eur${sug(a.d.regl)}" data-cf="regl" list="dl-regl" value="${esc(a.d.regl||'')}" placeholder="${esc(a.e.pRegl||'—')}" inputmode="decimal"></td>
@@ -5217,9 +5249,9 @@ function renderComptaOnglet(){
       <td><input class="cp-c ${classeIAH(a.e.iah)}" data-cf="iah" value="${esc(a.e.iah)}" inputmode="decimal"></td>
       <td><input data-cf="com" value="${esc(a.d.com||(a.cons&&a.cons.commentaire)||'')}" placeholder="—"${a.cons?' title="Commentaire partagé avec l’onglet Patients"':''}></td>
       <td class="hint">${estDate(r.ddn)?fmtDate(r.ddn):'—'}</td><td class="hint">${r.nir?esc(fmtNir(r.nir)):'—'}</td><td class="hint">${esc(a.c.adresseur||'')||'—'}</td>
-      <td>${a.d.masque?'<button class="small" data-restaurer title="Remettre cette ligne">↺</button>':'<button class="small cp-x" data-suppr title="Supprimer cette ligne">✕</button>'}</td></tr>`; }).join('')||`<tr><td colspan="${site==='PSG'?18:17}" class="empty">Aucun acte sur cette période.</td></tr>`}
+      <td>${a.d.masque?'<button class="small" data-restaurer title="Remettre cette ligne">↺</button>':'<button class="small cp-x" data-suppr title="Supprimer cette ligne">✕</button>'}</td></tr>`; }).join('')||`<tr><td colspan="${site==='PSG'?19:18}" class="empty">Aucun acte sur cette période.</td></tr>`}
     </tbody></table></div>
-    <p class="hint">Toutes les cases sont modifiables ; ⋮⋮ pour déplacer une ligne ; ✕ pour la supprimer (« lignes supprimées » pour la retrouver). Le petit chiffre après le nom = n° de passage du patient. ${site==='PG'?`PMB est automatique : en gris, les montants proposés (PV = GLQP007 ${esc(String(tarif('PG')).replace('.',','))} € · annonce APC 60 €, ou G 30 € quand vous êtes vous-même l’adresseur · consultation de renouvellement 30 € · dépression 69,12 € ; ni part patient ni mode de règlement), comptés dans les totaux tant que vous ne les changez pas.`:'Somnum : seules les valeurs notées sont comptées (pas de montant automatique) ; la liste de chaque case propose les montants habituels (PSG 254,79 € / 32 €, annonce 60 € / 18 €, renouvellement 30 € / 9 €).'} Noter un code remplit d’emblée la facturation et le règlement patient (mode CB, modifiable) : AMQP014 = 254,79 € / 32 € · APC = 60 € / 18 € · G = 30 € / 9 € · ALQP003 = 69,12 € / 20,74 €. Un compte rendu de PSG importé crée sa ligne remplie (PSG, AMQP014, 254,79 €, 32 €, CB). Pastille = polysomnographe prêté (bleu, rose, jaune, orange).</p>`;
+    <p class="hint">Toutes les cases sont modifiables ; ⋮⋮ pour déplacer une ligne ; ✕ pour la supprimer (« lignes supprimées » pour la retrouver). La colonne « Passage » = n° de passage du patient (1er, 2e…). ${site==='PG'?`PMB est automatique : en gris, les montants proposés (PV = GLQP007 ${esc(String(tarif('PG')).replace('.',','))} € · annonce APC 60 €, ou G 30 € quand vous êtes vous-même l’adresseur · consultation de renouvellement 30 € · dépression 69,12 € ; ni part patient ni mode de règlement), comptés dans les totaux tant que vous ne les changez pas.`:'Somnum : seules les valeurs notées sont comptées (pas de montant automatique) ; la liste de chaque case propose les montants habituels (PSG 254,79 € / 32 €, annonce 60 € / 18 €, renouvellement 30 € / 9 €).'} Noter un code remplit d’emblée la facturation et le règlement patient (mode CB, modifiable) : AMQP014 = 254,79 € / 32 € · APC = 60 € / 18 € · G = 30 € / 9 € · ALQP003 = 69,12 € / 20,74 €. Un compte rendu de PSG importé crée sa ligne remplie (PSG, AMQP014, 254,79 €, 32 €, CB). Pastille = polysomnographe prêté (bleu, rose, jaune, orange).</p>`;
   bindBasculeSite(app, renderComptaOnglet);
   { const pc=panneauAffichage(), sc=app.querySelector('[data-aff-compta]'); if(pc&&sc) pc.insertBefore(sc, pc.querySelector('.aff-sec-fin')); }
   // l'ordre normal (par date, avec les séparations de mois et de semaine) est l'affichage par défaut :
@@ -5245,7 +5277,7 @@ function renderComptaOnglet(){
   const tb=app.querySelector('.cp-t tbody');
   app.querySelectorAll('tr[data-id]').forEach(tr=>{ const k=tr.dataset.k, id=tr.dataset.id, a=L.find(x=>x.k===k&&x.id===id&&!!x.fige===(tr.dataset.fige==='1'));
     if(a&&a.fige){ tr.classList.add('cp-fige'); tr.querySelectorAll('input,select,button:not([data-fiche])').forEach(x=>x.disabled=true);
-      const g=tr.querySelector('.cp-gauche'); g&&g.insertAdjacentHTML('beforeend', `<span class="cp-tag cp-tag-fige" title="Mois clôturé : ligne figée (débloquer le mois pour la modifier)">🔒</span>${a.ecart?`<span class="cp-tag cp-tag-ecart" title="Depuis la clôture : ${esc(a.ecart)}. La ligne reste comptée telle qu’elle a été clôturée.">⚠️</span>`:''}`);
+      const g=tr.querySelector('.cp-gauche'); g&&g.insertAdjacentHTML('beforeend', `<span class="cp-tag cp-tag-fige" title="Période clôturée : ligne figée (débloquer la période pour la modifier)">🔒</span>${a.ecart?`<span class="cp-tag cp-tag-ecart" title="Depuis la clôture : ${esc(a.ecart)}. La ligne reste comptée telle qu’elle a été clôturée.">⚠️</span>`:''}`);
       const x=tr.querySelector('[data-suppr]'); if(x) x.style.visibility='hidden'; }
     if(a&&a.nouveau){ tr.classList.add('cp-nouveau'); const g=tr.querySelector('.cp-gauche');
       g&&g.insertAdjacentHTML('beforeend', `<button class="cp-tag cp-tag-nv" data-nv title="${a.raison==='modifiee'?'Modifiée depuis l’onglet Patients':a.raison==='apresCloture'?'Ajoutée après la clôture du mois':'Nouvelle ligne'} : ne compte pas encore — cliquer pour vérifier">🆕 à vérifier</button>`);
@@ -5287,7 +5319,7 @@ function renderComptaOnglet(){
     // ce qui permet aussi de réordonner des lignes du même jour (heures différentes)
     tr.ondrop=e=>{ e.preventDefault(); const bas=enBas(e); nettoyer();
       const idS=e.dataTransfer.getData('text/plain'), src=L.find(x=>x.id===idS && !x.fige && tb.querySelector(`tr.cp-glisse[data-id="${CSS.escape(idS)}"]`)?.dataset.k===x.k) || L.find(x=>x.id===idS && !x.fige); if(!src||src===a) return;
-      if(a.fige || moisClos(src.site, src.date)){ toast('🔒 Mois clôturé : débloquez-le pour déplacer des lignes'); return; }
+      if(a.fige || moisClos(src.site, src.date)){ toast('🔒 Période clôturée : débloquez-la pour déplacer des lignes'); return; }
       const N=L.filter(x=>x!==src); N.splice(N.indexOf(a)+(bas?1:0), 0, src);
       const dt=a.date, change=src.date!==dt;
       numeroterJour(dt, N.filter(x=>x===src || x.date===dt));
@@ -5298,6 +5330,8 @@ function renderComptaOnglet(){
   const vb=app.querySelector('#cp-verif-btn'); if(vb) vb.onclick=()=>fenetreVerifCompta(site);
   const bc=app.querySelector('[data-clore]'); if(bc) bc.onclick=()=>cloturer(site, moisDePortee(portee, ref));
   const bd=app.querySelector('[data-declore]'); if(bd) bd.onclick=()=>decloturer(site, moisDePortee(portee, ref));
+  app.querySelectorAll('[data-clore-sem]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); cloturer(site, ['S|'+b.dataset.cloreSem]); });
+  app.querySelectorAll('[data-declore-sem]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); decloturer(site, ['S|'+b.dataset.decloreSem]); });
   // à l'arrivée : lignes douteuses (doublon, mois passé, mois clôturé) → la fenêtre de vérification s'ouvre une fois par session
   if(!verifCptVue && nvSite.some(a=>alertesActe(a, tous).some(w=>w.g>=2))){ verifCptVue=true; setTimeout(()=>{ if(!document.querySelector('.cr-modal')) fenetreVerifCompta(site); }, 400); }
 
@@ -5526,7 +5560,7 @@ function ajouterActe(site){
       const cn={id:uid(), date:examen?date:'', nom:nom.toUpperCase(), prenom:capName(prenom||''), iah:'', analyse:site, info:'', statut:'rien', traitement:'', prestataire:'', commentaire:''};
       state.consults.push(regleStatut(cn));
       if(!examen){ const o=rdvInfo(patientKey(cn)); o.actes=[...(o.actes||[]), {id:uid(), date, type, lib:f.lib.value.trim(), site}]; } }
-    save(); fond.remove(); viewCompta.mois=date.slice(0,7); renderComptaOnglet(); toast(moisClos(site, date)?'Ligne ajoutée — mois clôturé : elle restera « à vérifier » tant que le mois n’est pas débloqué':'Ligne ajoutée : 🆕 à vérifier puis intégrer pour qu’elle compte'); };
+    save(); fond.remove(); viewCompta.mois=date.slice(0,7); renderComptaOnglet(); toast(moisClos(site, date)?'Ligne ajoutée — période clôturée : elle restera « à vérifier » tant que la période n’est pas débloquée':'Ligne ajoutée : 🆕 à vérifier puis intégrer pour qu’elle compte'); };
 }
 // ---- Statistiques de la comptabilité : par jour, semaine, mois, trimestre, semestre ou année ; mesures au choix (mémorisées)
 const STAT_GRAINS=[['jour','Jour'],['semaine','Semaine'],['mois','Mois'],['trimestre','3 mois'],['semestre','6 mois'],['annee','Année']];
@@ -10653,6 +10687,81 @@ function bindSecours(fond, fermer){
   q('#sc-dl').onclick=()=>telechargerSecours('');
   fond.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>telechargerSecours(b.dataset.sc));
 }
+/* ============ Sauvegarde hebdomadaire sur CET ordinateur (pas sur le Drive) ============ */
+// Chaque vendredi à partir de 12 h (ou à la première ouverture qui suit), une sauvegarde est proposée sur l'ordinateur :
+// dans un dossier local choisi une fois (ex. Documents › Sauvegardes Suivi sommeil), sinon dans Téléchargements.
+// Réglage propre à chaque ordinateur (localStorage + IndexedDB) : jamais recopié sur le Drive ni sur les autres postes.
+// Fichiers « suivi_sommeil_LOCAL_AAAA-MM-JJ.json », relus après écriture ; les 8 dernières (≈ 2 mois) sont gardées.
+const NB_LOCALES=8, RX_LOCALE=/^suivi_sommeil_LOCAL_\d{4}-\d{2}-\d{2}\.json$/, CLE_LOCALE='suiviSommeil_sauvLocale';
+const sauvLocale = () => { try{ return JSON.parse(localStorage.getItem(CLE_LOCALE)||'{}')||{}; }catch(e){ return {}; } };
+const ecrireSauvLocale = v => { try{ localStorage.setItem(CLE_LOCALE, JSON.stringify({...sauvLocale(), ...v})); }catch(e){} };
+// vendredi 12 h le plus récent (déjà passé)
+function dernierVendrediMidi(){ const n=new Date(), f=new Date(n); f.setDate(n.getDate()-((n.getDay()-5+7)%7)); f.setHours(12,0,0,0); if(f>n) f.setDate(f.getDate()-7); return f; }
+const sauvLocaleDue = () => { const f=dernierVendrediMidi().getTime(), L=sauvLocale();
+  return (Date.parse(L.derniere||0)||0) < f && (Date.parse(L.ignoree||0)||0) < f; };
+let sauvLocalePlusTard=0;
+async function dossierLocal(){ try{ return await DocsCR.get('dossierLocal'); }catch(e){ return null; } }
+async function choisirDossierLocal(){
+  if(!dossierPossible()){ toast('Ouvrez ce fichier dans Chrome ou Edge pour choisir un dossier'); return false; }
+  alert('Choisissez un dossier de CET ordinateur (par exemple Documents › « Sauvegardes Suivi sommeil »),\nPAS un dossier de Google Drive : cette copie doit rester sur l’ordinateur.');
+  let h; try{ h=await window.showDirectoryPicker({id:'sauvLocale', mode:'readwrite', startIn:'documents'}); }catch(e){ return false; }
+  for(const k of ['dossierSauvegarde','dossierSecours']){ let x=null; try{ x=await DocsCR.get(k); }catch(e){}
+    if(x && await x.isSameEntry(h).catch(()=>false)){ alert('⚠️ Ce dossier est déjà celui des sauvegardes du Drive. Choisissez un dossier de l’ordinateur (Documents…).'); return false; } }
+  if(/drive/i.test(h.name) && !confirm(`Le dossier « ${h.name} » semble être sur Google Drive.\nLa sauvegarde du vendredi doit rester sur l’ordinateur. L’utiliser quand même ?`)) return false;
+  await DocsCR.put('dossierLocal', h); ecrireSauvLocale({nom:h.name}); return true;
+}
+async function faireSauvLocale(){
+  if(!state.consults.length){ toast('Aucune donnée : sauvegarde non faite'); return false; }
+  const nom=`suivi_sommeil_LOCAL_${today()}.json`, contenu=JSON.stringify(state);
+  let h=await dossierLocal();
+  if(h){
+    try{
+      let perm=await h.queryPermission({mode:'readwrite'}); if(perm!=='granted') perm=await h.requestPermission({mode:'readwrite'});
+      if(perm==='granted'){
+        const fh=await h.getFileHandle(nom,{create:true}), w=await fh.createWritable(); await w.write(contenu); await w.close();
+        const relu=JSON.parse(await (await fh.getFile()).text());
+        if(!Array.isArray(relu.consults) || relu.consults.length!==state.consults.length) throw new Error('copie incomplète à la relecture');
+        const l=[]; for await (const [n,e] of h.entries()) if(e.kind==='file' && RX_LOCALE.test(n)) l.push(n);
+        l.sort().reverse(); for(const n of l.slice(NB_LOCALES)) await h.removeEntry(n);
+        ecrireSauvLocale({derniere:new Date().toISOString(), nom:h.name, consults:state.consults.length, ou:'dossier'});
+        toast(`💾 Sauvegarde vérifiée sur cet ordinateur, dans « ${h.name} » (${state.consults.length} consultations)`); return true; }
+    }catch(e){ console.error(e); toast('⚠️ Écriture dans le dossier local impossible : copie mise dans Téléchargements'); }
+  }
+  download(nom, contenu, 'application/json');
+  ecrireSauvLocale({derniere:new Date().toISOString(), consults:state.consults.length, ou:'telechargements'});
+  toast('💾 Sauvegarde enregistrée dans le dossier Téléchargements de cet ordinateur'); return true;
+}
+async function proposerSauvLocale(force=false){
+  if(document.querySelector('.local-banniere')) return;
+  if(!force && (!sauvLocaleDue() || Date.now()<sauvLocalePlusTard)) return;
+  const L=sauvLocale(), h=await dossierLocal(), der=L.derniere?new Date(L.derniere):null;
+  const b=document.createElement('div'); b.className='local-banniere'; b.setAttribute('role','dialog');
+  b.innerHTML=`<b>💾 Sauvegarde du vendredi sur cet ordinateur</b>
+    <span class="hint">Une copie de vos données, gardée sur l’ordinateur (pas sur le Drive), pour pouvoir les récupérer en cas de problème.
+      ${h?`Dossier : <b>📁 ${esc(h.name)}</b>.`:'Aucun dossier local choisi : la copie ira dans Téléchargements (ou choisissez un dossier).'}
+      ${der?` Dernière : ${der.toLocaleDateString('fr-FR')}.`:''}</span>
+    <div class="toolbar"><button class="primary small" data-loc-ok>💾 Sauvegarder maintenant</button>${h?'':'<button class="small" data-loc-dossier>📁 Choisir un dossier local…</button>'}
+      <button class="small" data-loc-tard title="Reproposer dans une heure">Plus tard</button><button class="small" data-loc-non title="Ne plus proposer avant vendredi prochain">Pas cette semaine</button></div>`;
+  document.body.appendChild(b);
+  b.querySelector('[data-loc-ok]').onclick=async()=>{ if(await faireSauvLocale()) b.remove(); };
+  b.querySelector('[data-loc-dossier]')?.addEventListener('click', async()=>{ if(await choisirDossierLocal()){ b.remove(); if(await faireSauvLocale()) return; proposerSauvLocale(true); } });
+  b.querySelector('[data-loc-tard]').onclick=()=>{ sauvLocalePlusTard=Date.now()+3600e3; b.remove(); };
+  b.querySelector('[data-loc-non]').onclick=()=>{ ecrireSauvLocale({ignoree:new Date().toISOString()}); b.remove(); };
+}
+function blocLocalHTML(){
+  const L=sauvLocale(), der=L.derniere?new Date(L.derniere):null;
+  return `<div class="sv-secours"><b>💾 Sauvegarde du vendredi sur cet ordinateur</b>
+    <p class="hint" style="margin:4px 0">Chaque vendredi à partir de 12 h, une sauvegarde est proposée sur <b>cet ordinateur</b> (pas sur le Drive) : dans un dossier local choisi une fois, sinon dans Téléchargements. Les ${NB_LOCALES} dernières sont gardées dans le dossier. Pour récupérer : « 📂 Restaurer » puis choisir l’un de ces fichiers.</p>
+    <p style="margin:4px 0">${L.nom?`Dossier : <b>📁 ${esc(L.nom)}</b>`:'Dossier : <i>Téléchargements</i> (aucun dossier local choisi)'} · ${der?`dernière le ${der.toLocaleDateString('fr-FR')}${L.consults?` (${L.consults} consultations)`:''}`:'aucune pour l’instant'}${sauvLocaleDue()?' — <b style="color:#e8590c">à faire</b>':''}</p>
+    <div class="toolbar" style="margin:6px 0 0;gap:6px;flex-wrap:wrap"><button class="primary small" id="loc-maintenant">💾 Sauvegarder sur cet ordinateur</button><button class="small" id="loc-dossier">📁 ${L.nom?'Changer de dossier local':'Choisir un dossier local'}</button></div>
+  </div>`;
+}
+function bindLocal(fond, fermer){
+  const q=x=>fond.querySelector(x);
+  q('#loc-maintenant').onclick=async()=>{ fermer(); await faireSauvLocale(); document.querySelector('.local-banniere')?.remove(); };
+  q('#loc-dossier').onclick=async()=>{ fermer(); if(await choisirDossierLocal()) toast('📁 Dossier local enregistré pour les sauvegardes du vendredi'); };
+}
+setTimeout(()=>proposerSauvLocale(), 6000); setInterval(()=>proposerSauvLocale(), 10*60000);
 async function fenetreSauvegarde(){
   const s=sauvAuto(), blocSecours=await blocSecoursHTML(), fond=document.createElement('div'); fond.className='cr-modal';
   const der=s.derniere?new Date(s.derniere):null;
@@ -10666,6 +10775,7 @@ async function fenetreSauvegarde(){
       <p class="hint">Pour restaurer : bouton « 📂 Restaurer » puis choisir l'un de ces fichiers. Les aperçus des comptes rendus ne sont pas inclus (les PDF restent dans votre dossier CR Nox).</p>
       <div class="toolbar" style="margin:10px 0 0"><button class="primary" id="sv-choisir">📁 Choisir le dossier de sauvegarde</button></div>`}
     ${blocSecours}
+    ${blocLocalHTML()}
   </div>`;
   document.body.appendChild(fond);
   const fermer=()=>fond.remove(); fond.onclick=e=>{ if(e.target===fond) fermer(); }; fond.querySelector('#sv-fermer').onclick=fermer;
@@ -10673,7 +10783,7 @@ async function fenetreSauvegarde(){
   if(q('#sv-choisir')) q('#sv-choisir').onclick=()=>{ fermer(); choisirDossierSauvegarde(); };
   if(q('#sv-changer')) q('#sv-changer').onclick=()=>{ fermer(); choisirDossierSauvegarde(); };
   if(q('#sv-maintenant')) q('#sv-maintenant').onclick=()=>{ fermer(); sauvegarderDansDossier(true); };
-  bindSecours(fond, fermer);
+  bindSecours(fond, fermer); bindLocal(fond, fermer);
   if(q('#sv-freq')) q('#sv-freq').onchange=e=>{ state.reglages={...(state.reglages||{}), sauvegardeAuto:{...sauvAuto(), frequence:e.target.value}}; save(); };
 }
 document.getElementById('btn-auto').onclick=fenetreSauvegarde;
