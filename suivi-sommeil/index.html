@@ -1075,6 +1075,7 @@ tr.dbl-hors td{opacity:.45}tr.dbl-hors td:first-child{opacity:1}.dbl-n3{margin:0
 .cp-t tr.cp-ban-mois>td{padding:9px 10px 7px !important;font-size:13.5px;background:color-mix(in srgb,var(--ink) 6%,var(--card)) !important;border-top:2px solid color-mix(in srgb,var(--ink) 55%,transparent) !important}
 .cp-t tr.cp-ban-mois .cp-ban-t{font-size:15px;color:var(--ink);text-transform:capitalize}
 .cp-t tr.cp-ban-sem>td{padding:0 12px !important;height:13px;line-height:12px;font-size:10px;background:transparent !important;border-top:1.5px solid color-mix(in srgb,var(--ink) 82%,transparent) !important;text-align:right;white-space:nowrap;color:color-mix(in srgb,var(--ink) 75%,transparent)}
+.cp-tri-info{margin:6px 0;padding:6px 10px;border-radius:8px;font-size:12.5px;background:color-mix(in srgb,#f59f00 12%,var(--card));border:1px solid color-mix(in srgb,#f59f00 45%,transparent)}
 .cp-t tr.cp-ban-sem .cp-sem-lib{position:sticky;right:12px;float:right;display:inline-flex;gap:10px;align-items:baseline}
 .cp-t tr.cp-ban-sem .cp-sem-lib>span{margin-left:0}.cp-t tr.cp-ban-sem .cp-sem-lib b{font-weight:600}
 .cp-t td.cp-jcol{color:var(--muted);font-size:12px;font-weight:600;text-align:center;width:36px;white-space:nowrap}
@@ -5221,7 +5222,13 @@ function renderComptaOnglet(){
     <p class="hint">Toutes les cases sont modifiables ; ⋮⋮ pour déplacer une ligne ; ✕ pour la supprimer (« lignes supprimées » pour la retrouver). Le petit chiffre après le nom = n° de passage du patient. ${site==='PG'?`PMB est automatique : en gris, les montants proposés (PV = GLQP007 ${esc(String(tarif('PG')).replace('.',','))} € · annonce APC 60 €, ou G 30 € quand vous êtes vous-même l’adresseur · consultation de renouvellement 30 € · dépression 69,12 € ; ni part patient ni mode de règlement), comptés dans les totaux tant que vous ne les changez pas.`:'Somnum : seules les valeurs notées sont comptées (pas de montant automatique) ; la liste de chaque case propose les montants habituels (PSG 254,79 € / 32 €, annonce 60 € / 18 €, renouvellement 30 € / 9 €).'} Noter un code remplit d’emblée la facturation et le règlement patient (mode CB, modifiable) : AMQP014 = 254,79 € / 32 € · APC = 60 € / 18 € · G = 30 € / 9 € · ALQP003 = 69,12 € / 20,74 €. Un compte rendu de PSG importé crée sa ligne remplie (PSG, AMQP014, 254,79 €, 32 €, CB). Pastille = polysomnographe prêté (bleu, rose, jaune, orange).</p>`;
   bindBasculeSite(app, renderComptaOnglet);
   { const pc=panneauAffichage(), sc=app.querySelector('[data-aff-compta]'); if(pc&&sc) pc.insertBefore(sc, pc.querySelector('.aff-sec-fin')); }
+  // l'ordre normal (par date, avec les séparations de mois et de semaine) est l'affichage par défaut :
+  // un ancien tri par la colonne Date est retiré (il masquait les séparations sans rien changer d'utile)
+  { const tb=((state.reglages||{}).tables||{}).compta; if(tb && tb.tri && /^(Date|Jour)$/.test(tb.tri.col||'')){ delete tb.tri; save(); } }
   tableReglable(app.querySelector('.cp-t'), 'compta', {fixes:['Patient'], cachees:['Date de naissance','N° de sécurité sociale','Médecin adresseur']});
+  { const t=app.querySelector('.cp-t'); if(t && t.classList.contains('tc-trie')){ const col=(((state.reglages||{}).tables||{}).compta||{}).tri?.col||'';
+    t.closest('.tablewrap').insertAdjacentHTML('beforebegin', `<div class="cp-tri-info">↕️ Tableau trié par « ${esc(col)} » : les séparations de mois et de semaine sont masquées. <button class="small" id="cp-tri-raz">Revenir à l’ordre par date</button></div>`);
+    app.querySelector('#cp-tri-raz').onclick=()=>{ const tb=((state.reglages||{}).tables||{}).compta; if(tb) delete tb.tri; save(); renderComptaOnglet(); }; } }
   app.querySelectorAll('[data-cvue]').forEach(b=>b.onclick=()=>{ viewCompta.vue=b.dataset.cvue; renderComptaOnglet(); });
   const allerA=(po,r)=>{ viewCompta.portee=po; if(r) viewCompta.ref=r; if(r) viewCompta.calMois=r.slice(0,7); renderComptaOnglet(); };
   app.querySelectorAll('[data-portee]').forEach(b=>b.onclick=()=>allerA(b.dataset.portee, b.dataset.portee==='an1'?today():null));
