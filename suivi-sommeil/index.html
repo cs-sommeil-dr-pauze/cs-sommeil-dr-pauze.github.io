@@ -516,9 +516,9 @@ body[data-page="consultations"] #app > .barre-options.bo-mini ~ .tab-outils{posi
 .duo-grille{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-start}
 .sem-grille{display:grid;grid-template-columns:repeat(2,calc(var(--mw) + 14px));gap:10px 20px;align-items:start}
 @media (max-width:1100px){.sem-grille{grid-template-columns:calc(var(--mw) + 14px)}}
-.sem-boite{border:1px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:10px;padding:0 6px 6px;background:var(--card);overflow:hidden}
-.sem-boite-t{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:color-mix(in srgb,var(--ink) 78%,transparent);padding:4px 10px;margin:0 -6px 4px;background:color-mix(in srgb,var(--ink) 9%,transparent);border-bottom:2px solid color-mix(in srgb,var(--ink) 40%,transparent)}
-.sem-boite-t b{margin-left:auto;font-size:11px;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:8px;padding:0 7px;color:var(--ink)}
+.sem-boite{border:1px solid var(--line);border-radius:10px;padding:0 6px 6px;background:var(--card);overflow:hidden}
+.sem-boite-t{display:flex;flex-direction:row-reverse;align-items:center;gap:8px;font-size:11px;font-weight:700;color:color-mix(in srgb,var(--ink) 82%,transparent);padding:3px 8px 2px;margin:0 -6px 4px;background:transparent;border-bottom:1.5px solid color-mix(in srgb,var(--ink) 82%,transparent)}
+.sem-boite-t b{margin-right:auto;font-size:11px;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:8px;padding:0 7px;color:var(--ink)}
 table.mini{flex:none}
 .cols-menu[hidden]{display:none}
 .a-informer-l{flex:none;font-size:11px;font-weight:600;color:#c2410c;background:color-mix(in srgb,#e8590c 14%,var(--card));border:1px solid color-mix(in srgb,#e8590c 40%,transparent);border-radius:999px;padding:0 8px;line-height:18px;white-space:nowrap}
@@ -607,8 +607,8 @@ tr.mois td{background:var(--mois-bg);color:#fff;font-weight:700;font-size:14.5px
 #t-consult tr.mois td{padding-top:8px;padding-bottom:9px}
 tr.mois:first-child td{border-top:0}
 tr.mois .fl{display:inline-block;width:14px}
-tr.sem-sep td{padding:0 10px !important;height:16px;line-height:15px;border:0 !important;border-top:2px solid color-mix(in srgb,var(--ink) 48%,transparent) !important;background:color-mix(in srgb,var(--ink) 9%,transparent) !important;font-size:10.5px;color:color-mix(in srgb,var(--ink) 72%,transparent);text-align:left;padding-left:34px !important;white-space:nowrap;overflow:hidden}
-tr.sem-sep span{font-weight:600;letter-spacing:.2px}
+tr.sem-sep td{padding:0 12px !important;height:12px;line-height:11px;border:0 !important;border-top:1.5px solid color-mix(in srgb,var(--ink) 82%,transparent) !important;background:transparent !important;font-size:10px;color:color-mix(in srgb,var(--ink) 80%,transparent);text-align:right;white-space:nowrap;overflow:visible}
+tr.sem-sep span{font-weight:600;letter-spacing:.2px;position:sticky;right:12px;float:right}
 tr.mois .mois-n{font-weight:400;font-size:12px;opacity:.85;margin-left:10px}
 table.fixed tr.mois td{overflow:visible}
 tr.mois .mois-ligne{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -2799,7 +2799,7 @@ function fillConsultRows(){
   const docsPar=documentsParPatient(), glisser=!simple && !vign && k==='date';
   const ligne=c=>{
     const st=c.statut||'rien', isPPC=c.traitement==='PPC';
-    const cls=[c.date&&c.date===today()?'row-auj':'', c.date&&c.date>today()?'row-futur':'', isPPC?'row-ppc':'', alerte(c)?'row-alerte':'', num(c.iah)>30?'row-iah30':'', st==='cr'?'row-cr':''].filter(Boolean).join(' ');
+    const cls=[c.date&&c.date===today()?'row-auj':'', c.date&&c.date>today()?'row-futur':'', alerte(c)?'row-alerte':'', num(c.iah)>30?'row-iah30':'', st==='cr'?'row-cr':''].filter(Boolean).join(' ');
     const cellules={
       _sel:`<td class="cell-sel" title="Cliquer pour cocher · glisser vers le haut ou le bas pour cocher plusieurs lignes · Maj+clic pour cocher une plage"><input type="checkbox" class="sel" ${view.sel.has(c.id)?'checked':''}></td>`,
       date:`<td class="${glisser?'td-glisse':''}">${glisser?'<span class="cp-poignee pt-poignee" title="Glisser pour déplacer la ligne (au milieu d’une autre date : la date change, ici et en comptabilité)">⋮⋮</span>':''}<button class="date-btn" data-date-menu title="${esc(fmtDate(c.date)||'Sans date')} — cliquer pour modifier (saisie ou calendrier)">${c.date?`<span class="dj">${jour3(c.date)}</span> ${esc(dateCourte(c.date))}`:'<span class="muted">jj/mm</span>'}</button></td>`,
