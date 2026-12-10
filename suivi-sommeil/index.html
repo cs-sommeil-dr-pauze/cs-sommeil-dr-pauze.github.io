@@ -474,6 +474,10 @@ body[data-page="consultations"] #app > .barre-options.bo-mini ~ .tab-outils{posi
 #t-consult input.iah-in{font-size:16px;font-weight:700}
 .st-cell{display:flex;align-items:center;gap:6px;min-width:0}
 .st-cell select{flex:1;min-width:0}
+.inf-a{border:1.5px solid #e8590c;background:color-mix(in srgb,#e8590c 12%,var(--card));color:#c2410c;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.inf-a:hover{background:color-mix(in srgb,#e8590c 22%,var(--card))}
+[data-theme="dark"] .inf-a{color:#ffa94d}
+.inf-ok{display:inline-flex;align-items:center;gap:3px}.inf-ok span{color:#2f9e44;font-weight:700;font-size:12px}
 .ct-vide{border:1px dashed var(--line);background:transparent;color:var(--muted);width:22px;height:22px;border-radius:50%;padding:0;line-height:18px;font-size:12px;cursor:pointer}
 .ct-vide:hover{border-color:var(--accent);color:var(--accent)}
 .ct-menu{position:fixed;z-index:60;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:5px;display:flex;flex-direction:column;gap:3px}
@@ -2214,7 +2218,12 @@ const MASQ_KEY='suiviSommeil_colsMasquees';
 let masqMem=null;
 function colsMasquees(){ if(masqMem) return masqMem; let a=[]; try{ a=JSON.parse(localStorage.getItem(MASQ_KEY))||[]; }catch(e){} return masqMem=new Set(a.filter(k=>k!=='_sel'&&k!=='nom')); }
 function basculerColonne(k, montrer){ const m=colsMasquees(); if(montrer) m.delete(k); else if(k!=='_sel'&&k!=='nom') m.add(k); try{ localStorage.setItem(MASQ_KEY, JSON.stringify([...m])); }catch(e){} }
-const colonnesVisibles = () => { const m=colsMasquees(); return colonnes().filter(c=>!m.has(c.k)); };
+// PMB et Somnum fonctionnent différemment : le dossier (Envoyer / Relance / Livret / Adressage / Dossier) n'existe qu'à Somnum ;
+// à PMB, la colonne « Informé » (résultats prêts → le patient doit prendre rendez-vous) suffit.
+const COLS_SOMNUM=['envoi','relance','livret','courrier','dossier'];
+const pmbSeul = () => !sitesTous() && siteActif()==='PG';
+const colonnesVisibles = () => { const m=colsMasquees(), pmb=pmbSeul();
+  return colonnes().filter(c=>!m.has(c.k) && !(pmb && COLS_SOMNUM.includes(c.k))).map(c=>pmb&&c.k==='info'?{...c, label:'Informé', w:Math.max(c.w||0,96)}:c); };
 const LIB_COL = c => c.label || (c.k==='_act'?'Actions':c.k);
 function sauverOrdre(keys){ ordreMem=keys.slice(); try{ localStorage.setItem(ORDRE_KEY, JSON.stringify(keys)); }catch(e){} }
 // Zone du haut (compteurs, boutons, filtres) repliable ; choix mémorisé
@@ -2796,7 +2805,11 @@ function fillConsultRows(){
         return `<td class="dos-c"><button class="dos-i${on?' on':''} dos-${f}" data-dos="${f}" aria-pressed="${on}" title="${on?oui+(estDate(dt)?' le '+fmtDate(dt):''):non} — cliquer pour ${on?'annuler':'cocher'}">${DOS_SVG[f]}</button></td>`; })()])),
       dossier:(()=>{ const pr=((state.rdv||{})[patientKey(c)]||{}).prep||{}, ok=dossierComplet(pr), manque=[!envoiFait(pr)&&'livret à envoyer', livretEtat(pr)!=='fait'&&'livret à recevoir', !pr.courrier&&'courrier d’adressage'].filter(Boolean);
         return `<td><span class="dos-p ${ok?'dos-ok':'dos-ko'}" title="${ok?'Dossier complet':'Manque : '+manque.join(', ')}">${ok?'✅ Complet':'⚠️ Incomplet'}</span></td>`; })(),
-      info:`<td><div class="contact">${c.info&&ICONES_CONTACT[c.info]?`<button class="ct on" data-ct-menu title="${c.info==='Doctolib'?'Prévenu par Doctolib':'Prévenu par téléphone'} — cliquer pour changer">${ICONES_CONTACT[c.info]}</button>`:`<button class="ct-vide" data-ct-menu title="Pas encore prévenu — cliquer pour choisir Doctolib ou téléphone">○</button>`}</div></td>`,
+      info:pmbSeul()?`<td><div class="contact">${c.info&&ICONES_CONTACT[c.info]
+          ?`<button class="ct on inf-ok" data-ct-menu title="Patient informé ${c.info==='Doctolib'?'par Doctolib':'par téléphone'} que ses résultats sont prêts — cliquer pour changer">${ICONES_CONTACT[c.info]}<span>✓</span></button>`
+          :aInformer(c)?`<button class="inf-a" data-ct-menu title="Résultats prêts : informer le patient qu'il doit prendre rendez-vous — cliquer pour noter Doctolib ou téléphone">📣 Informer</button>`
+          :`<button class="ct-vide" data-ct-menu title="Pas encore informé (résultats pas encore prêts) — cliquer pour noter Doctolib ou téléphone">○</button>`}</div></td>`
+      :`<td><div class="contact">${c.info&&ICONES_CONTACT[c.info]?`<button class="ct on" data-ct-menu title="${c.info==='Doctolib'?'Prévenu par Doctolib':'Prévenu par téléphone'} — cliquer pour changer">${ICONES_CONTACT[c.info]}</button>`:`<button class="ct-vide" data-ct-menu title="Pas encore prévenu — cliquer pour choisir Doctolib ou téléphone">○</button>`}</div></td>`,
       // statut : simple pastille (gris rien de fait, orange CR fait, vert terminé) ; un clic propose les trois
       statut:`<td><div class="st-cell"><button class="st-pastille st-p-${st}" data-st-menu title="${esc(ST_LABEL(st))} — cliquer pour changer"></button></div></td>`,
       traitement:`<td><select data-f="traitement">${TRAITEMENTS.map(t=>`<option value="${t}" ${t===(c.traitement||'')?'selected':''}>${t||'—'}</option>`).join('')}</select></td>`,
@@ -7814,7 +7827,7 @@ const lienInformerDoctolib = () => 'javascript:'+encodeURIComponent('('+informer
 // Patients à informer, une ligne par patient (avec sa date de naissance si elle est connue : elle évite les homonymes)
 function patientsAInformer(){
   const m=new Map();
-  for(const c of state.consults){ if(!aInformer(c) || !c.nom) continue; const k=patientKey(c); if(m.has(k)) continue;
+  for(const c of state.consults){ if(!aInformer(c) || !c.nom || c.analyse==='PSG') continue; const k=patientKey(c); if(m.has(k)) continue; // PMB seulement (message « Résultat de polygraphie »)
     const dn=(state.rdv&&state.rdv[k]&&state.rdv[k].ddn)||'', ddn=/^\d{4}-\d{2}-\d{2}$/.test(dn)?dn.split('-').reverse().join('/'):'';
     m.set(k,{k, nom:c.nom, prenom:c.prenom||'', ddn, date:dateExamen(c)||c.date||''}); }
   return [...m.values()].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
