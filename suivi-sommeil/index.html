@@ -1645,7 +1645,7 @@ let state = load();
 function load(){
   try{
     const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if(s && Array.isArray(s.consults)) return migrer({consults:s.consults, ppc:s.ppc||{}, oam:s.oam||{}, complexes:s.complexes||{}, distincts:s.distincts||[], reglages:s.reglages||{}, rdv:s.rdv||{}, modifie:s.modifie||0, comptaClos:s.comptaClos||{}, comptaSuppr:s.comptaSuppr||[]}); // clôtures de comptabilité : toujours relues
+    if(s && Array.isArray(s.consults)) return migrer({consults:s.consults, ppc:s.ppc||{}, oam:s.oam||{}, complexes:s.complexes||{}, distincts:s.distincts||[], reglages:s.reglages||{}, rdv:s.rdv||{}, modifie:s.modifie||0, comptaClos:s.comptaClos||{}, comptaDeclos:s.comptaDeclos||{}, comptaSuppr:s.comptaSuppr||[]}); // clôtures de comptabilité : toujours relues
   }catch(e){}
   return {consults:[], ppc:{}, oam:{}, complexes:{}, distincts:[], rdv:{}};
 }
@@ -5098,14 +5098,14 @@ function supprimerConsults(liste){
   const enAttente=state.comptaSuppr=state.comptaSuppr||[];
   for(const c of liste){ const k=patientKey(c), id='ex:'+c.id, o=(state.rdv||{})[k]||{};
     const dC=((o.compta||{})[id]||{}).date||dateExamen(c)||c.date;
-    if(estDate(dC) && moisClos(c.analyse, dC)) continue; // période clôturée : la ligne de comptabilité reste, à tout jamais
+    if(estDate(dC) && moisClos(c.analyse, dC)) continue; // période clôturée : la ligne de comptabilité reste (seul un déverrouillage manuel rouvre la période)
     if(c.nom && c.analyse!=='?' && estDate(dateExamen(c)||c.date)) enAttente.push({k, id, c:JSON.parse(JSON.stringify(c)), le:today()}); }
   const ids=new Set(liste.map(c=>c.id)); state.consults=state.consults.filter(c=>!ids.has(c.id));
 }
 const libLigneSuppr = x => `${esc(x.c.nom)} ${esc(x.c.prenom||'')} · ${x.c.analyse==='PSG'?'PSG (polysomnographie)':'PV (polygraphie)'} du ${fmtDate(dateExamen(x.c)||x.c.date)}${(()=>{ const d=(((state.rdv||{})[x.k]||{}).compta||{})[x.id]||{}; return d.fact?` · facturé ${esc(d.fact)} €`:''; })()}`;
 let supprPlusTard=0;
 function verifierSupprCompta(){
-  // une ligne d'une période clôturée n'est jamais retirée (sécurité, même pour d'anciennes demandes en attente)
+  // une ligne d'une période clôturée n'est jamais retirée automatiquement (même pour d'anciennes demandes en attente)
   if((state.comptaSuppr||[]).length){ const av=state.comptaSuppr.length; state.comptaSuppr=state.comptaSuppr.filter(x=>{ const d=(((state.rdv||{})[x.k]||{}).compta||{})[x.id]||{}, dt=d.date||dateExamen(x.c)||x.c.date; return !(estDate(dt) && moisClos(x.c.analyse, dt)); }); if(state.comptaSuppr.length!==av) save(); }
   const L=state.comptaSuppr||[]; if(!L.length || Date.now()<supprPlusTard || document.querySelector('.suppr-compta')) return;
   const fond=document.createElement('div'); fond.className='cr-modal';
@@ -5147,13 +5147,19 @@ function supprimerLigneCompta(a){
 // 1) Toute ligne nouvelle (ou dont la date, le type ou le lieu a changé, par ex. depuis l'onglet Patients) est « à vérifier » :
 //    visible mais NON comptée (totaux, bandeaux, statistiques, graphiques, exports) tant qu'elle n'est pas intégrée à la main.
 // 2) Un mois validé est CLÔTURÉ : ses lignes sont figées (copie conservée) ; ce qui change ensuite dans les dossiers ne le modifie pas.
-//    La clôture est DÉFINITIVE : aucun déblocage possible, rien ne peut plus la modifier (ni suppression d'un patient,
-//    ni import, ni restauration de sauvegarde, ni reprise des données d'un autre ordinateur : les clôtures sont toujours conservées).
+//    Rien d'automatique ne peut la modifier (suppression d'un patient, import, restauration, reprise des données d'un autre
+//    ordinateur : les clôtures sont toujours conservées). Seul un DÉVERROUILLAGE MANUEL (double confirmation) la rouvre ;
+//    il est mémorisé (state.comptaDeclos) pour qu'une ancienne sauvegarde ou un autre ordinateur ne la referme pas.
 const sigActe = a => a.date+'|'+a.type+'|'+a.site;
 const moisCle = (site, d) => site+'|'+String(d||'').slice(0,7);
 const clotures = () => state.comptaClos||{};
 // réunit les clôtures d'ici et celles d'une autre source ; une période déjà clôturée ici garde SA version figée
-function fusionClotures(ici, autre){ const C={...(autre||{})}; for(const [k,v] of Object.entries(ici||{})) C[k]=v; return C; }
+const tClos = c => c.t || Date.parse((c.le||'1970-01-01')+'T00:00') || 0;
+// ici / autre = {comptaClos, comptaDeclos} ; une clôture est gardée sauf si elle a été déverrouillée APRÈS avoir été faite
+function fusionClotures(ici, autre){
+  const D={...((autre||{}).comptaDeclos||{})}; for(const [k,v] of Object.entries((ici||{}).comptaDeclos||{})) D[k]=Math.max(v, D[k]||0);
+  const C={}; for(const src of [(autre||{}).comptaClos||{}, (ici||{}).comptaClos||{}]) for(const [k,v] of Object.entries(src)) if(!(D[k]>=tClos(v))) C[k]=v;
+  return {comptaClos:C, comptaDeclos:D}; }
 // une période clôturée = un mois (« 2026-12 »), une semaine (« S|lundi ») ou un jour (« J|date ») ; clé = site|période
 const unitesDe = d => [String(d||'').slice(0,7), 'S|'+clePeriode(d,'semaine'), 'J|'+d];
 const closDe = (site, d) => { const C=clotures(); return d ? unitesDe(d).map(u=>C[site+'|'+u]).filter(Boolean) : []; };
@@ -5202,7 +5208,7 @@ function ecarterActes(A){ for(const a of A){ const o=rdvInfo(a.k); o.compta=o.co
 // Points d'attention d'une ligne à vérifier
 function alertesActe(a, tous){
   const W=[], nn=norm(a.e.nom||''), np=norm(a.e.prenom||''), T=today();
-  if(moisClos(a.site, a.date)) W.push({g:3, t:'🔒 période clôturée définitivement : ne peut pas être intégrée (à écarter)'});
+  if(moisClos(a.site, a.date)) W.push({g:3, t:'🔒 période clôturée : à déverrouiller (action manuelle) pour l’intégrer'});
   if(a.date.slice(0,7)<T.slice(0,7)) W.push({g:2, t:`📅 dans un mois passé (${nomMois(a.date.slice(0,7))})`});
   const dbl=tous.find(x=>x!==a && !x.d.masque && x.site===a.site && x.date===a.date && x.type===a.type
     && (x.k===a.k || (nn && norm(x.e.nom||'')===nn) || (np && norm(x.e.prenom||'')===np && norm(x.e.nom||'').slice(0,3)===nn.slice(0,3))));
@@ -5251,18 +5257,18 @@ function boutonCloture(site, portee, ref){
   if(!M.length || debutUnite(M[0])>T) return `<span class="cp-clos-i" title="Période à venir : rien à clôturer">🔓 ouvert</span>`;
   const E=M.map(u=>etatUnite(site,u)), nClos=E.filter(Boolean).length;
   if(nClos===M.length){
-    if(E.every(e=>!e.propre)) return `<span class="cp-clos-i on" title="Cette période fait partie d’une période plus large clôturée définitivement">🔒 Comprise dans une période clôturée</span>`;
+    if(E.every(e=>!e.propre)) return `<span class="cp-clos-i on" title="Cette période fait partie d’une période plus large clôturée (déverrouillable seulement depuis celle-ci)">🔒 Comprise dans une période clôturée</span>`;
     const le=E.filter(e=>e.propre).map(e=>e.le).sort().pop();
-    return `<span class="cp-clos-i on" title="Comptabilité figée définitivement : elle ne peut plus être débloquée ni modifiée ; les changements faits dans les dossiers ne la touchent pas">🔒 ${L[2]} le ${fmtDate(le)} · définitif</span>`; }
-  return `<button class="small cp-clore" data-clore title="Vérifier puis figer DÉFINITIVEMENT la comptabilité de ${L[1]} (aucun déblocage possible)">🔒 Valider et clôturer ${L[0]}${portee==='annee'&&nClos?` (${nClos}/${M.length} mois déjà clos)`:''}</button>`;
+    return `<span class="cp-clos-i on" title="Comptabilité figée : les changements faits dans les dossiers ne la touchent pas">🔒 ${L[2]} le ${fmtDate(le)}</span><button class="small cp-declore" data-declore title="Rouvrir cette période clôturée (action manuelle, avec avertissement)">🔓 Déverrouiller…</button>`; }
+  return `<button class="small cp-clore" data-clore title="Vérifier puis figer la comptabilité de ${L[1]}">🔒 Valider et clôturer ${L[0]}${portee==='annee'&&nClos?` (${nClos}/${M.length} mois déjà clos)`:''}</button>`;
 }
 // petit verrou dans le filet de chaque semaine (vues sur plusieurs semaines)
 function verrouSemaine(site, s){
   if(s>today()) return '';
   const e=etatUnite(site, 'S|'+s);
-  if(e && e.propre) return `<span class="cp-sem-v on" title="Semaine clôturée définitivement le ${fmtDate(e.le)}">🔒</span>`;
+  if(e && e.propre) return `<button class="cp-sem-v on" data-declore-sem="${s}" title="Semaine clôturée le ${fmtDate(e.le)} — cliquer pour la déverrouiller (avec avertissement)">🔒</button>`;
   if(e) return `<span class="cp-sem-v on" title="Comprise dans une période clôturée">🔒</span>`;
-  return `<button class="cp-sem-v" data-clore-sem="${s}" title="Valider et clôturer cette semaine — définitif">🔓 clôturer</button>`;
+  return `<button class="cp-sem-v" data-clore-sem="${s}" title="Valider et clôturer cette semaine">🔓 clôturer</button>`;
 }
 function cloturer(site, M){
   const tous=actesCompta().filter(a=>a.site===site), dans=a=>M.some(u=>dansUnite(u,a.date));
@@ -5273,17 +5279,35 @@ function cloturer(site, M){
   const lignes=u=>tous.filter(a=>!a.fige && dansUnite(u,a.date));
   const res=aClore.map(u=>{ const l=lignes(u).filter(a=>!a.d.masque); return {u, n:l.length, f:l.reduce((t,a)=>t+nbEuro(a.e.fact),0), r:l.reduce((t,a)=>t+nbEuro(a.e.regl),0)}; });
   if(!aClore.length) return;
-  if(!confirm(`Clôturer la comptabilité ${LIB_ANALYSE[site]} :\n\n${res.map(x=>`• ${libUnite(x.u)} : ${x.n} acte(s), facturé ${fmtEuro(x.f)}${site==='PSG'?`, réglé ${fmtEuro(x.r)}`:''}`).join('\n')}\n\n⚠️ CLÔTURE DÉFINITIVE : la période sera figée à tout jamais. Elle ne pourra plus être débloquée ni modifiée ; ce qui est ajouté, changé ou supprimé ensuite (onglet Patients, imports, suppression d’un patient…) ne la touchera pas.`)) return;
-  if(!confirm(`Dernière confirmation : clôturer définitivement ${res.map(x=>libUnite(x.u)).join(', ')} (${LIB_ANALYSE[site]}) ?\n\nCette action est IRRÉVERSIBLE.`)) return;
+  if(!confirm(`Clôturer la comptabilité ${LIB_ANALYSE[site]} :\n\n${res.map(x=>`• ${libUnite(x.u)} : ${x.n} acte(s), facturé ${fmtEuro(x.f)}${site==='PSG'?`, réglé ${fmtEuro(x.r)}`:''}`).join('\n')}\n\nUne fois clôturée, la période est figée : ce qui est ajouté, changé ou supprimé ensuite (onglet Patients, imports, suppression d’un patient…) ne la touche pas. Seul un déverrouillage manuel, de votre part, pourra la rouvrir.`)) return;
   av.forEach(a=>{ const o=rdvInfo(a.k); o.compta[a.id]={...o.compta[a.id], aValider:false}; });
   const C={...clotures()};
   for(const u of aClore){ const l=actesCompta().filter(a=>a.site===site && !a.fige && dansUnite(u,a.date)), x=l.filter(a=>!a.d.masque);
-    C[site+'|'+u]={le:today(), n:x.length, fact:x.reduce((t,a)=>t+nbEuro(a.e.fact),0), regl:x.reduce((t,a)=>t+nbEuro(a.e.regl),0),
+    C[site+'|'+u]={le:today(), t:Date.now(), n:x.length, fact:x.reduce((t,a)=>t+nbEuro(a.e.fact),0), regl:x.reduce((t,a)=>t+nbEuro(a.e.regl),0),
       lignes:l.map(a=>({k:a.k, id:a.id, date:a.date, type:a.type, site:a.site, sig:a.sig, d:{...a.d, aValider:false}, e:{...a.e}, sous:a.sous||'', manuel:a.manuel||'', visite:a.visite, visiteSite:a.visiteSite, visitePG:a.visitePG||0, visitePSG:a.visitePSG||0, passMan:!!a.passMan,
         auto:a.auto, natDef:a.natDef||'', polyPMB:!!a.polyPMB, iah:a.iah||'', consId:a.cons?a.cons.id:'', c:{id:a.c.id, nom:a.c.nom, prenom:a.c.prenom||'', adresseur:a.c.adresseur||'', analyse:a.c.analyse||'', traitement:a.c.traitement||'', prestataire:a.c.prestataire||''}}))}; }
   state.comptaClos=C; save(); toast(`🔒 ${aClore.length>1?aClore.length+' périodes clôturées':libUnite(aClore[0])+' : clôturé'}`); renderComptaOnglet();
 }
-// (pas de déblocage : une clôture est définitive)
+// Déverrouillage : uniquement par une action manuelle, après un avertissement clair et une double confirmation
+function decloturer(site, M){
+  const C={...clotures()}, cles=M.map(u=>site+'|'+u).filter(k=>C[k]);
+  if(!cles.length){ toast('🔒 Cette période fait partie d’une période plus large clôturée : déverrouillez celle-ci'); return; }
+  const unites=cles.map(k=>k.slice(site.length+1)), lib=unites.length>1?`${unites.length} périodes`:libUnite(unites[0]);
+  const tous=actesCompta().filter(a=>a.site===site), dans=a=>unites.some(u=>dansUnite(u,a.date));
+  const ec=tous.filter(a=>a.fige && a.ecart && dans(a)), nv=tous.filter(a=>a.nouveau && dans(a));
+  const fig=cles.reduce((t,k)=>t+(C[k].n||0),0), fact=cles.reduce((t,k)=>t+(C[k].fact||0),0);
+  const msg=`⚠️ DÉVERROUILLER UNE COMPTABILITÉ DÉJÀ CLÔTURÉE — ${lib} (${LIB_ANALYSE[site]})\n\n`
+    +`Cette période avait été vérifiée et clôturée (${fig} acte(s), facturé ${fmtEuro(fact)}).\n`
+    +`En la déverrouillant, elle sera de nouveau calculée d’après les dossiers des patients : ses lignes, ses montants et ses totaux RISQUENT DE CHANGER, et les chiffres déjà arrêtés pour cette période pourront ne plus être les mêmes.`
+    +(ec.length?`\n\n${ec.length} ligne(s) ont changé depuis la clôture et prendront leur nouvel état :\n${ec.slice(0,12).map(a=>`• ${a.e.nom} ${a.e.prenom||''} · ${COMPTA_TYPES[a.type]||a.type} du ${fmtDate(a.date)} — ${a.ecart}`).join('\n')}${ec.length>12?'\n…':''}`:'')
+    +(nv.length?`\n\n🆕 ${nv.length} ligne(s) ajoutée(s) depuis apparaîtront « à vérifier ».`:'')
+    +`\n\nContinuer ?`;
+  if(!confirm(msg)) return;
+  if(!confirm(`Dernière confirmation : déverrouiller ${lib} (${LIB_ANALYSE[site]}) ?\n\nPensez à la re-clôturer une fois les corrections faites.`)) return;
+  const D={...(state.comptaDeclos||{})}, t=Date.now();
+  cles.forEach(k=>{ delete C[k]; D[k]=t; }); state.comptaClos=C; state.comptaDeclos=D; save();
+  toast(`🔓 ${lib} déverrouillé(e) : modifiable — pensez à re-clôturer`); renderComptaOnglet();
+}
 function renderComptaOnglet(){
   setTimeout(verifierSupprCompta, 0); fermerHistPassages();
   if(viewCompta.vue==='stats') return renderStatsCompta();
@@ -5384,7 +5408,7 @@ function renderComptaOnglet(){
   const tb=app.querySelector('.cp-t tbody');
   app.querySelectorAll('tr[data-id]').forEach(tr=>{ const k=tr.dataset.k, id=tr.dataset.id, a=L.find(x=>x.k===k&&x.id===id&&!!x.fige===(tr.dataset.fige==='1'));
     if(a&&a.fige){ tr.classList.add('cp-fige'); tr.querySelectorAll('input,select,button:not([data-fiche])').forEach(x=>x.disabled=true);
-      const g=tr.querySelector('.cp-gauche'); g&&g.insertAdjacentHTML('beforeend', `<span class="cp-tag cp-tag-fige" title="Période clôturée définitivement : ligne figée, non modifiable">🔒</span>${a.ecart?`<span class="cp-tag cp-tag-ecart" title="Depuis la clôture : ${esc(a.ecart)}. Sans effet : la ligne reste comptée telle qu’elle a été clôturée (définitif).">⚠️</span>`:''}`);
+      const g=tr.querySelector('.cp-gauche'); g&&g.insertAdjacentHTML('beforeend', `<span class="cp-tag cp-tag-fige" title="Période clôturée : ligne figée (déverrouiller la période pour la modifier)">🔒</span>${a.ecart?`<span class="cp-tag cp-tag-ecart" title="Depuis la clôture : ${esc(a.ecart)}. Sans effet : la ligne reste comptée telle qu’elle a été clôturée.">⚠️</span>`:''}`);
       const x=tr.querySelector('[data-suppr]'); if(x) x.style.visibility='hidden'; }
     if(a&&a.nouveau){ tr.classList.add('cp-nouveau'); const g=tr.querySelector('.cp-gauche');
       g&&g.insertAdjacentHTML('beforeend', `<button class="cp-tag cp-tag-nv" data-nv title="${a.raison==='modifiee'?'Modifiée depuis l’onglet Patients':a.raison==='apresCloture'?'Ajoutée après la clôture du mois':'Nouvelle ligne'} : ne compte pas encore — cliquer pour vérifier">🆕 à vérifier</button>`);
@@ -5445,7 +5469,7 @@ function renderComptaOnglet(){
     // ce qui permet aussi de réordonner des lignes du même jour (heures différentes)
     tr.ondrop=e=>{ e.preventDefault(); const bas=enBas(e); nettoyer();
       const idS=e.dataTransfer.getData('text/plain'), src=L.find(x=>x.id===idS && !x.fige && tb.querySelector(`tr.cp-glisse[data-id="${CSS.escape(idS)}"]`)?.dataset.k===x.k) || L.find(x=>x.id===idS && !x.fige); if(!src||src===a) return;
-      if(a.fige || moisClos(src.site, src.date)){ toast('🔒 Période clôturée définitivement : ses lignes ne peuvent plus être déplacées'); return; }
+      if(a.fige || moisClos(src.site, src.date)){ toast('🔒 Période clôturée : déverrouillez-la pour déplacer des lignes'); return; }
       const N=L.filter(x=>x!==src); N.splice(N.indexOf(a)+(bas?1:0), 0, src);
       const dt=a.date, change=src.date!==dt;
       numeroterJour(dt, N.filter(x=>x===src || x.date===dt));
@@ -5456,6 +5480,8 @@ function renderComptaOnglet(){
   const vb=app.querySelector('#cp-verif-btn'); if(vb) vb.onclick=()=>fenetreVerifCompta(site);
   const bc=app.querySelector('[data-clore]'); if(bc) bc.onclick=()=>cloturer(site, moisDePortee(portee, ref));
   app.querySelectorAll('[data-clore-sem]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); cloturer(site, ['S|'+b.dataset.cloreSem]); });
+  const bd=app.querySelector('[data-declore]'); if(bd) bd.onclick=()=>decloturer(site, moisDePortee(portee, ref));
+  app.querySelectorAll('[data-declore-sem]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); decloturer(site, ['S|'+b.dataset.decloreSem]); });
   // à l'arrivée : lignes douteuses (doublon, mois passé, mois clôturé) → la fenêtre de vérification s'ouvre une fois par session
   if(!verifCptVue && nvSite.some(a=>alertesActe(a, tous).some(w=>w.g>=2))){ verifCptVue=true; setTimeout(()=>{ if(!document.querySelector('.cr-modal')) fenetreVerifCompta(site); }, 400); }
 
@@ -5684,7 +5710,7 @@ function ajouterActe(site){
       const cn={id:uid(), date:examen?date:'', nom:nom.toUpperCase(), prenom:capName(prenom||''), iah:'', analyse:site, info:'', statut:'rien', traitement:'', prestataire:'', commentaire:''};
       state.consults.push(regleStatut(cn));
       if(!examen){ const o=rdvInfo(patientKey(cn)); o.actes=[...(o.actes||[]), {id:uid(), date, type, lib:f.lib.value.trim(), site}]; } }
-    save(); fond.remove(); viewCompta.mois=date.slice(0,7); renderComptaOnglet(); toast(moisClos(site, date)?'Ligne ajoutée — période clôturée définitivement : elle ne sera pas comptée':'Ligne ajoutée : 🆕 à vérifier puis intégrer pour qu’elle compte'); };
+    save(); fond.remove(); viewCompta.mois=date.slice(0,7); renderComptaOnglet(); toast(moisClos(site, date)?'Ligne ajoutée — période clôturée : elle ne sera comptée qu’après déverrouillage et vérification':'Ligne ajoutée : 🆕 à vérifier puis intégrer pour qu’elle compte'); };
 }
 // ---- Statistiques de la comptabilité : par jour, semaine, mois, trimestre, semestre ou année ; mesures au choix (mémorisées)
 const STAT_GRAINS=[['jour','Jour'],['semaine','Semaine'],['mois','Mois'],['trimestre','3 mois'],['semestre','6 mois'],['annee','Année']];
@@ -9401,8 +9427,8 @@ document.getElementById('file-import').onchange=async e=>{
     const s=JSON.parse(await f.text());
     if(!Array.isArray(s.consults)) throw 0;
     if(!confirm(`Restaurer cette sauvegarde (${s.consults.length} consultations) ? Les données actuelles seront remplacées.`)) return;
-    const closIci=state.comptaClos||{};
-    state=migrer({consults:s.consults, ppc:s.ppc||{}, oam:s.oam||{}, complexes:s.complexes||{}, distincts:s.distincts||[], reglages:s.reglages||{}, rdv:s.rdv||{}, modifie:s.modifie||0, comptaClos:fusionClotures(closIci, s.comptaClos), comptaSuppr:s.comptaSuppr||[]}); save(); render(); toast('Sauvegarde restaurée ✔');
+    const closIci={comptaClos:state.comptaClos, comptaDeclos:state.comptaDeclos};
+    state=migrer({consults:s.consults, ppc:s.ppc||{}, oam:s.oam||{}, complexes:s.complexes||{}, distincts:s.distincts||[], reglages:s.reglages||{}, rdv:s.rdv||{}, modifie:s.modifie||0, ...fusionClotures(closIci, s), comptaSuppr:s.comptaSuppr||[]}); save(); render(); toast('Sauvegarde restaurée ✔');
   }catch(_){ alert('Fichier de sauvegarde invalide.'); }
   e.target.value='';
 };
@@ -10629,8 +10655,8 @@ function proposerReprise(h, der){
   b.querySelector('#sync-garder').onclick=()=>{ b.remove(); sauvegarderDansDossier(true, true); };
 }
 function reprendreSauvegarde(d){
-    const ancien=state.reglages||{}, closIci=state.comptaClos||{};
-    state=migrer({consults:d.consults, ppc:d.ppc||{}, oam:d.oam||{}, complexes:d.complexes||{}, distincts:d.distincts||[], reglages:d.reglages||{}, rdv:d.rdv||{}, modifie:d.modifie||0, comptaClos:fusionClotures(closIci, d.comptaClos), comptaSuppr:d.comptaSuppr||[]});
+    const ancien=state.reglages||{}, closIci={comptaClos:state.comptaClos, comptaDeclos:state.comptaDeclos};
+    state=migrer({consults:d.consults, ppc:d.ppc||{}, oam:d.oam||{}, complexes:d.complexes||{}, distincts:d.distincts||[], reglages:d.reglages||{}, rdv:d.rdv||{}, modifie:d.modifie||0, ...fusionClotures(closIci, d), comptaSuppr:d.comptaSuppr||[]});
     // réglages propres à cet ordinateur (dossiers choisis ici) conservés
     state.reglages={...state.reglages, syncBase:d.modifie||0, sauvegardeAuto:{...(ancien.sauvegardeAuto||{}), derniere:new Date().toISOString()}, ...(ancien.dossierCR?{dossierCR:{...(state.reglages.dossierCR||{}), ...ancien.dossierCR, vus:{...((state.reglages.dossierCR||{}).vus||{}), ...(ancien.dossierCR.vus||{})}}}:{})};
     save(); sauvAttente=false; render();
