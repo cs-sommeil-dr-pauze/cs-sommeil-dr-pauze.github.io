@@ -1152,6 +1152,32 @@ table.tc-trie tr.cp-ban{display:none}
 .cp-polyc{text-align:center}
 .cp-pastille{display:inline-block;width:18px;height:18px;border-radius:50%;background:var(--pc);border:2px solid rgba(0,0,0,.25);padding:0;cursor:pointer;vertical-align:middle}
 .cp-pastille.vide{background:transparent;border:2px dashed var(--muted)}
+.sv2-coord{display:inline-flex;flex-direction:column;gap:2px;min-width:0}.sv2-coord .sv2-mail{overflow-wrap:anywhere;font-size:12px}
+.cp-pastille.poly-mini{width:9px;height:9px;border-width:1px;flex:none}
+.cp-pastille.poly-moy{width:13px;height:13px;border-width:1.5px}
+.cp-pastille.poly-mini.vide{opacity:.45}.cp-pastille.poly-mini.vide:hover{opacity:1}
+.nom-cell .poly-mini{margin-right:5px}
+.fp-poly{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}.fp-poly-i{display:inline-flex;align-items:center;gap:6px}
+.poly-p:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* Passages PMB / Somnum (comptabilité) */
+.cp-vis{cursor:pointer;white-space:nowrap;text-align:center}
+.cp-vis-n{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;font-size:10px;font-weight:700;line-height:1;color:var(--muted);border:1px solid color-mix(in srgb,var(--muted) 55%,transparent);background:transparent}
+.cp-vis-n.prem{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 60%,transparent)}
+.cp-vis:hover .cp-vis-n{background:color-mix(in srgb,var(--accent) 15%,transparent)}
+.cp-vis.cp-vis-man .cp-vis-n{border-style:dashed}
+.cp-passhist{position:fixed;z-index:9998;background:var(--card,#fff);border:1px solid var(--line,#ccc);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.28);padding:9px 11px;font-size:12.5px;min-width:280px;max-width:420px;max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.cp-ph-t{display:flex;flex-direction:column;gap:1px}
+.cp-ph-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.cp-ph-l li{display:grid;grid-template-columns:20px 76px 98px 1fr;align-items:center;gap:6px;padding:3px 5px;border-radius:6px}
+.cp-ph-l li.cour{background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:600}
+.cp-ph-l li.futur{opacity:.7}.cp-ph-l li em{color:var(--muted);font-weight:400}
+.cp-ph-s{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.cp-ph-s .logo-an,.cp-ph-s img{height:12px}
+.cp-ph-d{font-variant-numeric:tabular-nums}
+.cp-passmenu{position:fixed;z-index:9999;background:var(--card,#fff);border:1px solid var(--line,#ccc);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:13px;min-width:230px}
+.cp-passmenu label{display:flex;align-items:center;justify-content:space-between;gap:10px}.cp-passmenu input{width:58px}
+/* En-têtes de tableaux qui restent visibles au défilement (décalage posé par suivreEntetes) */
+table.t-ent-fixe>thead th{background:var(--card)}
+table.t-ent-fixe.t-ent-decale>thead th{z-index:6;box-shadow:0 2px 0 var(--line)}
 .cp-polymenu{position:fixed;z-index:9999;background:var(--card,#fff);border:1px solid var(--border,#ccc);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:6px;display:flex;flex-direction:column;gap:2px}
 .cp-polymenu button{display:flex;align-items:center;gap:8px;border:0;background:none;padding:5px 10px;border-radius:6px;cursor:pointer;text-transform:capitalize;color:inherit;font:inherit;text-align:left}
 .cp-polymenu button:hover{background:rgba(127,127,127,.15)}
@@ -1619,7 +1645,7 @@ let state = load();
 function load(){
   try{
     const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if(s && Array.isArray(s.consults)) return migrer({consults:s.consults, ppc:s.ppc||{}, oam:s.oam||{}, complexes:s.complexes||{}, distincts:s.distincts||[], reglages:s.reglages||{}, rdv:s.rdv||{}, modifie:s.modifie||0});
+    if(s && Array.isArray(s.consults)) return migrer({consults:s.consults, ppc:s.ppc||{}, oam:s.oam||{}, complexes:s.complexes||{}, distincts:s.distincts||[], reglages:s.reglages||{}, rdv:s.rdv||{}, modifie:s.modifie||0, comptaClos:s.comptaClos||{}, comptaSuppr:s.comptaSuppr||[]}); // clôtures de comptabilité : toujours relues
   }catch(e){}
   return {consults:[], ppc:{}, oam:{}, complexes:{}, distincts:[], rdv:{}};
 }
@@ -2013,7 +2039,7 @@ function renderCalendrier(){
     const nPG=l.length, ferie=estFerie(d), abs=!!absences[d];
     const cls=['cal-j', we?'we':'', d===auj?'auj':'', aVerif.has(d)?'averif':'', ferie?'ferie':'', abs?'absent':'', l.some(trouve)?'trouve':''].filter(Boolean).join(' ');
     return `<div class="${cls}" data-d="${d}"><div class="cal-t"><b>${j}</b>${avecMois?`<span class="muted">${x.toLocaleDateString('fr-FR',{month:'short',year:'numeric'})}</span>`:''}${ferie?'<span class="cal-tag">férié</span>':''}${abs?'<span class="cal-tag cal-tag-abs">🏖️ Absence</span>':''}${aVerif.has(d)?`<span class="cal-tag warn" title="Jour de semaine avec ${nPG?'une seule polygraphie':'aucune polygraphie'} notée">${nPG?'1 seul':'aucun'} — à vérifier</span>`:ok[d]&&!we&&nPG<ANALYSES_PAR_JOUR?'<span class="cal-tag" title="Confirmé normal">✔ normal</span>':''}</div>
-        ${l.map(c=>`<button class="cal-p${trouve(c)?' trouve':''}" data-id="${c.id}" title="Ouvrir la fiche du patient${c.statut==='termine'?' — dossier terminé':''}">${c._ev?`<span class="cal-ev ev-${c._ev}" title="${esc(c._lib||LIB_EV[c._ev])}">${esc(LIB_EV[c._ev])}</span>`:''}${prestaDe.has(patientKey(c))?logoPresta(prestaDe.get(patientKey(c))):''}<span class="cal-nom"><b>${esc(c.nom)}</b> ${esc(c.prenom||'')}</span>${c.statut==='termine'?'<span class="cal-fait" title="Terminé">✔</span>':''}<span class="cal-iah ${classeIAH(c.iah)}">${esc(c.iah)||'—'}</span></button>`).join('')}
+        ${l.map(c=>`<button class="cal-p${trouve(c)?' trouve':''}" data-id="${c.id}" title="Ouvrir la fiche du patient${c.statut==='termine'?' — dossier terminé':''}">${c._ev?`<span class="cal-ev ev-${c._ev}" title="${esc(c._lib||LIB_EV[c._ev])}">${esc(LIB_EV[c._ev])}</span>`:''}${c._ev==='PSG'?pastillePoly(c,'poly-mini'):''}${prestaDe.has(patientKey(c))?logoPresta(prestaDe.get(patientKey(c))):''}<span class="cal-nom"><b>${esc(c.nom)}</b> ${esc(c.prenom||'')}</span>${c.statut==='termine'?'<span class="cal-fait" title="Terminé">✔</span>':''}<span class="cal-iah ${classeIAH(c.iah)}">${esc(c.iah)||'—'}</span></button>`).join('')}
         <div class="cal-act">${aVerif.has(d)?'<button class="small cal-ajout fort" data-ajout title="Ajouter un patient oublié ce jour-là">➕ Patient</button><button class="small cal-ok" data-ok title="Ne plus signaler ce jour">✔ C’est normal</button>':!we?'<button class="small cal-ajout" data-ajout title="Ajouter un patient ce jour-là">+</button>':''}${we?'':abs?'<button class="small cal-abs on" data-abs title="Ce jour n’est plus une absence">✕ Absence</button>':`<button class="small cal-abs${aVerif.has(d)?' fort':''}" data-abs title="Noter ce jour comme une absence (il ne sera plus signalé à vérifier)">🏖️ Absence</button>`}</div></div>`;
   };
   // Taux de remplissage : examens / (2 par jour de semaine travaillé), hors week-ends, jours fériés et absences ;
@@ -2117,6 +2143,7 @@ function renderCalendrier(){
   if(view.calFocus){ view.calFocus=false; iq.focus(); iq.setSelectionRange(iq.value.length, iq.value.length); }
   if(view.calCible){ const el=app.querySelector(`.cal-main .cal-j[data-d="${view.calCible}"]`); view.calCible=null; if(el) requestAnimationFrame(()=>flash(el)); }
   app.querySelectorAll('.cal-p').forEach(b=>b.onclick=()=>{ const c=state.consults.find(x=>x.id===b.dataset.id); if(c) fichePatient(c); });
+  bindPastillesPoly(app, ()=>renderCalendrier());
   app.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>marquerJoursOK([b.closest('.cal-j').dataset.d]));
   app.querySelectorAll('[data-abs]').forEach(b=>b.onclick=()=>basculerAbsence(b.closest('.cal-j').dataset.d));
   // Ajout d'un patient oublié, directement dans la case du jour (polygraphie PMB, « Rien de fait »)
@@ -2139,7 +2166,7 @@ function renderCalendrier(){
 /* ============ Vue 1 : tableau des consultations ============ */
 // Colonnes (largeurs par défaut en pixels, réglables à la souris et mémorisées dans ce navigateur)
 const COLS=[{k:'_sel',label:'',w:30},{k:'date',label:'Date',w:105},{k:'nom',label:'Nom',w:165},{k:'prenom',label:'Prénom',w:125},{k:'iah',label:'IAH',w:110},
-  {k:'analyse',label:'Analyse',w:100},{k:'info',label:'Contact',w:76},{k:'annonce',label:'Annonce',w:96},{k:'envoi',label:'Envoyer',w:74},{k:'relance',label:'Relance',w:70},{k:'livret',label:'Livret',w:62},{k:'courrier',label:'Adressage',w:86},{k:'dossier',label:'Dossier',w:104},{k:'statut',label:'Statut',w:130},{k:'traitement',label:'Traitement',w:115},
+  {k:'analyse',label:'Analyse',w:100},{k:'poly',label:'Poly.',w:58},{k:'info',label:'Contact',w:76},{k:'annonce',label:'Annonce',w:96},{k:'envoi',label:'Envoyer',w:74},{k:'relance',label:'Relance',w:70},{k:'livret',label:'Livret',w:62},{k:'courrier',label:'Adressage',w:86},{k:'dossier',label:'Dossier',w:104},{k:'statut',label:'Statut',w:130},{k:'traitement',label:'Traitement',w:115},
   {k:'prestataire',label:'Prestataire PPC',w:150},{k:'adresseur',label:'Médecin adresseur',w:170},{k:'commentaire',label:'Commentaire',w:220},{k:'_act',label:'',w:160},{k:'docs',label:'Documents',w:130}];
 const COMMUNICATION=['', 'Doctolib', 'Appel'];
 // Dossier avant l'examen (rdv.prep) : courrier du médecin reçu, livret de questionnaires (rien / envoyé / rempli), relances
@@ -2245,7 +2272,7 @@ function colsMasquees(){ if(masqMem) return masqMem; let a=[]; try{ a=JSON.parse
 function basculerColonne(k, montrer){ const m=colsMasquees(); if(montrer) m.delete(k); else if(k!=='_sel'&&k!=='nom') m.add(k); try{ localStorage.setItem(MASQ_KEY, JSON.stringify([...m])); }catch(e){} }
 // PMB et Somnum fonctionnent différemment : le dossier (Envoyer / Relance / Livret / Adressage / Dossier) n'existe qu'à Somnum ;
 // à PMB, la colonne « Informé » (résultats prêts → le patient doit prendre rendez-vous) suffit.
-const COLS_SOMNUM=['envoi','relance','livret','courrier','dossier'];
+const COLS_SOMNUM=['envoi','relance','livret','courrier','dossier','poly'];
 const pmbSeul = () => !sitesTous() && siteActif()==='PG';
 const nomFusionne = () => !!affLire().fusionNom; // réglage d'affichage (par défaut : une seule colonne « Patient »)
 const colonnesVisibles = () => { const m=colsMasquees(), pmb=pmbSeul(), fus=nomFusionne();
@@ -2802,7 +2829,7 @@ function fillConsultRows(){
   const k=view.sortKey, d=view.sortDir;
   const val=c=> k==='iah' ? num(c.iah) : k==='statut' ? STATUTS.findIndex(s=>s.v===(c.statut||'rien')) : k==='annonce' ? (((state.rdv||{})[patientKey(c)]||{}).annonce||'')
     : ['envoi','relance','courrier','livret','dossier'].includes(k) ? (()=>{ const pr=((state.rdv||{})[patientKey(c)]||{}).prep||{}; return (k==='envoi'?envoiFait(pr):k==='relance'?relanceFaite(pr):k==='courrier'?!!pr.courrier:k==='livret'?livretEtat(pr)==='fait':dossierComplet(pr))?1:0; })()
-    : k==='prestataire' ? (c.traitement==='PPC'?c.prestataire:'') : k==='date' ? (estDate(c.date)?-ordreJour(c.date, rangConsult(c)):'') : (c[k]||'');
+    : k==='poly' ? polyConsult(c) : k==='prestataire' ? (c.traitement==='PPC'?c.prestataire:'') : k==='date' ? (estDate(c.date)?-ordreJour(c.date, rangConsult(c)):'') : (c[k]||'');
   // à valeur égale : ordre alphabétique des noms
   const vign=vueVignettes();
   if(vign && k!=='date') rows.sort((a,b)=>cmpVals(a.date||'',b.date||'',-1) || cmpVals(a.nom+' '+a.prenom, b.nom+' '+b.prenom, 1));
@@ -2819,13 +2846,14 @@ function fillConsultRows(){
       _sel:`<td class="cell-sel" title="Cliquer pour cocher · glisser vers le haut ou le bas pour cocher plusieurs lignes · Maj+clic pour cocher une plage"><input type="checkbox" class="sel" ${view.sel.has(c.id)?'checked':''}></td>`,
       date:`<td class="${glisser?'td-glisse':''}">${glisser?'<span class="cp-poignee pt-poignee" title="Glisser pour déplacer la ligne (au milieu d’une autre date : la date change, ici et en comptabilité)">⋮⋮</span>':''}<button class="date-btn" data-date-menu title="${esc(fmtDate(c.date)||'Sans date')} — cliquer pour modifier (saisie ou calendrier)">${c.date?`<span class="dj">${jour3(c.date)}</span> ${esc(dateCourte(c.date))}`:'<span class="muted">jj/mm</span>'}</button></td>`,
       // nom : un clic ouvre la fiche complète du patient (modifiable) ; ligne nouvelle sans nom : saisie directe
-      nom:c.nom?`<td><div class="nom-cell"><button class="nom-lien" data-fiche="${c.id}" title="Ouvrir le dossier de ${esc(c.nom)} ${esc(c.prenom||'')}${fusNom||simple?' (pour corriger le nom ou le prénom : « Modifier les informations du patient »)':''}">${esc(c.nom)}${(simple||fusNom)&&c.prenom?` <span class="nom-pn">${esc(c.prenom)}</span>`:''}</button></div></td>`
+      nom:c.nom?`<td><div class="nom-cell">${simple&&siteActif()==='PSG'?pastillePoly(c,'poly-mini'):''}<button class="nom-lien" data-fiche="${c.id}" title="Ouvrir le dossier de ${esc(c.nom)} ${esc(c.prenom||'')}${fusNom||simple?' (pour corriger le nom ou le prénom : « Modifier les informations du patient »)':''}">${esc(c.nom)}${(simple||fusNom)&&c.prenom?` <span class="nom-pn">${esc(c.prenom)}</span>`:''}</button></div></td>`
         :fusNom&&!simple?`<td><div class="nom-cell nom-nouv"><input type="text" class="nom-in" data-f="nom" value="" placeholder="NOM"><input type="text" class="prenom-in" data-f="prenom" value="${esc(c.prenom||'')}" placeholder="Prénom"></div></td>`
         :`<td><input type="text" class="nom-in" data-f="nom" value="" placeholder="NOM"></td>`,
       prenom:`<td><input type="text" class="prenom-in" data-f="prenom" value="${esc(c.prenom)}" placeholder="Prénom" title="${esc(c.prenom)}"></td>`,
       // à gauche de l'IAH : 📣 si le patient est à informer, puis le traitement (icTraitement)
       iah:`<td><div class="iahcell"><span class="iah-ics">${aInformer(c)?`<span class="ic-informer" data-informer-mois="${esc((c.date||'').slice(0,7)||'sans')}" title="À informer : compte rendu fait mais patient pas encore prévenu — cliquer pour choisir les patients à prévenir via Doctolib">📣</span>`:''}${icTraitement(c)}</span><input class="num iah-in ${classeIAH(c.iah)}" type="text" inputmode="decimal" data-f="iah" value="${esc(c.iah)}" placeholder="—"></div></td>`,
       analyse:`<td>${selAnalyse(c.analyse)}</td>`,
+      poly:`<td class="cp-polyc">${pastillePoly(c,'poly-mini')||'<span class="muted">—</span>'}</td>`,
       annonce:(()=>{ const a=((state.rdv||{})[patientKey(c)]||{}).annonce; return `<td><button class="date-btn" data-annonce-menu title="Date de la consultation d'annonce des résultats — cliquer pour la noter ou la modifier">${estDate(a)?esc(dateCourte(a)):a==='fait'?'✔':'<span class="muted">jj/mm</span>'}</button></td>`; })(),
       ...Object.fromEntries(['envoi','relance','livret','courrier'].map(f=>[f,(()=>{ const pr=((state.rdv||{})[patientKey(c)]||{}).prep||{}, on=f==='envoi'?envoiFait(pr):f==='relance'?relanceFaite(pr):f==='livret'?livretEtat(pr)==='fait':!!pr.courrier, [ic,oui,non]=DOS_ICONES[f];
         if(f==='relance' && dossierComplet(pr) && !on) return '<td class="dos-c"><span class="muted">—</span></td>';
@@ -2899,7 +2927,7 @@ function fillConsultRows(){
   const all=document.getElementById('sel-all');
   if(all) all.onchange=()=>{ rows.forEach(c=>all.checked?view.sel.add(c.id):view.sel.delete(c.id)); fillConsultRows(); };
   majSelection(rows);
-  bindIconesDocs(tb);
+  bindIconesDocs(tb); bindPastillesPoly(tb, ()=>fillConsultRows());
   tb.querySelectorAll('[data-fiche]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const c=state.consults.find(x=>x.id===b.dataset.fiche); if(c) fichePatient(c); });
 
   tb.querySelectorAll('tr[data-id] [data-f]').forEach(el=>{
@@ -3174,6 +3202,7 @@ function fichePatient(c){
       ${champ('Commentaire',`<textarea data-ff="commentaire" rows="2">${esc(c.commentaire||'')}</textarea>`,true)}
     </div>
     <div class="fp-edit-pied"><span class="hint">Les modifications sont enregistrées aussitôt ; la fiche se met à jour en fermant ce panneau.</span><div class="spacer"></div><button class="small danger" id="fp-suppr">Supprimer cette consultation</button></div></details>
+    ${(()=>{ const P=[c,...autres].filter(x=>x.analyse==='PSG').sort((a,b)=>(dateExamen(b)||'').localeCompare(dateExamen(a)||'')); return P.length?`<div class="fp-bloc fp-poly"><b>Polysomnographe prêté</b> ${P.map(x=>`<span class="fp-poly-i">${pastillePoly(x,'poly-moy')}<span class="hint">PSG ${dateExamen(x)?'du '+fmtDate(dateExamen(x)):'sans date'} · ${esc(polyConsult(x)||'non noté')}</span></span>`).join('')}</div>`:''; })()}
     ${c.poly&&c.traitement!=='PPC'?`<div class="fp-bloc"><b>${c.analyse==='PSG'?'Polysomnographie':'Polygraphie'}</b><div class="hint" style="white-space:pre-line">${esc(polyResume(c))}</div></div>`:''}
     ${c.traitement!=='PPC'&&(o.suivi4||o.suiviAn||(o.ponctuels||[]).length)?`<div class="fp-bloc"><b>Visites de suivi</b> <span class="hint">${[o.suivi4?'4 mois : '+(estDate(o.suivi4)?fmtDate(o.suivi4):'fait'):'', o.suiviAn?'annuelle : '+(estDate(o.suiviAn)?fmtDate(o.suiviAn):'faite'):'', (o.ponctuels||[]).length?'ponctuelles : '+o.ponctuels.map(fmtDate).join(', '):''].filter(Boolean).join(' · ')}</span></div>`:''}
     ${c.adresseurDetail?`<div class="fp-bloc"><b>Adressage</b> <span class="hint">${esc(c.adresseurDetail)}</span></div>`:''}
@@ -3207,7 +3236,7 @@ function fichePatient(c){
   fond.querySelectorAll('[data-fr]').forEach(el=>el.onchange=()=>{ const f=el.dataset.fr; rdvInfo(k)[f]=f==='nir'?el.value.replace(/\D/g,''):el.value.trim(); save(); if(f==='nir') el.value=fmtNir(rdvInfo(k).nir); });
   fond.querySelectorAll('[data-lieu]').forEach(b=>b.onclick=e=>{ e.preventDefault(); const a=b.dataset.lieu; if(lieuxExamens(k).includes(a)){ toast('Examen fait à '+LIB_ANALYSE[a]+' : ce lieu est noté d’office'); return; }
     const r=rdvInfo(k), l=new Set(r.lieux||[]); l.has(a)?l.delete(a):l.add(a); r.lieux=[...l]; if(!r.lieux.length) delete r.lieux; save(); modifie=true; render(); modifie=false; fichePatient(c); });
-  bindIconesDocs(fond); bindTelesuivi(fond);
+  bindIconesDocs(fond); bindTelesuivi(fond); bindPastillesPoly(fond, ()=>{ render(); fichePatient(c); });
   const ed=q('#fp-edit'); let edChange=false;
   fond.querySelectorAll('#fp-edit input,#fp-edit select,#fp-edit textarea').forEach(el=>el.addEventListener('change',()=>{ edChange=true; }));
   ed.addEventListener('toggle',()=>{ ficheEditOuvert=ed.open; q('#fp-reglages').classList.toggle('on',ed.open); if(!ed.open && edChange){ render(); fichePatient(c); } });
@@ -4423,7 +4452,7 @@ function tableReglable(table, id, opts={}){
 // Une ligne par patient (dernier examen), PMB ou Somnum selon la bascule. Données dans state.rdv[clé] :
 //   appel {etat, date} · rdv4 (date prévue) · rdvAn (date prévue) · suivi4 / suiviAn (visite faite) · comSuivi
 const ETATS_APPEL=[['','— à appeler'],['appele','📞 Appelé'],['message','💬 Message laissé'],['sms','✉️ SMS envoyé'],['injoignable','❌ Injoignable']];
-let viewSuivi={q:'', filtre:'', tt:'', tous:false, nb:200, vue:'semaine', sem:0, ong:'suivi'};
+let viewSuivi={q:'', filtre:'', tt:'', tous:false, nb:200, vue:'semaine', sem:0, ong:'prep'};
 function patientsSuivi(){
   const m=new Map();
   for(const c of state.consults){ if(!c.nom || estNonPatient(c.nom,c.prenom)) continue; const k=patientKey(c), d=dateExamen(c)||c.date||'';
@@ -4598,12 +4627,16 @@ function renderSuiviVue(v){
   const nomH=p=>`<button class="sv2-nom" data-fiche-k="${esc(p.k)}" title="Ouvrir la fiche">${p.c.analyse&&p.c.analyse!=='?'?logoAnalyse(p.c.analyse):''}<b>${esc(p.c.nom)}</b> ${esc(p.c.prenom||'')}</button>`;
   const trH=p=>p.par.tr?`<span class="sv2-tr sv2-${p.par.tr.toLowerCase()}">${p.par.tr==='PPC'?ICONE_PPC:ICONE_OAM} ${p.par.tr}</span>${p.par.tr==='PPC'&&p.c.prestataire?logoPresta(p.c.prestataire):''}`:'';
   const telH=p=>{ const o=p.par.o; return o.tel?`<a class="sv2-tel" href="tel:${esc(o.tel.replace(/\s/g,''))}">📱 ${esc(o.tel)}</a>`:o.telFixe?`<a class="sv2-tel" href="tel:${esc(o.telFixe.replace(/\s/g,''))}">☎ ${esc(o.telFixe)}</a>`:'<span class="muted">pas de téléphone</span>'; };
+  // Préparation des rendez-vous : toutes les coordonnées connues (portable, fixe, e-mail)
+  const coordH=p=>{ const o=p.par.o, x=[o.tel&&`<a class="sv2-tel" href="tel:${esc(o.tel.replace(/\s/g,''))}">📱 ${esc(o.tel)}</a>`, o.telFixe&&`<a class="sv2-tel" href="tel:${esc(o.telFixe.replace(/\s/g,''))}">☎ ${esc(o.telFixe)}</a>`,
+      o.email&&`<a class="sv2-tel sv2-mail" href="mailto:${esc(o.email)}" title="Écrire au patient">✉️ ${esc(o.email)}</a>`].filter(Boolean);
+    return x.length?`<span class="sv2-coord">${x.join('')}</span>`:'<span class="muted">ni téléphone ni e-mail</span>'; };
   const dernierContact=p=>{ const m=(p.par.o.messages||[]).slice(-1)[0], a=p.par.o.appel; const x=[a&&a.etat&&`📞 ${fmtDate(a.date)}`, m&&`${m.appel?'📞':m.mail?'✉️':'📨'} ${fmtDate(m.date)}`].filter(Boolean); return x.length?`<span class="hint">dernier contact : ${x[0]}</span>`:''; };
   const contactBtns=k=>`<button class="small" data-doc="${esc(k)}" title="Message Doctolib">📨 Doctolib</button><button class="small" data-mail="${esc(k)}" title="Préparer un mail (questionnaire, consignes)">✉️ Mail</button><button class="small" data-appele="${esc(k)}" title="Noter l’appel d’aujourd’hui">📞 Appelé</button>`;
   let corps='';
   if(v==='semaine'){
     const lun=plusJours(lundiDe(auj), 7*(viewSuivi.sem||0)), dim=plusJours(lun,6), cur=!(viewSuivi.sem||0), fin4=plusJours(dim,28);
-    const ong=viewSuivi.ong||'suivi', dc=d=>estDate(d)?fmtDate(d):'—';
+    const ong=viewSuivi.ong||'prep', dc=d=>estDate(d)?fmtDate(d):'—';
     const libPose=p=>p.c.analyse==='PSG'?'Pose du polysomnographe (Somnum)':'Pose du polygraphe (PMB)';
     // résumé du patient : pose, annonce, traitement, prochain renouvellement
     const resumeH=(p,e)=>{ const n=e||p.ech.find(x=>!x.traite&&!x.planif)||p.ech[0];
@@ -4633,9 +4666,10 @@ function renderSuiviVue(v){
     // 4) annonces à programmer (secondaire)
     const AN=P.filter(p=>p.par.etape==='annonce' && !p.par.annonce).sort((a,b)=>(a.par.dEx||'').localeCompare(b.par.dEx||''));
     const nRet=A.filter(x=>x.retard).length;
-    const ONG=[['suivi','🔁','Suivi à 4 mois et annuel',A.length,`rappel${A.length>1?'s':''} à traiter${nRet?` · <b class="val-bad">${nRet} en retard</b>`:''} · ${B.length} à anticiper`,nRet?'rouge':'violet'],
-      ['prep','🧪','Préparation des rendez-vous de la semaine',PR.length,PR.length?`pose${PR.length>1?'s':''} · ${nComplet}/${PR.length} dossier${PR.length>1?'s':''} complet${PR.length>1?'s':''}`:'aucune pose cette semaine','orange'],
+    // ordre : préparation → rendez-vous de la semaine → suivi 4 mois / annuel → annonces
+    const ONG=[['prep','🧪','Préparation des rendez-vous de la semaine',PR.length,PR.length?`pose${PR.length>1?'s':''} · ${nComplet}/${PR.length} dossier${PR.length>1?'s':''} complet${PR.length>1?'s':''}`:'aucune pose cette semaine','orange'],
       ['rdv','📅','Rendez-vous de la semaine',V.length,'poses, annonces, visites de suivi','bleu'],
+      ['suivi','🔁','Suivi à 4 mois et annuel',A.length,`rappel${A.length>1?'s':''} à traiter${nRet?` · <b class="val-bad">${nRet} en retard</b>`:''} · ${B.length} à anticiper`,nRet?'rouge':'violet'],
       ['annonce','📣','Annonces à programmer',AN.length,'','mauve sv2-discret']];
     const onglets=`<div class="sv2-onglets" role="tablist">${ONG.map(([id,ic,t,n,s,cls])=>`<button class="sv2-kpi ${cls}${ong===id?' on':''}" role="tab" aria-selected="${ong===id}" data-ong="${id}" title="Afficher : ${esc(t)}"><span>${ic}</span><b>${n}</b><small><strong>${t}</strong>${s?`<br>${s}`:''}</small></button>`).join('')}</div>`;
     const sect=(id,t,sous,n,html,vide)=>`<section class="sv2-sect sv2-${id}"><h3>${t} <span class="sv2-n">${n}</span><span class="hint">${sous}</span></h3>${n?html:`<p class="muted sv2-vide">${vide}</p>`}</section>`;
@@ -4654,7 +4688,7 @@ function renderSuiviVue(v){
         <div class="sv2-d"><small>${p.par.dEx?jourCourt(p.par.dEx):'examen'}</small><b>${p.par.dEx?fmtDate(p.par.dEx).slice(0,5):'à fixer'}</b></div>
         <div class="sv2-qui">${nomH(p)}<span class="hint">${p.par.dEx?esc(libPose(p)):'examen sans date'}${p.c.adresseur?' · adressé par '+esc(p.c.adresseur):''}</span></div>
         <div class="sv2-quoi sv2-chk"><label><input type="checkbox" data-prep="envoi" ${envoiFait(pr)?'checked':''}> ✉️ Livret envoyé</label><label><input type="checkbox" data-prep="relance" ${relanceFaite(pr)?'checked':''}> 🔔 Relancé</label><label><input type="checkbox" data-prep="livret" ${livretEtat(pr)==='fait'?'checked':''}> 📄 Livret reçu</label><label><input type="checkbox" data-prep="courrier" ${pr.courrier?'checked':''}> 🩺 Courrier d’adressage reçu</label><input data-prep-com placeholder="Commentaire…" value="${esc(pr.com||'')}"></div>
-        <div class="sv2-tel-c">${telH(p)}</div>
+        <div class="sv2-tel-c">${coordH(p)}</div>
         <div class="sv2-act">${chipsH('prep',moyPrep(p))}<label class="sv2-cplt" title="Tout est prêt : la ligne passe en vert"><input type="checkbox" data-prep="complet" ${ok?'checked':''}> Dossier complet</label></div></div>`; };
     // vue semaine façon agenda : lundi → vendredi en colonnes (samedi / dimanche rangés le vendredi)
     const JOURS=[0,1,2,3,4].map(i=>plusJours(lun,i));
@@ -4668,7 +4702,7 @@ function renderSuiviVue(v){
         ${resumeH(p,e)}<div>${telH(p)}</div><div class="sv2-cj-a">${actSuivi(x)}</div></div>`; };
     const cartePrep=p=>{ const pr=p.par.o.prep||{}, ok=dossierComplet(pr);
       return `<div class="sv2-cj sv2-prep${ok?' sv2-complet':''}" data-k="${esc(p.k)}">
-        <div class="sv2-cj-h">${nomH(p)}</div><div class="sv2-cj-t">${esc(libPose(p))}${horsJour(p.par.dEx)}${p.c.adresseur?`<br><span class="hint">adressé par ${esc(p.c.adresseur)}</span>`:''}</div><div>${telH(p)}</div>
+        <div class="sv2-cj-h">${nomH(p)}</div><div class="sv2-cj-t">${esc(libPose(p))}${horsJour(p.par.dEx)}${p.c.adresseur?`<br><span class="hint">adressé par ${esc(p.c.adresseur)}</span>`:''}</div><div>${coordH(p)}</div>
         <div class="sv2-chk"><label><input type="checkbox" data-prep="envoi" ${envoiFait(pr)?'checked':''}> ✉️ Livret envoyé</label><label><input type="checkbox" data-prep="relance" ${relanceFaite(pr)?'checked':''}> 🔔 Relancé</label><label><input type="checkbox" data-prep="livret" ${livretEtat(pr)==='fait'?'checked':''}> 📄 Livret reçu</label><label><input type="checkbox" data-prep="courrier" ${pr.courrier?'checked':''}> 🩺 Courrier d’adressage reçu</label></div>
         ${chipsH('prep',moyPrep(p))}
         <textarea data-prep-com rows="2" placeholder="Commentaire…">${esc(pr.com||'')}</textarea>
@@ -4762,6 +4796,10 @@ const NATURES_TYPE={PSG:['Première consultation','Contrôle','Ajustement'], PG:
 const NATURES_ANCIENNES={premiere:'Première consultation', renouvellement:'Renouvellement', annuelle:'Annuel'};
 const FACT_PRESETS=['254,79','60','30','69,12'], REGL_PRESETS=['32','18','9','20,74'];
 const MODES_REGL=['CB','CMU','ALD','Espèces','Chèque','Exo','Virement','Impayé'], MODE_DEFAUT='CB';
+// Règlement patient de 0 € : seuls ALD, CMU ou Exo ont un sens (pas de CB, chèque, espèces…)
+const MODES_SANS_REGL=['ALD','CMU','Exo'];
+const reglNul = v => String(v??'').trim()!=='' && num(v)===0;
+const modesPour = regl => reglNul(regl) ? MODES_SANS_REGL : MODES_REGL;
 // Codification : montant → cote (PSG 254,79 € = AMQP014, polysomnographie de 12 à 24 h sans vidéo ; AMQP015 avec vidéo)
 const CODES_ACTES=[['151,68','GLQP007'],['254,79','AMQP014'],['60','APC'],['30','G'],['69,12','ALQP003']];
 const codeDe = fact => { const n=num(fact); const c=CODES_ACTES.find(([m])=>num(m)===n); return c?c[1]:''; };
@@ -4772,6 +4810,49 @@ const valeursCode = (code, d={}) => { const c=normCode(code), t=TARIF_CODE[c]; r
 // Polysomnographe prêté : pastille de couleur
 const POLY_COULEURS={bleu:'#1c7ed6', rose:'#e64980', jaune:'#f2c200', orange:'#f76707'};
 const polyDe = v => { const n=normText(String(v||'')); return Object.keys(POLY_COULEURS).find(k=>n.startsWith(k.slice(0,3)))||''; };
+// Même pastille partout (Somnum seulement) : Comptabilité, vue consultations, calendrier, fiche patient.
+// Une seule donnée : la ligne de comptabilité de l'examen (state.rdv[clé].compta['ex:'+id].poly)
+const polyConsult = c => (((((state.rdv||{})[patientKey(c)]||{}).compta)||{})['ex:'+c.id]||{}).poly||'';
+const pastillePoly = (c, cls='') => { if(!c || c.analyse!=='PSG') return ''; const p=polyConsult(c);
+  return `<span role="button" tabindex="0" class="cp-pastille poly-p${p?'':' vide'}${cls?' '+cls:''}" data-polyc="${esc(c.id)}" style="--pc:${POLY_COULEURS[p]||'transparent'}" title="Polysomnographe prêté : ${esc(p||'non noté')} (cliquer pour choisir)"></span>`; };
+function menuPoly(ancre, choisir){
+  document.querySelectorAll('.cp-polymenu').forEach(x=>x.remove());
+  const m=document.createElement('div'); m.className='cp-polymenu';
+  m.innerHTML=Object.entries(POLY_COULEURS).map(([n,c])=>`<button data-pc="${n}" style="--pc:${c}" title="${n}"><span class="cp-pastille"></span>${n}</button>`).join('')+`<button data-pc="">✕ aucun</button>`;
+  document.body.appendChild(m); const rc=ancre.getBoundingClientRect(); m.style.left=Math.min(rc.left, innerWidth-140)+'px'; m.style.top=(rc.bottom+150>innerHeight?rc.top-154:rc.bottom+4)+'px';
+  m.querySelectorAll('[data-pc]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); m.remove(); choisir(b.dataset.pc); });
+  setTimeout(()=>document.addEventListener('click', function f(){ m.remove(); document.removeEventListener('click', f); }),0);
+}
+// ===== En-têtes de tableaux toujours visibles au défilement (Patients, Patients traités, Comptabilité…) =====
+// Les tableaux sont dans des cadres à défilement horizontal : « position:sticky » y reste sans effet en hauteur.
+// On décale donc la ligne de titres (translateY) pour qu'elle reste juste sous l'en-tête et les barres fixes de la page.
+function hautBarresFixes(){
+  let h=0;
+  for(const el of [document.querySelector('header'), ...document.querySelectorAll('#app > *')]){ if(!el) continue;
+    const cs=getComputedStyle(el); if((cs.position!=='sticky'&&cs.position!=='fixed') || cs.top==='auto') continue;
+    const r=el.getBoundingClientRect(); if(r.height && r.top<innerHeight/2) h=Math.max(h, r.bottom); }
+  return h;
+}
+const defileEnHauteur = el => { for(let p=el.parentElement; p && p.id!=='app' && p!==document.body; p=p.parentElement){ const o=getComputedStyle(p).overflowY; if((o==='auto'||o==='scroll') && p.scrollHeight>p.clientHeight+1) return true; } return false; };
+function suivreEntetes(){
+  const app=document.getElementById('app'); if(!app) return; const haut=hautBarresFixes();
+  app.querySelectorAll('table').forEach(t=>{ const th=t.tHead; if(!th || th.hidden || !th.rows.length) return;
+    const cells=[...th.rows[0].cells];
+    if(!t.classList.contains('t-ent-fixe')){ t.classList.add('t-ent-fixe'); cells.forEach(c=>{ if(getComputedStyle(c).position==='static') c.style.position='relative'; }); }
+    const r=t.getBoundingClientRect(), hh=th.getBoundingClientRect().height;
+    const d=(r.top<haut && !defileEnHauteur(t)) ? Math.max(0, Math.min(haut-r.top, r.height-hh)) : 0;
+    if(t._entD===d) return; t._entD=d;
+    t.classList.toggle('t-ent-decale', d>0); [...th.rows].forEach(tr=>[...tr.cells].forEach(c=>{ c.style.transform=d?`translateY(${d}px)`:''; })); });
+}
+{ let prevu=false; const planifier=()=>{ if(prevu) return; prevu=true; requestAnimationFrame(()=>{ prevu=false; try{ suivreEntetes(); }catch(e){} }); };
+  addEventListener('scroll', planifier, {passive:true, capture:true}); addEventListener('resize', planifier);
+  const lancer=()=>{ const app=document.getElementById('app'); if(app) new MutationObserver(planifier).observe(app, {childList:true, subtree:true}); planifier(); };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', lancer); else lancer(); }
+function bindPastillesPoly(racine, apres){
+  racine.querySelectorAll('[data-polyc]').forEach(b=>{ const ouvrir=e=>{ e.stopPropagation(); e.preventDefault(); const c=state.consults.find(x=>x.id===b.dataset.polyc); if(!c) return;
+      menuPoly(b, n=>{ majActe(patientKey(c), 'ex:'+c.id, {poly:n}); toast(n?`Polysomnographe ${n} noté`:'Polysomnographe retiré'); if(apres) apres(c); }); };
+    b.onclick=ouvrir; b.onkeydown=e=>{ if(e.key==='Enter'||e.key===' ') ouvrir(e); }; });
+}
 // Compte rendu de PSG importé : ligne de comptabilité Somnum remplie d'emblée (PSG, AMQP014, 254,79 €, 32 €, CB) — sans écraser ce qui est déjà noté
 function comptaPSGAuto(c){
   if(!c || c.analyse!=='PSG') return; comptaAutoActe(patientKey(c), 'ex:'+c.id, 'AMQP014', premiereVenue(patientKey(c), dateExamen(c)||c.date, 'ex:'+c.id)?'Première consultation':'');
@@ -4923,7 +5004,12 @@ function actesCompta(){
     (o.actes||[]).forEach(a=>ajout('acte:'+a.id, a.date, a.type||'autre', {manuel:a.id, sous:a.lib||'', siteFixe:a.site||''}));
   }
   // n° de passage du patient (2 = deuxième fois qu'on le voit…), d'après la date
-  const parP={}; L.filter(a=>!a.d.masque).sort((a,b)=>a.date.localeCompare(b.date)).forEach(a=>{ parP[a.k]=(parP[a.k]||0)+1; a.visite=parP[a.k]; });
+  // séparé entre PMB et Somnum (ex. 5e passage = 3 à PMB + 2 à Somnum). Corrigeable à la main sur une ligne (d.pass = {PG, PSG}) :
+  // les lignes suivantes du patient continuent à partir de la correction (passages antérieurs non notés dans le logiciel…)
+  const parP={}; L.filter(a=>!a.d.masque).sort((a,b)=>a.date.localeCompare(b.date)||(a.d.rang??0)-(b.d.rang??0)).forEach(a=>{ const n=parP[a.k]=parP[a.k]||{PG:0, PSG:0};
+    const s=a.site==='PSG'?'PSG':'PG'; n[s]++;
+    const m=a.d.pass; if(m && (Number.isFinite(m.PG)||Number.isFinite(m.PSG))){ n.PG=Math.max(0, m.PG|0); n.PSG=Math.max(0, m.PSG|0); a.passMan=true; }
+    a.visitePG=n.PG; a.visitePSG=n.PSG; a.visite=Math.max(1, n.PG+n.PSG); });
   // Somnum : première venue du patient (PSG ou annonce) → nature « Première consultation » proposée d'emblée
   const parPS={}; L.filter(a=>!a.d.masque).sort((a,b)=>a.date.localeCompare(b.date)).forEach(a=>{ const c=a.k+'|'+a.site; parPS[c]=(parPS[c]||0)+1; a.visiteSite=parPS[c]; });
   L.forEach(a=>{ if(a.site==='PSG' && a.visiteSite===1 && !a.natDef && (a.type==='PSG'||a.type==='annonce')) a.natDef='Première consultation'; });
@@ -4964,6 +5050,29 @@ const rangConsult = c => (((((state.rdv||{})[patientKey(c)]||{}).compta)||{})['e
 // numérote les lignes d'une même journée dans l'ordre donné (haut → bas)
 function numeroterJour(dt, liste){ const b=baseJour(dt); liste.forEach((x,i)=>{ const o=rdvInfo(x.k); o.compta=o.compta||{}; o.compta[x.id]={...(o.compta[x.id]||{}), rang:b+i*1e-3}; }); }
 const majActe = (k, id, champs) => { const o=rdvInfo(k); o.compta=o.compta||{}; o.compta[id]={...(o.compta[id]||{}), ...champs}; save(); };
+// Détail du passage (au survol) : « 5e passage : 3 à PMB, 2 à Somnum » — un lieu à 0 n'est pas cité
+const detailPassage = a => { const n=a.visite||1, l=[a.visitePG?`${a.visitePG} à PMB`:'', a.visitePSG?`${a.visitePSG} à Somnum`:''].filter(Boolean);
+  return `${n===1?'1er':n+'e'} passage${l.length?' : '+l.join(', '):''}${a.passMan?' (corrigé à la main)':''}`; };
+// Mini-fenêtre « historique des passages » du patient (toutes ses venues, PMB et Somnum, la ligne survolée en évidence)
+const histPass={t:0};
+const libExamenPass = x => { const nat=x.e&&x.e.nature||'';
+  if(x.type==='PG') return 'Polygraphie ventilatoire (PV)'; if(x.type==='PSG') return 'Polysomnographie (PSG)';
+  return [COMPTA_TYPES[x.type]||x.type, x.sous||'', nat && !/^première consultation$/i.test(nat) ? nat : ''].filter(Boolean).join(' · '); };
+function fermerHistPassages(){ document.querySelectorAll('.cp-passhist').forEach(x=>x.remove()); }
+function ouvrirHistPassages(ancre, a){
+  fermerHistPassages(); if(!document.body.contains(ancre)) return;
+  const vus=new Set(), T=today(), H=actesCompta().filter(x=>x.k===a.k && !x.d.masque && !vus.has(x.id) && vus.add(x.id)).sort((x,y)=>x.date.localeCompare(y.date)||(x.d.rang??0)-(y.d.rang??0));
+  const p=document.createElement('div'); p.className='cp-passhist';
+  p.innerHTML=`<div class="cp-ph-t"><b>${esc(a.e.nom||'')} ${esc(a.e.prenom||'')}</b><span class="hint">${esc(detailPassage(a))}</span></div>
+    <ol class="cp-ph-l">${H.map(x=>`<li class="${x.id===a.id?'cour':''}${x.date>T?' futur':''}"><span class="cp-vis-n${(x.visite||1)===1?' prem':''}">${x.visite||1}</span><span class="cp-ph-d">${fmtDate(x.date)}</span><span class="cp-ph-s">${logoAnalyse(x.site)}${x.site==='PSG'?'Somnum':'PMB'}</span><span class="cp-ph-e">${esc(libExamenPass(x))}${x.date>T?' <em>à venir</em>':''}</span></li>`).join('')||'<li class="muted">Aucun passage noté</li>'}</ol>
+    ${a.passMan?'<div class="hint">✏️ Répartition corrigée à la main (passages antérieurs non notés dans le logiciel).</div>':''}
+    ${a.fige?'':'<div class="hint">Cliquer sur le numéro pour corriger la répartition PMB / Somnum.</div>'}`;
+  document.body.appendChild(p);
+  const rc=ancre.getBoundingClientRect(), h=p.offsetHeight, w=p.offsetWidth;
+  p.style.left=Math.max(8, Math.min(rc.left+rc.width/2-w/2, innerWidth-w-8))+'px';
+  p.style.top=(rc.bottom+h+8>innerHeight ? Math.max(8, rc.top-h-6) : rc.bottom+6)+'px';
+  p.onmouseenter=()=>clearTimeout(histPass.t); p.onmouseleave=()=>{ histPass.t=setTimeout(fermerHistPassages, 250); };
+}
 const nbEuro = v => { const n=num(v); return n==null?0:n; };
 const fmtEuro = n => n.toLocaleString('fr-FR',{minimumFractionDigits:2, maximumFractionDigits:2})+' €';
 // ===== Lien Patients ↔ Comptabilité =====
@@ -4988,12 +5097,16 @@ function ecrireSourceActe(a, cf, v){
 function supprimerConsults(liste){
   const enAttente=state.comptaSuppr=state.comptaSuppr||[];
   for(const c of liste){ const k=patientKey(c), id='ex:'+c.id, o=(state.rdv||{})[k]||{};
+    const dC=((o.compta||{})[id]||{}).date||dateExamen(c)||c.date;
+    if(estDate(dC) && moisClos(c.analyse, dC)) continue; // période clôturée : la ligne de comptabilité reste, à tout jamais
     if(c.nom && c.analyse!=='?' && estDate(dateExamen(c)||c.date)) enAttente.push({k, id, c:JSON.parse(JSON.stringify(c)), le:today()}); }
   const ids=new Set(liste.map(c=>c.id)); state.consults=state.consults.filter(c=>!ids.has(c.id));
 }
 const libLigneSuppr = x => `${esc(x.c.nom)} ${esc(x.c.prenom||'')} · ${x.c.analyse==='PSG'?'PSG (polysomnographie)':'PV (polygraphie)'} du ${fmtDate(dateExamen(x.c)||x.c.date)}${(()=>{ const d=(((state.rdv||{})[x.k]||{}).compta||{})[x.id]||{}; return d.fact?` · facturé ${esc(d.fact)} €`:''; })()}`;
 let supprPlusTard=0;
 function verifierSupprCompta(){
+  // une ligne d'une période clôturée n'est jamais retirée (sécurité, même pour d'anciennes demandes en attente)
+  if((state.comptaSuppr||[]).length){ const av=state.comptaSuppr.length; state.comptaSuppr=state.comptaSuppr.filter(x=>{ const d=(((state.rdv||{})[x.k]||{}).compta||{})[x.id]||{}, dt=d.date||dateExamen(x.c)||x.c.date; return !(estDate(dt) && moisClos(x.c.analyse, dt)); }); if(state.comptaSuppr.length!==av) save(); }
   const L=state.comptaSuppr||[]; if(!L.length || Date.now()<supprPlusTard || document.querySelector('.suppr-compta')) return;
   const fond=document.createElement('div'); fond.className='cr-modal';
   fond.innerHTML=`<div class="cr-boite suppr-compta" style="width:min(580px,100%)"><h3 style="margin:0 0 8px">🗑️ Lignes à retirer de la comptabilité</h3>
@@ -5034,10 +5147,13 @@ function supprimerLigneCompta(a){
 // 1) Toute ligne nouvelle (ou dont la date, le type ou le lieu a changé, par ex. depuis l'onglet Patients) est « à vérifier » :
 //    visible mais NON comptée (totaux, bandeaux, statistiques, graphiques, exports) tant qu'elle n'est pas intégrée à la main.
 // 2) Un mois validé est CLÔTURÉ : ses lignes sont figées (copie conservée) ; ce qui change ensuite dans les dossiers ne le modifie pas.
-//    Pour y toucher, il faut le débloquer.
+//    La clôture est DÉFINITIVE : aucun déblocage possible, rien ne peut plus la modifier (ni suppression d'un patient,
+//    ni import, ni restauration de sauvegarde, ni reprise des données d'un autre ordinateur : les clôtures sont toujours conservées).
 const sigActe = a => a.date+'|'+a.type+'|'+a.site;
 const moisCle = (site, d) => site+'|'+String(d||'').slice(0,7);
 const clotures = () => state.comptaClos||{};
+// réunit les clôtures d'ici et celles d'une autre source ; une période déjà clôturée ici garde SA version figée
+function fusionClotures(ici, autre){ const C={...(autre||{})}; for(const [k,v] of Object.entries(ici||{})) C[k]=v; return C; }
 // une période clôturée = un mois (« 2026-12 »), une semaine (« S|lundi ») ou un jour (« J|date ») ; clé = site|période
 const unitesDe = d => [String(d||'').slice(0,7), 'S|'+clePeriode(d,'semaine'), 'J|'+d];
 const closDe = (site, d) => { const C=clotures(); return d ? unitesDe(d).map(u=>C[site+'|'+u]).filter(Boolean) : []; };
@@ -5050,7 +5166,9 @@ const joursUnite = u => { const d0=new Date(debutUnite(u)+'T12:00'), n=u.startsW
 // état d'une période : sa propre clôture, ou « comprise » si tous ses jours sont déjà dans d'autres périodes clôturées
 const etatUnite = (site, u) => { const c=clotures()[site+'|'+u]; if(c) return {propre:true, le:c.le};
   return joursUnite(u).every(d=>moisClos(site,d)) ? {propre:false} : null; };
-const compteActe = a => !a.d.masque && !a.nouveau; // ligne qui entre dans les calculs
+// ligne qui entre dans les calculs. Somnum : rien n'est compté en avance — ni les actes à venir,
+// ni les tarifications mises automatiquement tant qu'elles ne sont pas validées (✓).
+const compteActe = a => !a.d.masque && !a.nouveau && (a.site!=='PSG' || a.fige || (!a.d.aValider && a.date<=today()));
 function controleCompta(L){
   const R=state.reglages||{};
   if(!R.comptaControle){ // mise en route : tout ce qui existe déjà est considéré comme vérifié
@@ -5084,7 +5202,7 @@ function ecarterActes(A){ for(const a of A){ const o=rdvInfo(a.k); o.compta=o.co
 // Points d'attention d'une ligne à vérifier
 function alertesActe(a, tous){
   const W=[], nn=norm(a.e.nom||''), np=norm(a.e.prenom||''), T=today();
-  if(moisClos(a.site, a.date)) W.push({g:3, t:'🔒 période clôturée : à débloquer pour l’intégrer'});
+  if(moisClos(a.site, a.date)) W.push({g:3, t:'🔒 période clôturée définitivement : ne peut pas être intégrée (à écarter)'});
   if(a.date.slice(0,7)<T.slice(0,7)) W.push({g:2, t:`📅 dans un mois passé (${nomMois(a.date.slice(0,7))})`});
   const dbl=tous.find(x=>x!==a && !x.d.masque && x.site===a.site && x.date===a.date && x.type===a.type
     && (x.k===a.k || (nn && norm(x.e.nom||'')===nn) || (np && norm(x.e.prenom||'')===np && norm(x.e.nom||'').slice(0,3)===nn.slice(0,3))));
@@ -5133,18 +5251,18 @@ function boutonCloture(site, portee, ref){
   if(!M.length || debutUnite(M[0])>T) return `<span class="cp-clos-i" title="Période à venir : rien à clôturer">🔓 ouvert</span>`;
   const E=M.map(u=>etatUnite(site,u)), nClos=E.filter(Boolean).length;
   if(nClos===M.length){
-    if(E.every(e=>!e.propre)) return `<span class="cp-clos-i on" title="Cette période fait partie d’une période plus large déjà clôturée (débloquez celle-ci pour y toucher)">🔒 Comprise dans une période clôturée</span>`;
+    if(E.every(e=>!e.propre)) return `<span class="cp-clos-i on" title="Cette période fait partie d’une période plus large clôturée définitivement">🔒 Comprise dans une période clôturée</span>`;
     const le=E.filter(e=>e.propre).map(e=>e.le).sort().pop();
-    return `<span class="cp-clos-i on" title="Comptabilité figée : les changements faits dans les dossiers ne la modifient plus">🔒 ${L[2]} le ${fmtDate(le)}</span><button class="small" data-declore>🔓 Débloquer</button>`; }
-  return `<button class="small cp-clore" data-clore title="Vérifier puis figer la comptabilité de ${L[1]}">🔒 Valider et clôturer ${L[0]}${portee==='annee'&&nClos?` (${nClos}/${M.length} mois déjà clos)`:''}</button>`;
+    return `<span class="cp-clos-i on" title="Comptabilité figée définitivement : elle ne peut plus être débloquée ni modifiée ; les changements faits dans les dossiers ne la touchent pas">🔒 ${L[2]} le ${fmtDate(le)} · définitif</span>`; }
+  return `<button class="small cp-clore" data-clore title="Vérifier puis figer DÉFINITIVEMENT la comptabilité de ${L[1]} (aucun déblocage possible)">🔒 Valider et clôturer ${L[0]}${portee==='annee'&&nClos?` (${nClos}/${M.length} mois déjà clos)`:''}</button>`;
 }
 // petit verrou dans le filet de chaque semaine (vues sur plusieurs semaines)
 function verrouSemaine(site, s){
   if(s>today()) return '';
   const e=etatUnite(site, 'S|'+s);
-  if(e && e.propre) return `<button class="cp-sem-v on" data-declore-sem="${s}" title="Semaine clôturée le ${fmtDate(e.le)} — cliquer pour la débloquer">🔒</button>`;
+  if(e && e.propre) return `<span class="cp-sem-v on" title="Semaine clôturée définitivement le ${fmtDate(e.le)}">🔒</span>`;
   if(e) return `<span class="cp-sem-v on" title="Comprise dans une période clôturée">🔒</span>`;
-  return `<button class="cp-sem-v" data-clore-sem="${s}" title="Valider et clôturer cette semaine (comme un mois)">🔓 clôturer</button>`;
+  return `<button class="cp-sem-v" data-clore-sem="${s}" title="Valider et clôturer cette semaine — définitif">🔓 clôturer</button>`;
 }
 function cloturer(site, M){
   const tous=actesCompta().filter(a=>a.site===site), dans=a=>M.some(u=>dansUnite(u,a.date));
@@ -5155,30 +5273,19 @@ function cloturer(site, M){
   const lignes=u=>tous.filter(a=>!a.fige && dansUnite(u,a.date));
   const res=aClore.map(u=>{ const l=lignes(u).filter(a=>!a.d.masque); return {u, n:l.length, f:l.reduce((t,a)=>t+nbEuro(a.e.fact),0), r:l.reduce((t,a)=>t+nbEuro(a.e.regl),0)}; });
   if(!aClore.length) return;
-  if(!confirm(`Clôturer la comptabilité ${LIB_ANALYSE[site]} :\n\n${res.map(x=>`• ${libUnite(x.u)} : ${x.n} acte(s), facturé ${fmtEuro(x.f)}${site==='PSG'?`, réglé ${fmtEuro(x.r)}`:''}`).join('\n')}\n\nUne fois clôturée, la période est figée : ce qui est ajouté ou changé ensuite (onglet Patients, imports…) ne la modifie plus et apparaît « à vérifier ». Il faudra la débloquer pour y toucher.`)) return;
+  if(!confirm(`Clôturer la comptabilité ${LIB_ANALYSE[site]} :\n\n${res.map(x=>`• ${libUnite(x.u)} : ${x.n} acte(s), facturé ${fmtEuro(x.f)}${site==='PSG'?`, réglé ${fmtEuro(x.r)}`:''}`).join('\n')}\n\n⚠️ CLÔTURE DÉFINITIVE : la période sera figée à tout jamais. Elle ne pourra plus être débloquée ni modifiée ; ce qui est ajouté, changé ou supprimé ensuite (onglet Patients, imports, suppression d’un patient…) ne la touchera pas.`)) return;
+  if(!confirm(`Dernière confirmation : clôturer définitivement ${res.map(x=>libUnite(x.u)).join(', ')} (${LIB_ANALYSE[site]}) ?\n\nCette action est IRRÉVERSIBLE.`)) return;
   av.forEach(a=>{ const o=rdvInfo(a.k); o.compta[a.id]={...o.compta[a.id], aValider:false}; });
   const C={...clotures()};
   for(const u of aClore){ const l=actesCompta().filter(a=>a.site===site && !a.fige && dansUnite(u,a.date)), x=l.filter(a=>!a.d.masque);
     C[site+'|'+u]={le:today(), n:x.length, fact:x.reduce((t,a)=>t+nbEuro(a.e.fact),0), regl:x.reduce((t,a)=>t+nbEuro(a.e.regl),0),
-      lignes:l.map(a=>({k:a.k, id:a.id, date:a.date, type:a.type, site:a.site, sig:a.sig, d:{...a.d, aValider:false}, e:{...a.e}, sous:a.sous||'', manuel:a.manuel||'', visite:a.visite, visiteSite:a.visiteSite,
+      lignes:l.map(a=>({k:a.k, id:a.id, date:a.date, type:a.type, site:a.site, sig:a.sig, d:{...a.d, aValider:false}, e:{...a.e}, sous:a.sous||'', manuel:a.manuel||'', visite:a.visite, visiteSite:a.visiteSite, visitePG:a.visitePG||0, visitePSG:a.visitePSG||0, passMan:!!a.passMan,
         auto:a.auto, natDef:a.natDef||'', polyPMB:!!a.polyPMB, iah:a.iah||'', consId:a.cons?a.cons.id:'', c:{id:a.c.id, nom:a.c.nom, prenom:a.c.prenom||'', adresseur:a.c.adresseur||'', analyse:a.c.analyse||'', traitement:a.c.traitement||'', prestataire:a.c.prestataire||''}}))}; }
   state.comptaClos=C; save(); toast(`🔒 ${aClore.length>1?aClore.length+' périodes clôturées':libUnite(aClore[0])+' : clôturé'}`); renderComptaOnglet();
 }
-function decloturer(site, M){
-  const C={...clotures()}, cles=M.map(u=>site+'|'+u).filter(k=>C[k]);
-  if(!cles.length){ toast('🔒 Cette période fait partie d’une période plus large clôturée : débloquez celle-ci'); return; }
-  const unites=cles.map(k=>k.slice(site.length+1));
-  const tous=actesCompta().filter(a=>a.site===site), dans=a=>unites.some(u=>dansUnite(u,a.date));
-  const ec=tous.filter(a=>a.fige && a.ecart && dans(a)), nv=tous.filter(a=>a.nouveau && dans(a));
-  const msg=`Débloquer ${unites.length>1?`${unites.length} périodes`:libUnite(unites[0])} (${LIB_ANALYSE[site]}) ?\n\nLa comptabilité sera de nouveau calculée d’après les dossiers des patients.`
-    +(ec.length?`\n\n⚠️ ${ec.length} ligne(s) clôturée(s) ont changé depuis dans les dossiers :\n${ec.slice(0,12).map(a=>`• ${a.e.nom} ${a.e.prenom||''} · ${COMPTA_TYPES[a.type]||a.type} du ${fmtDate(a.date)} — ${a.ecart}`).join('\n')}${ec.length>12?'\n…':''}\nElles prendront leur nouvel état.`:'')
-    +(nv.length?`\n\n🆕 ${nv.length} ligne(s) ajoutée(s) depuis resteront « à vérifier ».`:'')
-    +`\n\nPensez à re-clôturer la période une fois vérifiée.`;
-  if(!confirm(msg)) return;
-  cles.forEach(k=>delete C[k]); state.comptaClos=C; save(); toast('🔓 Période débloquée : modifiable'); renderComptaOnglet();
-}
+// (pas de déblocage : une clôture est définitive)
 function renderComptaOnglet(){
-  setTimeout(verifierSupprCompta, 0);
+  setTimeout(verifierSupprCompta, 0); fermerHistPassages();
   if(viewCompta.vue==='stats') return renderStatsCompta();
   if(viewCompta.vue==='graph') return renderGraphCompta();
   const app=document.getElementById('app'), site=siteActif(), q=norm(viewCompta.q);
@@ -5231,27 +5338,27 @@ function renderComptaOnglet(){
     <datalist id="dl-fact">${FACT_PRESETS.map(v=>`<option value="${v}">${codeDe(v)}</option>`).join('')}</datalist><datalist id="dl-regl">${REGL_PRESETS.map(v=>`<option value="${v}">`).join('')}</datalist>
     <datalist id="dl-code">${[...new Set(CODES_ACTES.map(c=>c[1]).concat(['AMQP015']))].map(v=>`<option value="${v}">`).join('')}</datalist>
     ${Object.keys(COMPTA_TYPES).map(t=>`<datalist id="dl-nat-${t}">${[...new Set([...(NATURES_TYPE[t]||[]), ...(natUtil[t]||[])])].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('')}
-    <div class="tablewrap"><table class="cp-t cp-teinte-${teinteCompta()}"><thead><tr><th data-col="" class="cp-gauche" title="Cocher toutes les lignes à valider">${L.some(a=>a.d.aValider&&!a.d.masque)?`<input type="checkbox" id="cp-cbv-tout" ${L.filter(a=>a.d.aValider&&!a.d.masque).every(a=>selValider.has(a.k+'|'+a.id))?'checked':''}>`:''}</th>${site==='PSG'?'<th title="Polysomnographe prêté (couleur)">Poly.</th>':''}<th data-col="" class="cp-jcol" title="Jour de la semaine">Jour</th><th>Date</th><th>Patient</th><th>Examen / acte</th><th>Nature</th><th title="Numéro de passage du patient (1er, 2e, 3e…)">Passage</th><th>Code</th><th>Facturation (€)</th>${site==='PSG'?'<th>Règlement patient (€)</th><th>Mode</th>':''}<th>Prestataire</th><th>IAH</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Médecin adresseur</th><th data-col=""></th></tr></thead><tbody>
+    <div class="tablewrap"><table class="cp-t cp-teinte-${teinteCompta()}"><thead><tr><th data-col="" class="cp-gauche" title="Cocher toutes les lignes à valider">${L.some(a=>a.d.aValider&&!a.d.masque)?`<input type="checkbox" id="cp-cbv-tout" ${L.filter(a=>a.d.aValider&&!a.d.masque).every(a=>selValider.has(a.k+'|'+a.id))?'checked':''}>`:''}</th>${site==='PSG'?'<th title="Polysomnographe prêté (couleur)">Poly.</th>':''}<th data-col="" class="cp-jcol" title="Jour de la semaine">Jour</th><th>Date</th><th>Patient</th><th>Examen / acte</th><th>Nature</th><th title="Numéro de passage du patient (1er, 2e, 3e…), réparti entre PMB et Somnum — cliquer sur une case pour corriger">Passage</th><th>Code</th><th>Facturation (€)</th>${site==='PSG'?'<th>Règlement patient (€)</th><th>Mode</th>':''}<th>Prestataire</th><th>IAH</th><th>Commentaire</th><th>Date de naissance</th><th>N° de sécurité sociale</th><th>Médecin adresseur</th><th data-col=""></th></tr></thead><tbody>
     ${L.map((a,ia)=>{ const r=(state.rdv||{})[a.k]||{}, sug=(v)=>v?'':' cp-sug', T=today(), ncol=site==='PSG'?19:16;
-      const repere=ia>0 && a.date<=T && L[ia-1].date>T ? `<tr class="cp-ban cp-ban-auj"><td colspan="${ncol}"><b>▼ Aujourd’hui · ${esc(new Date(T+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</b><span>au-dessus : actes à venir, montants prévisionnels (pas encore réglés)</span></td></tr>`:'';
+      const repere=ia>0 && a.date<=T && L[ia-1].date>T ? `<tr class="cp-ban cp-ban-auj"><td colspan="${ncol}"><b>▼ Aujourd’hui · ${esc(new Date(T+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</b><span>au-dessus : actes à venir, montants prévisionnels (pas encore réglés)${site==='PSG'?' — non comptés dans les totaux':''}</span></td></tr>`:'';
       return repere+bandeauCompta(L, ia, ncol)+`<tr data-k="${esc(a.k)}" data-id="${esc(a.id)}"${a.fige?' data-fige="1"':''} data-t="${a.date>T?'futur':a.date===T?'auj':'passe'}" data-jd="${new Date(a.date+'T12:00').getDay()}" style="--tc:${couleurActe(a)}"${a.d.masque?' class="cp-masque"':a.d.aValider?' class="cp-avalider" title="Tarification mise automatiquement : à valider"':''}>
       <td class="cp-gauche"><span class="cp-poignee" title="Glisser pour déplacer la ligne">⋮⋮</span>${a.date>T?'<span class="cp-tag cp-tag-futur" title="Acte à venir : ligne prévisionnelle, montants pas encore réglés">à venir</span>':a.date===T?'<span class="cp-tag cp-tag-auj" title="Acte du jour">auj.</span>':''}${a.d.aValider&&!a.d.masque?`<input type="checkbox" class="cp-cbv" data-cbv="${esc(a.k+'|'+a.id)}" ${selValider.has(a.k+'|'+a.id)?'checked':''} title="Cocher pour valider plusieurs lignes d'un coup (Maj+clic : toute une plage)"><button class="cp-ok" data-valider title="Valider cette ligne (tarification mise automatiquement)">✓</button>`:''}</td>${site==='PSG'?`<td class="cp-polyc"><button class="cp-pastille${a.d.poly?'':' vide'}" data-poly style="--pc:${POLY_COULEURS[a.d.poly]||'transparent'}" title="Polysomnographe prêté : ${esc(a.d.poly||'non noté')} (cliquer pour choisir)"></button></td>`:''}
       <td class="cp-jcol">${esc(jour3(a.date))}</td><td><input type="date" data-cf="date" value="${esc(a.date)}"></td>
       <td class="cp-nomc"><button class="cp-fiche" data-fiche title="Ouvrir la fiche du patient">👤</button>${site==='PSG'?`<input data-cpat class="cp-pat" value="${esc([a.e.nom,a.e.prenom].filter(Boolean).join(' '))}" title="NOM Prénom (le nom en majuscules, puis le prénom)" placeholder="NOM Prénom">`:`<input data-cf="nom" class="cp-nom" value="${esc(a.e.nom)}" title="Nom" placeholder="NOM"><input data-cf="prenom" class="cp-prenom" value="${esc(a.e.prenom)}" title="Prénom" placeholder="Prénom">`}</td>
       <td class="cp-type" style="--tc:${TYPE_COULEUR[a.type]||'#868e96'}"><select class="cp-c" data-cf="type">${typesSite.concat(typesSite.includes(a.type)?[]:[a.type]).map(t=>`<option value="${t}"${t===a.type?' selected':''}>${esc(COMPTA_TYPES[t]||t)}</option>`).join('')}</select>${a.sous?`<div class="hint">${esc(a.sous)}</div>`:''}</td>
       <td><input class="cp-c${sug(a.d.nature)}" data-cf="nature" list="dl-nat-${a.type}" value="${esc(a.d.nature?a.e.nature:'')}" placeholder="${esc(a.e.nature||'—')}"></td>
-      <td class="cp-vis" title="${(a.visite||1)>1?`${a.visite}e passage de ce patient`:'1er passage de ce patient'}">${(a.visite||1)>1?`${a.visite}<sup>e</sup>`:'1<sup>er</sup>'}</td>
+      <td class="cp-vis${a.passMan?' cp-vis-man':''}" data-pass aria-label="${detailPassage(a)}"><span class="cp-vis-n${(a.visite||1)===1?' prem':''}">${a.visite||1}</span></td>
       <td><select class="cp-c cp-code${sug(a.d.code)}" data-code title="Cotation : choisir un code remplit la facturation et le règlement patient">${optionsCode(a)}</select></td>
       <td><input class="cp-eur${sug(a.d.fact)}" data-cf="fact" list="dl-fact" value="${esc(a.d.fact||'')}" placeholder="${esc(a.e.pFact||'—')}" inputmode="decimal"></td>
       ${site==='PSG'?`<td><input class="cp-eur${sug(a.d.regl)}" data-cf="regl" list="dl-regl" value="${esc(a.d.regl||'')}" placeholder="${esc(a.e.pRegl||'—')}" inputmode="decimal"></td>
-      <td><select class="cp-c${sug(a.d.mode)}" data-cf="mode">${(a.e.mode?MODES_REGL:['',...MODES_REGL]).map(v=>`<option value="${v}"${v===a.e.mode?' selected':''}>${v||'—'}</option>`).join('')}</select></td>`:''}
+      <td><select class="cp-c${sug(a.d.mode)}" data-cf="mode"${reglNul(a.e.regl)?' title="Rien à régler par le patient : ALD, CMU ou Exo"':''}>${(l=>(a.e.mode&&l.includes(a.e.mode)?l:['',...l]))(modesPour(a.e.regl)).map(v=>`<option value="${v}"${v===a.e.mode?' selected':''}>${v||'—'}</option>`).join('')}</select></td>`:''}
       <td><select data-cf="presta"><option value="">—</option>${PRESTATAIRES.map(p=>`<option${p===a.e.presta?' selected':''}>${esc(p)}</option>`).join('')}</select></td>
       <td><input class="cp-c ${classeIAH(a.e.iah)}" data-cf="iah" value="${esc(a.e.iah)}" inputmode="decimal"></td>
       <td><input data-cf="com" value="${esc(a.d.com||(a.cons&&a.cons.commentaire)||'')}" placeholder="—"${a.cons?' title="Commentaire partagé avec l’onglet Patients"':''}></td>
       <td class="hint">${estDate(r.ddn)?fmtDate(r.ddn):'—'}</td><td class="hint">${r.nir?esc(fmtNir(r.nir)):'—'}</td><td class="hint">${esc(a.c.adresseur||'')||'—'}</td>
       <td>${a.d.masque?'<button class="small" data-restaurer title="Remettre cette ligne">↺</button>':'<button class="small cp-x" data-suppr title="Supprimer cette ligne">✕</button>'}</td></tr>`; }).join('')||`<tr><td colspan="${site==='PSG'?19:18}" class="empty">Aucun acte sur cette période.</td></tr>`}
     </tbody></table></div>
-    <p class="hint">Toutes les cases sont modifiables ; ⋮⋮ pour déplacer une ligne ; ✕ pour la supprimer (« lignes supprimées » pour la retrouver). La colonne « Passage » = n° de passage du patient (1er, 2e…). ${site==='PG'?`PMB est automatique : en gris, les montants proposés (PV = GLQP007 ${esc(String(tarif('PG')).replace('.',','))} € · annonce APC 60 €, ou G 30 € quand vous êtes vous-même l’adresseur · consultation de renouvellement 30 € · dépression 69,12 € ; ni part patient ni mode de règlement), comptés dans les totaux tant que vous ne les changez pas.`:'Somnum : seules les valeurs notées sont comptées (pas de montant automatique) ; la liste de chaque case propose les montants habituels (PSG 254,79 € / 32 €, annonce 60 € / 18 €, renouvellement 30 € / 9 €).'} Noter un code remplit d’emblée la facturation et le règlement patient (mode CB, modifiable) : AMQP014 = 254,79 € / 32 € · APC = 60 € / 18 € · G = 30 € / 9 € · ALQP003 = 69,12 € / 20,74 €. Un compte rendu de PSG importé crée sa ligne remplie (PSG, AMQP014, 254,79 €, 32 €, CB). Pastille = polysomnographe prêté (bleu, rose, jaune, orange).</p>`;
+    <p class="hint">Toutes les cases sont modifiables ; ⋮⋮ pour déplacer une ligne ; ✕ pour la supprimer (« lignes supprimées » pour la retrouver). La colonne « Passage » = n° de passage du patient (1er, 2e…). ${site==='PG'?`PMB est automatique : en gris, les montants proposés (PV = GLQP007 ${esc(String(tarif('PG')).replace('.',','))} € · annonce APC 60 €, ou G 30 € quand vous êtes vous-même l’adresseur · consultation de renouvellement 30 € · dépression 69,12 € ; ni part patient ni mode de règlement), comptés dans les totaux tant que vous ne les changez pas.`:'Somnum : seules les valeurs notées et validées sont comptées (pas de montant automatique ; ni les actes à venir, ni les lignes surlignées « à valider » n’entrent dans les totaux) ; la liste de chaque case propose les montants habituels (PSG 254,79 € / 32 €, annonce 60 € / 18 €, renouvellement 30 € / 9 €).'} Noter un code remplit d’emblée la facturation et le règlement patient (mode CB, modifiable) : AMQP014 = 254,79 € / 32 € · APC = 60 € / 18 € · G = 30 € / 9 € · ALQP003 = 69,12 € / 20,74 €. Un compte rendu de PSG importé crée sa ligne remplie (PSG, AMQP014, 254,79 €, 32 €, CB). Pastille = polysomnographe prêté (bleu, rose, jaune, orange).</p>`;
   bindBasculeSite(app, renderComptaOnglet);
   { const pc=panneauAffichage(), sc=app.querySelector('[data-aff-compta]'); if(pc&&sc) pc.insertBefore(sc, pc.querySelector('.aff-sec-fin')); }
   // l'ordre normal (par date, avec les séparations de mois et de semaine) est l'affichage par défaut :
@@ -5277,7 +5384,7 @@ function renderComptaOnglet(){
   const tb=app.querySelector('.cp-t tbody');
   app.querySelectorAll('tr[data-id]').forEach(tr=>{ const k=tr.dataset.k, id=tr.dataset.id, a=L.find(x=>x.k===k&&x.id===id&&!!x.fige===(tr.dataset.fige==='1'));
     if(a&&a.fige){ tr.classList.add('cp-fige'); tr.querySelectorAll('input,select,button:not([data-fiche])').forEach(x=>x.disabled=true);
-      const g=tr.querySelector('.cp-gauche'); g&&g.insertAdjacentHTML('beforeend', `<span class="cp-tag cp-tag-fige" title="Période clôturée : ligne figée (débloquer la période pour la modifier)">🔒</span>${a.ecart?`<span class="cp-tag cp-tag-ecart" title="Depuis la clôture : ${esc(a.ecart)}. La ligne reste comptée telle qu’elle a été clôturée.">⚠️</span>`:''}`);
+      const g=tr.querySelector('.cp-gauche'); g&&g.insertAdjacentHTML('beforeend', `<span class="cp-tag cp-tag-fige" title="Période clôturée définitivement : ligne figée, non modifiable">🔒</span>${a.ecart?`<span class="cp-tag cp-tag-ecart" title="Depuis la clôture : ${esc(a.ecart)}. Sans effet : la ligne reste comptée telle qu’elle a été clôturée (définitif).">⚠️</span>`:''}`);
       const x=tr.querySelector('[data-suppr]'); if(x) x.style.visibility='hidden'; }
     if(a&&a.nouveau){ tr.classList.add('cp-nouveau'); const g=tr.querySelector('.cp-gauche');
       g&&g.insertAdjacentHTML('beforeend', `<button class="cp-tag cp-tag-nv" data-nv title="${a.raison==='modifiee'?'Modifiée depuis l’onglet Patients':a.raison==='apresCloture'?'Ajoutée après la clôture du mois':'Nouvelle ligne'} : ne compte pas encore — cliquer pour vérifier">🆕 à vérifier</button>`);
@@ -5288,13 +5395,32 @@ function renderComptaOnglet(){
       if(a && ['date','iah','presta','com'].includes(cf) && ecrireSourceActe(a, cf, v)){ save(); if(cf==='date') resignerActe(k, id.startsWith('ponct:')?'ponct:'+v:id); renderComptaOnglet(); return; }
       if(cf==='type' || cf==='date'){ majActe(k, id, {[cf]:v}); resignerActe(k, id); renderComptaOnglet(); return; }
       // code noté → facturation + règlement patient correspondants, mode CB si rien de noté
-      majActe(k, id, {...(cf==='code'?valeursCode(v, (((state.rdv||{})[k]||{}).compta||{})[id]||{}):{[cf]:v}), ...(['code','fact','regl','mode'].includes(cf)?{aValider:false}:{})}); if(cf!=='com') renderComptaOnglet(); });
-    const bp=tr.querySelector('[data-poly]'); if(bp) bp.onclick=e=>{ e.stopPropagation(); document.querySelectorAll('.cp-polymenu').forEach(x=>x.remove());
-      const m=document.createElement('div'); m.className='cp-polymenu';
-      m.innerHTML=Object.entries(POLY_COULEURS).map(([n,c])=>`<button data-pc="${n}" style="--pc:${c}" title="${n}"><span class="cp-pastille"></span>${n}</button>`).join('')+`<button data-pc="">✕ aucun</button>`;
-      document.body.appendChild(m); const rc=bp.getBoundingClientRect(); m.style.left=Math.min(rc.left, innerWidth-140)+'px'; m.style.top=(rc.bottom+150>innerHeight?rc.top-154:rc.bottom+4)+'px';
-      m.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{ m.remove(); majActe(k, id, {poly:b.dataset.pc}); renderComptaOnglet(); });
-      setTimeout(()=>document.addEventListener('click', function f(){ m.remove(); document.removeEventListener('click', f); }),0); };
+      const ch={...(cf==='code'?valeursCode(v, (((state.rdv||{})[k]||{}).compta||{})[id]||{}):{[cf]:v}), ...(['code','fact','regl','mode'].includes(cf)?{aValider:false}:{})};
+      // règlement patient passé à 0 € : un mode CB / chèque / espèces… n'a plus de sens, il est retiré (ALD, CMU ou Exo à choisir)
+      if('regl' in ch && reglNul(ch.regl)){ const m=ch.mode??(a&&a.e.mode); if(m && !MODES_SANS_REGL.includes(m)){ ch.mode=''; toast('Règlement à 0 € : choisissez ALD, CMU ou Exo'); } }
+      majActe(k, id, ch); if(cf!=='com') renderComptaOnglet(); });
+    const bp=tr.querySelector('[data-poly]'); if(bp) bp.onclick=e=>{ e.stopPropagation(); menuPoly(bp, n=>{ majActe(k, id, {poly:n}); rendreComptaSansSaut(); }); };
+    // Passages : au survol, mini-fenêtre avec l'historique (date, lieu, examen) ; clic = corriger la répartition PMB / Somnum
+    const ps=tr.querySelector('[data-pass]');
+    if(ps && a) ps.onmouseenter=()=>{ clearTimeout(histPass.t); histPass.t=setTimeout(()=>ouvrirHistPassages(ps, a), 250); };
+    if(ps) ps.onmouseleave=()=>{ clearTimeout(histPass.t); histPass.t=setTimeout(fermerHistPassages, 250); };
+    if(ps && a && !a.fige) ps.onclick=e=>{ e.stopPropagation(); fermerHistPassages(); document.querySelectorAll('.cp-passmenu').forEach(x=>x.remove());
+      const m=document.createElement('div'); m.className='cp-passmenu';
+      m.innerHTML=`<b>Passages de ${esc(a.e.nom||'')} ${esc(a.e.prenom||'')}</b><span class="hint">jusqu’à cet acte compris (${fmtDate(a.date)})</span>
+        <label>${logoAnalyse('PG')} PMB <input type="number" min="0" step="1" data-pg value="${a.visitePG||0}"></label>
+        <label>${logoAnalyse('PSG')} Somnum <input type="number" min="0" step="1" data-psg value="${a.visitePSG||0}"></label>
+        <span class="hint" data-tot></span>
+        <div class="toolbar" style="margin:0;gap:6px">${a.passMan?'<button class="small" data-auto title="Revenir au calcul automatique">↺ Automatique</button>':''}<div class="spacer"></div><button class="small primary" data-ok>OK</button></div>`;
+      document.body.appendChild(m); const rc=ps.getBoundingClientRect(); m.style.left=Math.min(rc.left, innerWidth-250)+'px'; m.style.top=(rc.bottom+190>innerHeight?Math.max(8,rc.top-194):rc.bottom+4)+'px';
+      const ipg=m.querySelector('[data-pg]'), ips=m.querySelector('[data-psg]'), tot=m.querySelector('[data-tot]');
+      const maj=()=>{ const t=(+ipg.value||0)+(+ips.value||0); tot.textContent=`soit ${t} passage${t>1?'s':''} au total`; }; ipg.oninput=ips.oninput=maj; maj();
+      const fermer=()=>{ m.remove(); document.removeEventListener('mousedown', dehors); }, dehors=ev=>{ if(!m.contains(ev.target)) fermer(); };
+      setTimeout(()=>document.addEventListener('mousedown', dehors),0);
+      const ok=()=>{ const pg=Math.max(0, parseInt(ipg.value,10)||0), psg=Math.max(0, parseInt(ips.value,10)||0); if(!pg && !psg){ toast('Au moins un passage'); return; }
+        fermer(); majActe(k, id, {pass:{PG:pg, PSG:psg}}); toast(`Passages : ${pg} à PMB, ${psg} à Somnum`); rendreComptaSansSaut(); };
+      m.querySelector('[data-ok]').onclick=ok; m.onkeydown=ev=>{ if(ev.key==='Enter') ok(); if(ev.key==='Escape') fermer(); };
+      const au=m.querySelector('[data-auto]'); if(au) au.onclick=()=>{ fermer(); const o=rdvInfo(k); if(o.compta&&o.compta[id]) delete o.compta[id].pass; save(); rendreComptaSansSaut(); };
+      ipg.focus(); ipg.select(); };
     const sp=tr.querySelector('[data-suppr]'); if(sp) sp.onclick=()=>{ if(a) supprimerLigneCompta(a); };
     const rs=tr.querySelector('[data-restaurer]'); if(rs) rs.onclick=()=>{ majActe(k, id, {masque:false}); renderComptaOnglet(); };
     const vd=tr.querySelector('[data-valider]'); if(vd) vd.onclick=()=>{ selValider.delete(k+'|'+id); majActe(k, id, {aValider:false}); toast('Ligne validée ✔'); rendreComptaSansSaut(); };
@@ -5319,7 +5445,7 @@ function renderComptaOnglet(){
     // ce qui permet aussi de réordonner des lignes du même jour (heures différentes)
     tr.ondrop=e=>{ e.preventDefault(); const bas=enBas(e); nettoyer();
       const idS=e.dataTransfer.getData('text/plain'), src=L.find(x=>x.id===idS && !x.fige && tb.querySelector(`tr.cp-glisse[data-id="${CSS.escape(idS)}"]`)?.dataset.k===x.k) || L.find(x=>x.id===idS && !x.fige); if(!src||src===a) return;
-      if(a.fige || moisClos(src.site, src.date)){ toast('🔒 Période clôturée : débloquez-la pour déplacer des lignes'); return; }
+      if(a.fige || moisClos(src.site, src.date)){ toast('🔒 Période clôturée définitivement : ses lignes ne peuvent plus être déplacées'); return; }
       const N=L.filter(x=>x!==src); N.splice(N.indexOf(a)+(bas?1:0), 0, src);
       const dt=a.date, change=src.date!==dt;
       numeroterJour(dt, N.filter(x=>x===src || x.date===dt));
@@ -5329,9 +5455,7 @@ function renderComptaOnglet(){
   app.querySelector('#cp-ajout').onclick=()=>ajouterActe(site);
   const vb=app.querySelector('#cp-verif-btn'); if(vb) vb.onclick=()=>fenetreVerifCompta(site);
   const bc=app.querySelector('[data-clore]'); if(bc) bc.onclick=()=>cloturer(site, moisDePortee(portee, ref));
-  const bd=app.querySelector('[data-declore]'); if(bd) bd.onclick=()=>decloturer(site, moisDePortee(portee, ref));
   app.querySelectorAll('[data-clore-sem]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); cloturer(site, ['S|'+b.dataset.cloreSem]); });
-  app.querySelectorAll('[data-declore-sem]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); decloturer(site, ['S|'+b.dataset.decloreSem]); });
   // à l'arrivée : lignes douteuses (doublon, mois passé, mois clôturé) → la fenêtre de vérification s'ouvre une fois par session
   if(!verifCptVue && nvSite.some(a=>alertesActe(a, tous).some(w=>w.g>=2))){ verifCptVue=true; setTimeout(()=>{ if(!document.querySelector('.cr-modal')) fenetreVerifCompta(site); }, 400); }
 
@@ -5343,8 +5467,8 @@ function renderComptaOnglet(){
   const tv=app.querySelector('#cp-valider-tout'); if(tv) tv.onclick=()=>{ const A=L.filter(a=>a.d.aValider&&!a.d.masque); A.forEach(a=>{ const o=rdvInfo(a.k); o.compta[a.id]={...o.compta[a.id], aValider:false}; }); save(); toast(`${A.length} ligne(s) validée(s) ✔`); renderComptaOnglet(); };
   app.querySelector('#cp-import').onclick=()=>fenetreImportCompta(site);
   const cmod=app.querySelector('#cp-modele'); if(cmod) cmod.onclick=()=>exporterModeleCompta(site, actifs.slice().sort((a,b)=>a.date.localeCompare(b.date)));
-  app.querySelector('#cp-csv').onclick=()=>{ const lig=[['Date','Nom','Prénom','Passage','Examen / acte','Nature','Code','Facturation','Règlement patient','Mode','Prestataire','IAH','Commentaire','Polysomnographe'],
-      ...actifs.map(a=>[fmtDate(a.date), a.e.nom, a.e.prenom, a.visite||1, (COMPTA_TYPES[a.type]||a.type)+(a.sous?' '+a.sous:''), a.e.nature, a.e.code, a.e.fact, a.e.regl, (a.e.fact||a.e.regl)?a.e.mode:'', a.e.presta, a.e.iah, a.d.com||'', a.d.poly||''])];
+  app.querySelector('#cp-csv').onclick=()=>{ const lig=[['Date','Nom','Prénom','Passage','Passages PMB','Passages Somnum','Examen / acte','Nature','Code','Facturation','Règlement patient','Mode','Prestataire','IAH','Commentaire','Polysomnographe'],
+      ...actifs.map(a=>[fmtDate(a.date), a.e.nom, a.e.prenom, a.visite||1, a.visitePG||0, a.visitePSG||0, (COMPTA_TYPES[a.type]||a.type)+(a.sous?' '+a.sous:''), a.e.nature, a.e.code, a.e.fact, a.e.regl, (a.e.fact||a.e.regl)?a.e.mode:'', a.e.presta, a.e.iah, a.d.com||'', a.d.poly||''])];
     download(`comptabilite_${LIB_ANALYSE[site]}_${mois}.csv`, '﻿'+lig.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n'), 'text/csv'); };
 }
 /* ---- Comptabilité : import d'un fichier Excel (ou CSV) et export sur le même modèle ----
@@ -5560,7 +5684,7 @@ function ajouterActe(site){
       const cn={id:uid(), date:examen?date:'', nom:nom.toUpperCase(), prenom:capName(prenom||''), iah:'', analyse:site, info:'', statut:'rien', traitement:'', prestataire:'', commentaire:''};
       state.consults.push(regleStatut(cn));
       if(!examen){ const o=rdvInfo(patientKey(cn)); o.actes=[...(o.actes||[]), {id:uid(), date, type, lib:f.lib.value.trim(), site}]; } }
-    save(); fond.remove(); viewCompta.mois=date.slice(0,7); renderComptaOnglet(); toast(moisClos(site, date)?'Ligne ajoutée — période clôturée : elle restera « à vérifier » tant que la période n’est pas débloquée':'Ligne ajoutée : 🆕 à vérifier puis intégrer pour qu’elle compte'); };
+    save(); fond.remove(); viewCompta.mois=date.slice(0,7); renderComptaOnglet(); toast(moisClos(site, date)?'Ligne ajoutée — période clôturée définitivement : elle ne sera pas comptée':'Ligne ajoutée : 🆕 à vérifier puis intégrer pour qu’elle compte'); };
 }
 // ---- Statistiques de la comptabilité : par jour, semaine, mois, trimestre, semestre ou année ; mesures au choix (mémorisées)
 const STAT_GRAINS=[['jour','Jour'],['semaine','Semaine'],['mois','Mois'],['trimestre','3 mois'],['semestre','6 mois'],['annee','Année']];
@@ -9277,7 +9401,8 @@ document.getElementById('file-import').onchange=async e=>{
     const s=JSON.parse(await f.text());
     if(!Array.isArray(s.consults)) throw 0;
     if(!confirm(`Restaurer cette sauvegarde (${s.consults.length} consultations) ? Les données actuelles seront remplacées.`)) return;
-    state=migrer({consults:s.consults, ppc:s.ppc||{}, oam:s.oam||{}, complexes:s.complexes||{}, distincts:s.distincts||[], reglages:s.reglages||{}, rdv:s.rdv||{}, modifie:s.modifie||0}); save(); render(); toast('Sauvegarde restaurée ✔');
+    const closIci=state.comptaClos||{};
+    state=migrer({consults:s.consults, ppc:s.ppc||{}, oam:s.oam||{}, complexes:s.complexes||{}, distincts:s.distincts||[], reglages:s.reglages||{}, rdv:s.rdv||{}, modifie:s.modifie||0, comptaClos:fusionClotures(closIci, s.comptaClos), comptaSuppr:s.comptaSuppr||[]}); save(); render(); toast('Sauvegarde restaurée ✔');
   }catch(_){ alert('Fichier de sauvegarde invalide.'); }
   e.target.value='';
 };
@@ -10504,8 +10629,8 @@ function proposerReprise(h, der){
   b.querySelector('#sync-garder').onclick=()=>{ b.remove(); sauvegarderDansDossier(true, true); };
 }
 function reprendreSauvegarde(d){
-    const ancien=state.reglages||{};
-    state=migrer({consults:d.consults, ppc:d.ppc||{}, oam:d.oam||{}, complexes:d.complexes||{}, distincts:d.distincts||[], reglages:d.reglages||{}, rdv:d.rdv||{}, modifie:d.modifie||0});
+    const ancien=state.reglages||{}, closIci=state.comptaClos||{};
+    state=migrer({consults:d.consults, ppc:d.ppc||{}, oam:d.oam||{}, complexes:d.complexes||{}, distincts:d.distincts||[], reglages:d.reglages||{}, rdv:d.rdv||{}, modifie:d.modifie||0, comptaClos:fusionClotures(closIci, d.comptaClos), comptaSuppr:d.comptaSuppr||[]});
     // réglages propres à cet ordinateur (dossiers choisis ici) conservés
     state.reglages={...state.reglages, syncBase:d.modifie||0, sauvegardeAuto:{...(ancien.sauvegardeAuto||{}), derniere:new Date().toISOString()}, ...(ancien.dossierCR?{dossierCR:{...(state.reglages.dossierCR||{}), ...ancien.dossierCR, vus:{...((state.reglages.dossierCR||{}).vus||{}), ...(ancien.dossierCR.vus||{})}}}:{})};
     save(); sauvAttente=false; render();
