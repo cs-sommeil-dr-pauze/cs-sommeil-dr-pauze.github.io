@@ -808,6 +808,9 @@ tr.mois td{background:linear-gradient(90deg,var(--mois-bg),color-mix(in srgb,var
 .sync-banniere{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:40;width:min(820px,calc(100% - 32px));display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;
   background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:14px;padding:12px 16px;box-shadow:var(--ombre-haute)}
 .sync-banniere .hint{display:block;margin-top:2px}
+#sync-etat{position:fixed;left:12px;bottom:12px;z-index:19;font-size:11.5px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);box-shadow:0 1px 4px rgba(0,0,0,.12);cursor:pointer;max-width:60vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sync-etat.att{color:#c2410c;border-color:color-mix(in srgb,#f59f00 60%,transparent);background:color-mix(in srgb,#f59f00 12%,var(--card));font-weight:600}
+.sy-cf{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}.sy-ec{margin:4px 0 0 16px;padding:0;font-size:12px;color:var(--muted)}
 .local-banniere{position:fixed;right:18px;bottom:18px;z-index:41;width:min(460px,calc(100% - 36px));background:var(--card);border:1px solid var(--line);border-left:5px solid #2b8a3e;border-radius:14px;padding:12px 16px;box-shadow:var(--ombre-haute)}
 .local-banniere .hint{display:block;margin:3px 0 8px}.local-banniere .toolbar{margin:0;gap:6px;flex-wrap:wrap}
 /* Moins de couleurs : filtres rapides et médecins sur fond blanc, seul le texte est coloré ;
@@ -1642,10 +1645,11 @@ const PDFJS_WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174
 
 /* ============ Données ============ */
 let state = load();
+var syPhoto = syEmpreintes(state); // état de référence : ce qui change ensuite est daté (fusion entre ordinateurs)
 function load(){
   try{
     const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if(s && Array.isArray(s.consults)) return migrer({consults:s.consults, ppc:s.ppc||{}, oam:s.oam||{}, complexes:s.complexes||{}, distincts:s.distincts||[], reglages:s.reglages||{}, rdv:s.rdv||{}, modifie:s.modifie||0, comptaClos:s.comptaClos||{}, comptaDeclos:s.comptaDeclos||{}, comptaSuppr:s.comptaSuppr||[]}); // clôtures de comptabilité : toujours relues
+    if(s && Array.isArray(s.consults)) return migrer({consults:s.consults, ppc:s.ppc||{}, oam:s.oam||{}, complexes:s.complexes||{}, distincts:s.distincts||[], reglages:s.reglages||{}, rdv:s.rdv||{}, modifie:s.modifie||0, comptaClos:s.comptaClos||{}, comptaDeclos:s.comptaDeclos||{}, comptaSuppr:s.comptaSuppr||[], sync:s.sync||undefined}); // clôtures de comptabilité : toujours relues
   }catch(e){}
   return {consults:[], ppc:{}, oam:{}, complexes:{}, distincts:[], rdv:{}};
 }
@@ -1671,6 +1675,7 @@ function regleStatut(c){
 }
 function save(){
   state.consults.forEach(regleStatut);
+  if(typeof sySuivre==='function') sySuivre(); // date chaque fiche modifiée / supprimée (pour la fusion entre ordinateurs)
   state.modifie=Date.now(); // horodatage : sert à repérer une version plus récente faite sur un autre ordinateur
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
   catch(e){ toast('⚠️ Impossible d\'enregistrer dans le navigateur'); }
@@ -9427,8 +9432,7 @@ document.getElementById('file-import').onchange=async e=>{
     const s=JSON.parse(await f.text());
     if(!Array.isArray(s.consults)) throw 0;
     if(!confirm(`Restaurer cette sauvegarde (${s.consults.length} consultations) ? Les données actuelles seront remplacées.`)) return;
-    const closIci={comptaClos:state.comptaClos, comptaDeclos:state.comptaDeclos};
-    state=migrer({consults:s.consults, ppc:s.ppc||{}, oam:s.oam||{}, complexes:s.complexes||{}, distincts:s.distincts||[], reglages:s.reglages||{}, rdv:s.rdv||{}, modifie:s.modifie||0, ...fusionClotures(closIci, s), comptaSuppr:s.comptaSuppr||[]}); save(); render(); toast('Sauvegarde restaurée ✔');
+    remplacerDonnees(s); toast('Sauvegarde restaurée ✔');
   }catch(_){ alert('Fichier de sauvegarde invalide.'); }
   e.target.value='';
 };
@@ -10632,9 +10636,9 @@ async function choisirDossierSauvegarde(){
 }
 // Dernière sauvegarde du dossier (la plus récente par sa date de modification interne)
 async function derniereSauvegarde(h){
-  const liste=[]; for await (const [n,e] of h.entries()) if(e.kind==='file' && /^suivi_sommeil_sauvegarde_\d{4}-\d{2}-\d{2}\.json$/.test(n)) liste.push([n,e]);
+  const liste=[]; for await (const [n,e] of h.entries()) if(e.kind==='file' && RX_SAUV.test(n)) liste.push([n,e]);
   let best=null;
-  for(const [n,e] of liste.sort((a,b)=>b[0].localeCompare(a[0])).slice(0,3)){
+  for(const [n,e] of liste.sort((a,b)=>b[0].localeCompare(a[0])).slice(0,6)){
     try{ const data=JSON.parse(await (await e.getFile()).text()); if(Array.isArray(data.consults) && (!best || (data.modifie||0)>(best.data.modifie||0))) best={nom:n, data}; }catch(err){}
   }
   return best;
@@ -10654,52 +10658,205 @@ function proposerReprise(h, der){
   };
   b.querySelector('#sync-garder').onclick=()=>{ b.remove(); sauvegarderDansDossier(true, true); };
 }
-function reprendreSauvegarde(d){
-    const ancien=state.reglages||{}, closIci={comptaClos:state.comptaClos, comptaDeclos:state.comptaDeclos};
-    state=migrer({consults:d.consults, ppc:d.ppc||{}, oam:d.oam||{}, complexes:d.complexes||{}, distincts:d.distincts||[], reglages:d.reglages||{}, rdv:d.rdv||{}, modifie:d.modifie||0, ...fusionClotures(closIci, d), comptaSuppr:d.comptaSuppr||[]});
-    // réglages propres à cet ordinateur (dossiers choisis ici) conservés
-    state.reglages={...state.reglages, syncBase:d.modifie||0, sauvegardeAuto:{...(ancien.sauvegardeAuto||{}), derniere:new Date().toISOString()}, ...(ancien.dossierCR?{dossierCR:{...(state.reglages.dossierCR||{}), ...ancien.dossierCR, vus:{...((state.reglages.dossierCR||{}).vus||{}), ...(ancien.dossierCR.vus||{})}}}:{})};
-    save(); sauvAttente=false; render();
+function reprendreSauvegarde(d){ remplacerDonnees(d); sauvAttente=false; }
+// Remplacer les données par une sauvegarde choisie (restauration volontaire) : elle devient la version la plus récente,
+// y compris pour les autres ordinateurs (tout est daté « maintenant » ; ce qui n'y figure pas est noté supprimé)
+function remplacerDonnees(d){
+  const ancien=state.reglages||{}, closIci={comptaClos:state.comptaClos, comptaDeclos:state.comptaDeclos}, avant=Object.keys(syEmpreintes(state));
+  state=migrer({consults:d.consults, ppc:d.ppc||{}, oam:d.oam||{}, complexes:d.complexes||{}, distincts:d.distincts||[], reglages:d.reglages||{}, rdv:d.rdv||{}, modifie:d.modifie||0, ...fusionClotures(closIci, d), comptaSuppr:d.comptaSuppr||[], sync:d.sync?JSON.parse(JSON.stringify(d.sync)):undefined});
+  for(const k of syLocaux()){ if(k in ancien) state.reglages[k]=ancien[k]; else delete state.reglages[k]; } // réglages propres à cet ordinateur
+  syMeta(state); syPhoto=Object.fromEntries(avant.map(k=>[k,'\u0000'])); // tout ce qui est restauré compte comme modifié maintenant
+  save(); render();
 }
-async function sauvegarderDansDossier(parUtilisateur=false, forcer=false){
+/* ============ Synchronisation entre ordinateurs : FUSION, jamais de remplacement ============ */
+// Chaque ordinateur (« poste ») écrit SON fichier dans le dossier du Drive : suivi_sommeil_sauvegarde_AAAA-MM-JJ_<poste>.json
+// (aucun conflit d'écriture entre ordinateurs). Chaque fiche (consultation, dossier PPC/OAM, suivi/compta d'un patient,
+// réglage) porte la date de sa dernière modification ; les suppressions sont mémorisées. À l'ouverture, toutes les minutes
+// et avant chaque écriture, les fichiers des autres postes sont relus et FUSIONNÉS fiche par fiche : la modification la plus
+// récente l'emporte, les ajouts des deux côtés sont gardés. Une fiche modifiée des deux côtés depuis la dernière synchro
+// est signalée (« à vérifier ») avec la version écartée, qu'on peut reprendre d'un clic.
+function syLocaux(){ return ['syncBase','sauvegardeAuto','dossierCR','secours']; } // réglages propres à chaque ordinateur
+const RX_SAUV=/^suivi_sommeil_sauvegarde_(\d{4}-\d{2}-\d{2})(?:_([a-z0-9]+))?\.json$/, RX_PRES=/^presence_([a-z0-9]+)\.json$/;
+function syPoste(){ let p=null; try{ p=JSON.parse(localStorage.getItem('suiviSommeil_poste')||'null'); }catch(e){}
+  if(!p || !p.id){ const id=Math.random().toString(36).slice(2,8).replace(/[^a-z0-9]/g,'x'); p={id, nom:'Ordinateur '+id.slice(0,4).toUpperCase()}; try{ localStorage.setItem('suiviSommeil_poste', JSON.stringify(p)); }catch(e){} }
+  return p; }
+function renommerPoste(nom){ const p={...syPoste(), nom:String(nom||'').trim().slice(0,40)||syPoste().nom}; try{ localStorage.setItem('suiviSommeil_poste', JSON.stringify(p)); }catch(e){} syAEcrire(true); syEtat(); }
+function syEmpreintes(st){ const E={}, J=JSON.stringify, loc=syLocaux();
+  for(const c of st.consults||[]) E['c:'+c.id]=J(c);
+  for(const [p,n] of [['p','ppc'],['o','oam'],['x','complexes'],['r','rdv']]) for(const [k,v] of Object.entries(st[n]||{})) E[p+':'+k]=J(v);
+  for(const [k,v] of Object.entries(st.reglages||{})) if(!loc.includes(k)) E['g:'+k]=J(v);
+  E['z:d']=J(st.distincts||[]); E['z:c']=J(st.comptaClos||{}); E['z:dc']=J(st.comptaDeclos||{}); E['z:s']=J(st.comptaSuppr||[]);
+  return E; }
+// méta d'un jeu de données ; un ancien fichier (sans dates par fiche) : tout est daté de sa dernière modification
+function syMeta(X){ const S=X.sync=X.sync||{}; S.m=S.m||{}; S.del=S.del||{}; S.pc=S.pc||{}; S.noms=S.noms||{};
+  if(!S.v){ const E=syEmpreintes(X), t=X.modifie||0; for(const k in E) if(!k.startsWith('z:') && !S.m[k]) S.m[k]=t; S.v=1; S.amorce=t; }
+  return S; }
+function syAEcrire(v){ try{ if(v===undefined) return localStorage.getItem('suiviSommeil_aEcrire')==='1'; localStorage.setItem('suiviSommeil_aEcrire', v?'1':'0'); }catch(e){} return !!v; }
+function sySuivre(){
+  const S=syMeta(state), E=syEmpreintes(state), now=Date.now(), id=syPoste().id;
+  if(!syPhoto){ syPhoto=E; return; }
+  let ch=false;
+  for(const k in E) if(syPhoto[k]!==E[k]){ ch=true; if(!k.startsWith('z:')){ S.m[k]=now; S.pc[k]=id; delete S.del[k]; } }
+  for(const k in syPhoto) if(!(k in E)){ ch=true; if(!k.startsWith('z:')){ S.del[k]=now; delete S.m[k]; delete S.pc[k]; } }
+  syPhoto=E; if(ch) syAEcrire(true);
+}
+function syNormaliser(R){ return migrer({consults:R.consults, ppc:R.ppc||{}, oam:R.oam||{}, complexes:R.complexes||{}, distincts:R.distincts||[], reglages:R.reglages||{}, rdv:R.rdv||{}, modifie:R.modifie||0, comptaClos:R.comptaClos||{}, comptaDeclos:R.comptaDeclos||{}, sync:R.sync}); }
+// Fusion d'un jeu de données venu d'un autre poste dans state ; renvoie {n: fiches reprises, conflits}
+function syFusion(R){
+  const SL=syMeta(state), SR=syMeta(R), base=(state.reglages||{}).syncBase||0, J=JSON.stringify, loc=syLocaux(), conflits=[], moi=syPoste().id; let n=0;
+  Object.assign(SL.noms, SR.noms, SL.noms);
+  for(const [p,nom,arr] of [['c','consults',1],['p','ppc'],['o','oam'],['x','complexes'],['r','rdv'],['g','reglages']]){
+    const L=arr?new Map((state[nom]||[]).map(o=>[o.id,o])):new Map(Object.entries(state[nom]||{}));
+    const Rm=arr?new Map((R[nom]||[]).map(o=>[o.id,o])):new Map(Object.entries(R[nom]||{}));
+    const out=new Map(L);
+    for(const id of new Set([...L.keys(), ...Rm.keys()])){
+      if(p==='g' && loc.includes(id)) continue;
+      const k=p+':'+id, inL=L.has(id), inR=Rm.has(id), mL=SL.m[k]||0, mR=SR.m[k]||0, dL=SL.del[k]||0, dR=SR.del[k]||0;
+      if(inL && inR){
+        const a=L.get(id), b=Rm.get(id); if(J(a)===J(b)){ if(mR>mL){ SL.m[k]=mR; if(SR.pc[k]) SL.pc[k]=SR.pc[k]; } continue; }
+        const prendR=mR>mL, pcL=SL.pc[k], pcR=SR.pc[k];
+        // vrai conflit : modifiée ICI depuis la dernière synchro, et sur un autre ordinateur pendant ce temps
+        if(pcL===moi && pcR!==moi && mL>base && mR>base && mL!==SL.amorce && mR!==SR.amorce)
+          conflits.push({k, nom, id, le:Date.now(), garde:{m:prendR?mR:mL, pc:prendR?pcR:pcL}, ecartee:{m:prendR?mL:mR, pc:prendR?pcL:pcR, v:JSON.parse(J(prendR?a:b))}, gardee:JSON.parse(J(prendR?b:a))});
+        if(prendR){ out.set(id,b); SL.m[k]=mR; if(pcR) SL.pc[k]=pcR; else delete SL.pc[k]; n++; }
+      } else if(inL){
+        if(dR>0 && dR>=mL){ out.delete(id); delete SL.m[k]; delete SL.pc[k]; SL.del[k]=Math.max(dL,dR); n++; }
+      } else {
+        if(dL>0 && dL>=mR) continue;
+        out.set(id, Rm.get(id)); SL.m[k]=mR; if(SR.pc[k]) SL.pc[k]=SR.pc[k]; delete SL.del[k]; n++;
+      }
+    }
+    if(arr) state[nom]=[...out.values()]; else state[nom]=Object.fromEntries(out);
+  }
+  for(const [k,v] of Object.entries(SR.del)) if(v>(SL.del[k]||0) && !((SL.m[k]||0)>v)) SL.del[k]=v;
+  const dis=[...new Set([...(state.distincts||[]), ...(R.distincts||[])])]; if(dis.length!==(state.distincts||[]).length){ state.distincts=dis; n++; }
+  const f=fusionClotures({comptaClos:state.comptaClos, comptaDeclos:state.comptaDeclos}, R);
+  if(J(f.comptaClos)!==J(state.comptaClos||{}) || J(f.comptaDeclos)!==J(state.comptaDeclos||{})){ state.comptaClos=f.comptaClos; state.comptaDeclos=f.comptaDeclos; n++; }
+  return {n, conflits};
+}
+// fichiers des postes (le plus récent de chacun) ; repère des fichiers déjà lus (date de modification)
+var syVus=(()=>{ try{ return JSON.parse(localStorage.getItem('suiviSommeil_syncVus')||'{}')||{}; }catch(e){ return {}; } })();
+async function syFichiers(h){ const P={};
+  for await (const [n,e] of h.entries()){ if(e.kind!=='file') continue; const m=RX_SAUV.exec(n); if(!m) continue; (P[m[2]||'_ancien']=P[m[2]||'_ancien']||[]).push({n, e, d:m[1]}); }
+  for(const l of Object.values(P)) l.sort((a,b)=>b.n.localeCompare(a.n)); return P; }
+async function syEcrire(h){
+  const p=syPoste(), nom=`suivi_sommeil_sauvegarde_${today()}_${p.id}.json`; syMeta(state).noms[p.id]=p.nom;
+  const contenu=JSON.stringify(state), fh=await h.getFileHandle(nom,{create:true}), w=await fh.createWritable(); await w.write(contenu); await w.close();
+  const f=await fh.getFile(), relu=JSON.parse(await f.text());
+  if(!Array.isArray(relu.consults) || relu.consults.length!==state.consults.length) throw new Error('fichier incomplet à la relecture');
+  syVus[nom]=f.lastModified;
+  const miens=((await syFichiers(h))[p.id]||[]); for(const x of miens.slice(NB_SAUVEGARDES)) await h.removeEntry(x.n);
+  syAEcrire(false); return true;
+}
+// présence : chaque poste ouvert le signale toutes les minutes (fichier presence_<poste>.json)
+var syAutres=[];
+async function syPresence(h){
+  const p=syPoste();
+  try{ const fh=await h.getFileHandle(`presence_${p.id}.json`,{create:true}), w=await fh.createWritable(); await w.write(JSON.stringify({nom:p.nom, t:Date.now()})); await w.close(); }catch(e){}
+  const autres=[]; for await (const [n,e] of h.entries()){ const m=RX_PRES.exec(n); if(!m || m[1]===p.id || e.kind!=='file') continue;
+    try{ const f=await e.getFile(), x=JSON.parse(await f.text()), t=Math.max(x.t||0, 0); if(Date.now()-t < 4*60000) autres.push({nom:x.nom||m[1], t}); }catch(err){} }
+  syAutres=autres;
+}
+var syEnCours=false, syRelance=false, syDerniere=0, syErreur='';
+async function synchroniser(parUtilisateur=false){
+  if(!dossierPossible()){ syEtat(); return false; }
   let h; try{ h=await DocsCR.get('dossierSauvegarde'); }catch(e){}
-  if(!h || dossierAChanger()){ if(parUtilisateur){ if(h) toast(`Choisissez le dossier « ${DOSSIER_SAUVEGARDE} » (Logiciels Pro (CLAUDE)) : les sauvegardes iront désormais là`); choisirDossierSauvegarde(); } return false; }
+  if(!h || dossierAChanger()){ if(parUtilisateur){ if(h) toast(`Choisissez le dossier « ${DOSSIER_SAUVEGARDE} » (Logiciels Pro (CLAUDE)) : les sauvegardes iront désormais là`); choisirDossierSauvegarde(); } syEtat(); return false; }
   let perm=await h.queryPermission({mode:'readwrite'});
   if(perm!=='granted' && parUtilisateur) perm=await h.requestPermission({mode:'readwrite'});
-  if(perm!=='granted'){ sauvAttente=true; render(); return false; }
+  if(perm!=='granted'){ sauvAttente=true; majBoutonAuto(); syEtat(); return false; }
+  if(syEnCours){ syRelance=true; return false; }
+  syEnCours=true; sauvAttente=false; syEtat();
   try{
-    // Une version plus récente, faite sur un autre ordinateur, est-elle dans le dossier ? Alors on ne l'écrase pas : on propose de la reprendre
-    const der=await derniereSauvegarde(h), base=(state.reglages&&state.reglages.syncBase)||0;
-    if(der && !forcer){
-      const dm=der.data.modifie||0, plusRecente=dm>base+1000 && dm!==state.modifie;
-      const localVide=!state.consults.length && (der.data.consults||[]).length>0;
-      if(plusRecente || localVide){ proposerReprise(h, der); return false; }
+    const P=await syFichiers(h), moi=syPoste().id; let n=0, conflits=[];
+    for(const [p,l] of Object.entries(P)){
+      if(p===moi && state.consults.length) continue; // son propre fichier : seulement si ce navigateur est vide
+      const f=await l[0].e.getFile(); if(syVus[l[0].n]===f.lastModified) continue;
+      let R; try{ R=JSON.parse(await f.text()); }catch(e){ continue; } if(!R || !Array.isArray(R.consults)) continue;
+      const r=syFusion(syNormaliser(R)); n+=r.n; conflits.push(...r.conflits); syVus[l[0].n]=f.lastModified;
     }
-    const nom=`suivi_sommeil_sauvegarde_${today()}.json`, ecrit=state.modifie||Date.now();
-    const fh=await h.getFileHandle(nom,{create:true}), w=await fh.createWritable();
-    await w.write(JSON.stringify({...state, modifie:ecrit, reglages:{...(state.reglages||{}), syncBase:ecrit}})); await w.close();
-    state.reglages={...(state.reglages||{}), syncBase:ecrit};
-    // ménage : on garde les 10 plus récentes
-    const fichiers=[]; for await (const [n,e] of h.entries()) if(e.kind==='file' && /^suivi_sommeil_sauvegarde_\d{4}-\d{2}-\d{2}\.json$/.test(n)) fichiers.push(n);
-    fichiers.sort().reverse(); for(const n of fichiers.slice(NB_SAUVEGARDES)) await h.removeEntry(n);
-    sauvAttente=false;
-    state.reglages={...(state.reglages||{}), sauvegardeAuto:{...sauvAuto(), nom:h.name, derniere:new Date().toISOString()}};
-    pasDeSync=true; save(); pasDeSync=false; // (noter la date ne doit pas relancer une sauvegarde)
-    if(parUtilisateur || sauvAuto().frequence!=='continu') toast(`☁️ Sauvegarde enregistrée dans « ${h.name} »`);
-    majBoutonAuto(); if(parUtilisateur) render(); return true;
-  }catch(e){ console.error(e); toast('⚠️ Sauvegarde automatique impossible : '+(e.message||e)); return false; }
+    try{ localStorage.setItem('suiviSommeil_syncVus', JSON.stringify(syVus)); }catch(e){}
+    if(n){ syPhoto=syEmpreintes(state); pasDeSync=true; save(); pasDeSync=false; syAEcrire(true); syRendre();
+      toast(`☁️ ${n} modification${n>1?'s':''} venue${n>1?'s':''} d’un autre ordinateur intégrée${n>1?'s':''}`); }
+    if(conflits.length) syAjouterConflits(conflits);
+    if(syAEcrire() || !(P[moi]||[]).some(x=>x.d===today())) await syEcrire(h);
+    await syPresence(h);
+    syDerniere=Date.now(); syErreur='';
+    state.reglages={...(state.reglages||{}), syncBase:syDerniere, sauvegardeAuto:{...sauvAuto(), nom:h.name, derniere:new Date().toISOString()}};
+    pasDeSync=true; save(); pasDeSync=false;
+    if(parUtilisateur) toast(`☁️ Synchronisé avec « ${h.name} »`);
+    majBoutonAuto(); return true;
+  }catch(e){ console.error(e); syErreur=String(e.message||e); toast('⚠️ Synchronisation impossible : '+syErreur); return false; }
+  finally{ syEnCours=false; syEtat(); if(syRelance){ syRelance=false; setTimeout(()=>synchroniser(false), 500); } }
+}
+async function sauvegarderDansDossier(parUtilisateur=false){ return synchroniser(parUtilisateur); }
+// redessiner après une fusion, sans gêner une saisie en cours
+function syRendre(){ const a=document.activeElement;
+  if(a && a.matches && a.matches('input,textarea,select,[contenteditable]') && a.closest('#app')){ a.addEventListener('blur', ()=>setTimeout(render, 50), {once:true}); return; }
+  render(); }
+// ---- fiches modifiées sur deux ordinateurs à la fois ----
+function syConflits(){ try{ return JSON.parse(localStorage.getItem('suiviSommeil_conflits')||'[]')||[]; }catch(e){ return []; } }
+function syConflitsEcrire(l){ try{ localStorage.setItem('suiviSommeil_conflits', JSON.stringify(l)); }catch(e){} syEtat(); }
+function syAjouterConflits(l){ const C=syConflits().filter(x=>!l.some(y=>y.k===x.k)); syConflitsEcrire([...C, ...l]);
+  toast(`⚠️ ${l.length} fiche${l.length>1?'s':''} modifiée${l.length>1?'s':''} sur deux ordinateurs : la plus récente est gardée — à vérifier (en bas à gauche)`); }
+const syNomPoste = id => (syMeta(state).noms||{})[id] || (id===syPoste().id?syPoste().nom:id?'autre ordinateur':'?');
+function syLibelle(x){ const v=x.gardee||x.ecartee.v||{};
+  if(x.nom==='consults') return `${v.nom||'?'} ${v.prenom||''} · consultation du ${fmtDate(v.date||'')}`;
+  if(x.nom==='reglages') return `Réglage « ${x.id} »`;
+  const [nm,pn]=String(x.id).split('|'); return `${String(nm||'').toUpperCase()} ${pn||''} · ${({ppc:'dossier PPC', oam:'dossier OAM', complexes:'patient compliqué', rdv:'suivi, rendez-vous et comptabilité'})[x.nom]||x.nom}`; }
+function syEcarts(a, b){ const r=[], J=JSON.stringify; for(const k of new Set([...Object.keys(a||{}), ...Object.keys(b||{})])){ if(J((a||{})[k])===J((b||{})[k])) continue;
+  const f=v=>v==null||v===''?'—':typeof v==='object'?'(détail)':String(v).slice(0,40); r.push(`${k} : ${f((a||{})[k])} → ${f((b||{})[k])}`); } return r.slice(0,8); }
+function fenetreConflits(){
+  const L=syConflits(), fond=document.createElement('div'); fond.className='cr-modal';
+  const quand=m=>m?new Date(m).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'?';
+  fond.innerHTML=`<div class="cr-boite" style="width:min(680px,100%)"><div class="toolbar" style="margin:0 0 8px"><b>⚠️ Fiches modifiées sur deux ordinateurs</b><div class="spacer"></div><button class="small" data-x>✕ Fermer</button></div>
+    <p class="hint" style="margin-top:0">La même fiche a été modifiée sur deux ordinateurs entre deux synchronisations. La version la plus récente a été gardée ; vous pouvez reprendre l’autre.</p>
+    ${L.length?L.map((x,i)=>`<div class="sy-cf"><b>${esc(syLibelle(x))}</b>
+      <div class="hint">Gardée : ${esc(syNomPoste(x.garde.pc))}, ${quand(x.garde.m)} · Écartée : ${esc(syNomPoste(x.ecartee.pc))}, ${quand(x.ecartee.m)}</div>
+      <ul class="sy-ec">${syEcarts(x.gardee, x.ecartee.v).map(t=>`<li>${esc(t)}</li>`).join('')||'<li>différences de détail</li>'}</ul>
+      <div class="toolbar" style="margin:4px 0 0;gap:6px"><button class="small" data-ok="${i}">✓ Garder la version actuelle</button><button class="small" data-reprendre="${i}">↺ Reprendre la version écartée</button></div></div>`).join(''):'<p>Rien à vérifier.</p>'}
+  </div>`;
+  document.body.appendChild(fond);
+  const fermer=()=>fond.remove(); fond.onclick=e=>{ if(e.target===fond) fermer(); }; fond.querySelector('[data-x]').onclick=fermer;
+  const retirer=i=>{ const l=syConflits(); l.splice(i,1); syConflitsEcrire(l); fermer(); if(l.length) fenetreConflits(); };
+  fond.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>retirer(+b.dataset.ok));
+  fond.querySelectorAll('[data-reprendre]').forEach(b=>b.onclick=()=>{ const x=syConflits()[+b.dataset.reprendre]; if(!x) return;
+    if(!confirm(`Reprendre la version écartée de « ${syLibelle(x)} » ?\nElle remplacera la version actuelle, ici et sur les autres ordinateurs.`)) return;
+    const v=x.ecartee.v;
+    if(x.nom==='consults'){ const i=state.consults.findIndex(c=>c.id===x.id); if(i>=0) state.consults[i]=v; else state.consults.push(v); }
+    else state[x.nom]={...(state[x.nom]||{}), [x.id]:v};
+    save(); render(); toast('↺ Version reprise'); retirer(+b.dataset.reprendre); });
+}
+// ---- témoin permanent (en bas à gauche) ----
+function syEtat(){
+  let b=document.getElementById('sync-etat');
+  if(!dossierPossible()){ if(b) b.hidden=true; return; }
+  if(!b){ b=document.createElement('button'); b.id='sync-etat'; document.body.appendChild(b);
+    b.onclick=()=>{ if(syConflits().length) return fenetreConflits(); if(sauvAttente) return synchroniser(true); fenetreSauvegarde(); }; }
+  const s=sauvAuto(), nc=syConflits().length, h=syDerniere?new Date(syDerniere).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'';
+  let t, cl='';
+  if(!s.nom){ t='☁️ Pas de dossier de sauvegarde'; cl='att'; }
+  else if(sauvAttente){ t='⚠️ Drive : cliquer pour autoriser'; cl='att'; }
+  else if(syEnCours){ t='⏳ Synchronisation…'; }
+  else if(syErreur){ t='⚠️ Synchronisation impossible'; cl='att'; }
+  else if(syAEcrire()){ t='⏳ À enregistrer'; }
+  else t=h?`✔ Drive · ${h}`:'☁️ Drive';
+  if(syAutres.length) t+=` · 👥 ${syAutres.map(a=>a.nom).join(', ')}`;
+  if(nc){ t+=` · ⚠️ ${nc} à vérifier`; cl='att'; }
+  b.textContent=t; b.className=cl; b.hidden=false;
+  b.title=(syAutres.length?`Ouvert aussi sur : ${syAutres.map(a=>`${a.nom} (il y a ${Math.max(1,Math.round((Date.now()-a.t)/60000))} min)`).join(', ')}. Les modifications sont fusionnées ; évitez de modifier le même patient en même temps.\n`:'')
+    +(nc?'Cliquer pour voir les fiches modifiées sur deux ordinateurs.':sauvAttente?'Le navigateur demande d’autoriser l’accès au dossier du Drive.':`Cet ordinateur : ${syPoste().nom}. Cliquer pour les réglages de sauvegarde.`);
 }
 var minuterieContinu=null, ecritureEnCours=false, pasDeSync=false;
 function sauvContinu(){
-  const s=state.reglages&&state.reglages.sauvegardeAuto; if(!s || s.frequence!=='continu' || pasDeSync) return;
-  clearTimeout(minuterieContinu);
-  minuterieContinu=setTimeout(async()=>{
-    if(ecritureEnCours || document.querySelector('.sync-banniere') || dossierAChanger()) return;
-    let h; try{ h=await DocsCR.get('dossierSauvegarde'); }catch(e){} if(!h) return;
-    if(await h.queryPermission({mode:'readwrite'})!=='granted'){ sauvAttente=true; majBoutonAuto(); return; }
-    ecritureEnCours=true; try{ await sauvegarderDansDossier(false); } finally{ ecritureEnCours=false; }
-  },30000);
+  try{ if(pasDeSync || !sauvAuto().nom){ syEtat(); return; } }catch(e){ return; } // (au démarrage, avant la mise en place de la synchro)
+  try{ syEtat(); }catch(e){} clearTimeout(minuterieContinu);
+  minuterieContinu=setTimeout(()=>{ if(!document.querySelector('.sync-banniere')) synchroniser(false); }, 3000); // ~3 s après la dernière modification
 }
+// synchro régulière (modifications des autres ordinateurs) ; écriture immédiate quand on quitte l'onglet
+setInterval(()=>{ if(!document.hidden && sauvAuto().nom) synchroniser(false); }, 60000);
+document.addEventListener('visibilitychange', ()=>{ if(sauvAuto().nom && (document.hidden ? syAEcrire() : true)) synchroniser(false); });
+window.addEventListener('beforeunload', e=>{ if(sauvAuto().nom && dossierPossible() && (syAEcrire() || syEnCours)){ synchroniser(false); e.preventDefault(); e.returnValue=''; return ''; } });
 // Nouvelle version de l'application : le fichier HTML du dossier de sauvegarde (Drive) a-t-il changé depuis l'ouverture de l'onglet ?
 // (lecture seule, sans demander d'autorisation ; rien ne sort de l'ordinateur)
 let majAppBase=null, majAppPlusTard=0;
@@ -10724,14 +10881,11 @@ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) setTime
 // À l'ouverture : une version plus récente (autre ordinateur) est-elle dans le dossier ?
 async function verifierSync(){
   if(dossierPossible() && !sauvAuto().nom && !state.consults.length) return proposerPremiereOuverture();
-  if(!dossierPossible() || !sauvAuto().nom) return;
+  if(!dossierPossible() || !sauvAuto().nom){ syEtat(); return; }
   if(dossierAChanger()){ majBoutonAuto(); toast(`☁️ Les sauvegardes vont désormais dans « ${DOSSIER_SAUVEGARDE} » : cliquez sur « ☁️ Dossier de sauvegarde à changer »`); return; }
   let h; try{ h=await DocsCR.get('dossierSauvegarde'); }catch(e){} if(!h) return;
-  if(await h.queryPermission({mode:'readwrite'})!=='granted'){ sauvAttente=true; majBoutonAuto(); proposerVerification(h); return; }
-  const der=await derniereSauvegarde(h).catch(()=>null), base=(state.reglages&&state.reglages.syncBase)||0;
-  if(der && (((der.data.modifie||0)>base+1000 && der.data.modifie!==state.modifie) || (!state.consults.length && (der.data.consults||[]).length))) proposerReprise(h, der);
-  else { if(verifDemandee) toast('☁️ Vos données sont à jour : pas de version plus récente dans le dossier'); sauvegardeAuto(); }
-  verifDemandee=false;
+  if(await h.queryPermission({mode:'readwrite'})!=='granted'){ sauvAttente=true; majBoutonAuto(); syEtat(); proposerVerification(h); return; }
+  await synchroniser(verifDemandee); verifDemandee=false;
 }
 // Nouvel ordinateur (aucune donnée, aucun dossier choisi) : proposer de récupérer les données du Drive
 function proposerPremiereOuverture(){
@@ -10749,8 +10903,8 @@ let verifDemandee=false;
 function proposerVerification(h){
   if(document.querySelector('.sync-banniere')) return;
   const b=document.createElement('div'); b.className='sync-banniere';
-  b.innerHTML=`<div><b>☁️ Une version plus récente existe-t-elle dans « ${esc(h.name)} » ?</b><span class="hint">Par exemple si vous avez travaillé sur un autre ordinateur. Le navigateur demande d'autoriser l'accès au dossier.</span></div>
-    <div class="toolbar" style="margin:0"><button class="primary" id="sync-verif">Vérifier</button><button id="sync-plus-tard">Plus tard</button></div>`;
+  b.innerHTML=`<div><b>☁️ Autoriser l’accès au Drive (« ${esc(h.name)} »)</b><span class="hint">Pour récupérer les modifications faites sur les autres ordinateurs et enregistrer celles d’ici. Tant que ce n’est pas autorisé, rien n’est synchronisé (vos saisies restent gardées et seront fusionnées ensuite).</span></div>
+    <div class="toolbar" style="margin:0"><button class="primary" id="sync-verif">Autoriser et synchroniser</button><button id="sync-plus-tard">Plus tard</button></div>`;
   document.body.appendChild(b);
   b.querySelector('#sync-plus-tard').onclick=()=>b.remove();
   b.querySelector('#sync-verif').onclick=async()=>{
@@ -10920,8 +11074,9 @@ async function fenetreSauvegarde(){
     <div class="toolbar" style="margin:0 0 8px"><b>☁️ Sauvegarde automatique</b><div class="spacer"></div><button class="small" id="sv-fermer">✕ Fermer</button></div>
     ${dossierAChanger()?`<p style="color:#e8590c"><b>⚠️ Les sauvegardes vont désormais dans le dossier « ${DOSSIER_SAUVEGARDE} »</b> (Mon Drive › Professionnel › Logiciels Pro (CLAUDE) › Suivi sommeil). Cliquez sur « Changer de dossier » et choisissez-le : l'ancien dossier n'est plus utilisé.</p>`:''}
     ${s.nom?`<p>Dossier : <b>📁 ${esc(s.nom)}</b><br><span class="hint">${der?`Dernière sauvegarde le ${der.toLocaleDateString('fr-FR')} à ${der.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`:'Aucune sauvegarde pour l\'instant'} · les ${NB_SAUVEGARDES} dernières sont gardées</span></p>
-      <label class="hint">Fréquence : <select id="sv-freq"><option value="continu" ${s.frequence==='continu'?'selected':''}>en continu (après chaque modification) — conseillé avec plusieurs ordinateurs</option><option value="jour" ${s.frequence==='jour'?'selected':''}>chaque jour d'utilisation</option><option value="semaine" ${!s.frequence||s.frequence==='semaine'?'selected':''}>chaque semaine</option></select></label>
-      <div class="toolbar" style="margin:10px 0 0"><button class="primary" id="sv-maintenant">Sauvegarder maintenant</button><button id="sv-changer">Changer de dossier</button></div>`
+      <p class="hint" style="margin:6px 0">🔄 <b>Synchronisation entre ordinateurs</b> : chaque modification est enregistrée sur le Drive quelques secondes après, et les modifications des autres ordinateurs sont <b>fusionnées</b> fiche par fiche (jamais remplacées en bloc). Témoin en bas à gauche.</p>
+      <label class="hint">Nom de cet ordinateur : <input id="sv-poste" value="${esc(syPoste().nom)}" style="width:180px"></label>${syAutres.length?`<div class="hint">👥 Ouvert aussi sur : ${syAutres.map(a=>esc(a.nom)).join(', ')}</div>`:''}${syConflits().length?`<div><button class="small" id="sv-conflits">⚠️ ${syConflits().length} fiche(s) à vérifier</button></div>`:''}
+      <div class="toolbar" style="margin:10px 0 0"><button class="primary" id="sv-maintenant">Synchroniser maintenant</button><button id="sv-changer">Changer de dossier</button></div>`
     :`<p>Choisissez une fois un dossier, par exemple dans <b>Google Drive</b> (« G:\\Mon Drive\\… »). Une copie complète de vos données y sera écrite automatiquement à l'ouverture de la page, et les ${NB_SAUVEGARDES} dernières seront gardées.</p>
       <p class="hint">Pour restaurer : bouton « 📂 Restaurer » puis choisir l'un de ces fichiers. Les aperçus des comptes rendus ne sont pas inclus (les PDF restent dans votre dossier CR Nox).</p>
       <div class="toolbar" style="margin:10px 0 0"><button class="primary" id="sv-choisir">📁 Choisir le dossier de sauvegarde</button></div>`}
@@ -10935,7 +11090,8 @@ async function fenetreSauvegarde(){
   if(q('#sv-changer')) q('#sv-changer').onclick=()=>{ fermer(); choisirDossierSauvegarde(); };
   if(q('#sv-maintenant')) q('#sv-maintenant').onclick=()=>{ fermer(); sauvegarderDansDossier(true); };
   bindSecours(fond, fermer); bindLocal(fond, fermer);
-  if(q('#sv-freq')) q('#sv-freq').onchange=e=>{ state.reglages={...(state.reglages||{}), sauvegardeAuto:{...sauvAuto(), frequence:e.target.value}}; save(); };
+  if(q('#sv-poste')) q('#sv-poste').onchange=e=>{ renommerPoste(e.target.value); toast('Nom de cet ordinateur enregistré'); };
+  if(q('#sv-conflits')) q('#sv-conflits').onclick=()=>{ fermer(); fenetreConflits(); };
 }
 document.getElementById('btn-auto').onclick=fenetreSauvegarde;
 function majBoutonAuto(){
@@ -10971,7 +11127,7 @@ document.querySelectorAll('[data-rub]').forEach(a=>a.onclick=e=>{ e.preventDefau
   new MutationObserver(maj).observe(auto,{attributes:true, childList:true, subtree:true, characterData:true}); maj(); })();
 setTimeout(alertesHebdo, 3500); // alertes de la semaine (une fois par semaine)
 setTimeout(verifierMailsAuto, 2500); // mails des prestataires : à chaque ouverture
-setTimeout(verifierSync, 2500);
+setTimeout(verifierSync, 2500); setTimeout(syEtat, 300);
 setTimeout(secoursAuto, 4000); setInterval(secoursAuto, 6*3600*1000); // copie de secours hebdomadaire
 </script>
 <!-- Version téléphone : consultation seule -->
