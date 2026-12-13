@@ -1372,6 +1372,7 @@ nav a.active{color:var(--accent);box-shadow:0 1px 2px rgba(16,24,40,.08),0 0 0 1
 .fp-chips{display:flex;flex-wrap:wrap;gap:6px}
 .fp-ev-docs{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-items:flex-start;max-width:280px}
 .fp-ev-docs:empty{display:none}
+.fp-ev-ed{width:auto;padding:0 6px;margin:0 0 0 4px;font-size:12px;opacity:.35;background:transparent;border:1px solid var(--line)}.fp-ev-l:hover .fp-ev-ed{opacity:1}
 .fp-doc-b{display:inline-flex;align-items:center;gap:4px;width:auto;font-size:12px;padding:0 8px;margin:0}.fp-doc-b span{font-size:11.5px;font-weight:600}
 .lien-adr{all:unset;cursor:pointer;color:var(--accent);font-weight:600;text-decoration:underline dotted;text-underline-offset:3px}.lien-adr:hover{text-decoration-style:solid}
 label .lien-adr{font-size:11.5px;margin-left:6px;text-transform:none;letter-spacing:0}
@@ -3038,25 +3039,25 @@ function blocHistoriquePatient(c, k, o){
   // 2) chronologie : examens, annonce, suivis, messages Doctolib, mails des prestataires
   const ev=[];
   cs.forEach(x=>{ const d=dateExamen(x)||x.date; if(estDate(d)) ev.push([d,'🧪',`${x.analyse==='PSG'?'Polysomnographie':'Polygraphie / consultation'}${x.iah?` · IAH <span class="${classeIAH(x.iah)}">${esc(x.iah)}</span>`:''}${x.cr?' · 📄 compte rendu':''}`]); });
-  if(estDate(o.annonce)) ev.push([o.annonce,'📣','Annonce des résultats']);
-  if(estDate(o.suivi4)) ev.push([o.suivi4,'🩺','Visite de suivi à 4 mois']);
-  if(estDate(o.suiviAn)) ev.push([o.suiviAn,'🩺','Visite de suivi annuelle']);
-  (o.ponctuels||[]).forEach(d=>ev.push([d,'🩺','Visite ponctuelle']));
-  if(estDate(o.installation)) ev.push([o.installation,'🫁','Installation de l’appareil']);
-  (o.messages||[]).forEach(m=>ev.push([m.date,'📨',`Message Doctolib « ${esc(m.modele||'')} »`]));
-  (o.mails||[]).forEach(m=>ev.push([m.date,'✉️',`Mail ${m.presta?esc(m.presta):'prestataire'}${m.objet?` — ${esc(m.objet)}`:''}${m.msg?`<div class="fp-ev-txt">${esc(m.msg)}</div>`:''}${(m.pj||[]).length?`<div class="hint">📎 ${m.pj.map(esc).join(', ')}</div>`:''}`]));
-  const s=(state.ppc||{})[k]||[]; s.forEach(x=>ev.push([x.date,'📈',`Rapport de télésuivi PPC · IAH résiduel ${esc(x.iahRes||'—')} · observance ${esc(x.obs||'—')}${x.commentaire?`<div class="fp-ev-txt">💬 ${esc(x.commentaire)}</div>`:''}`]));
+  if(estDate(o.annonce)) ev.push([o.annonce,'📣','Annonce des résultats',null,'rdv:annonce']);
+  if(estDate(o.suivi4)) ev.push([o.suivi4,'🩺','Visite de suivi à 4 mois',null,'rdv:suivi4']);
+  if(estDate(o.suiviAn)) ev.push([o.suiviAn,'🩺','Visite de suivi annuelle',null,'rdv:suiviAn']);
+  (o.ponctuels||[]).forEach((d,i)=>ev.push([d,'🩺','Visite ponctuelle',null,'pon:'+i]));
+  if(estDate(o.installation)) ev.push([o.installation,'🫁','Installation de l’appareil',null,'rdv:installation']);
+  (o.messages||[]).forEach((m,i)=>ev.push([m.date,'📨',`Message Doctolib « ${esc(m.modele||'')} »`,null,'msg:'+i]));
+  (o.mails||[]).forEach((m,i)=>ev.push([m.date,'✉️',`Mail ${m.presta?esc(m.presta):'prestataire'}${m.objet?` — ${esc(m.objet)}`:''}${m.msg?`<div class="fp-ev-txt">${esc(m.msg)}</div>`:''}${(m.pj||[]).length?`<div class="hint">📎 ${m.pj.map(esc).join(', ')}</div>`:''}`,null,'mail:'+i]));
+  const s=(state.ppc||{})[k]||[]; s.forEach(x=>ev.push([x.date,'📈',`Rapport de télésuivi PPC · IAH résiduel ${esc(x.iahRes||'—')} · observance ${esc(x.obs||'—')}${x.commentaire?`<div class="fp-ev-txt">💬 ${esc(x.commentaire)}</div>`:''}`,null,'ppc:'+x.id]));
   // commentaires, chacun à sa date
-  cs.forEach(x=>{ if(x.commentaire) ev.push([x.comDate||dateExamen(x)||x.date||'','💬',`Commentaire${x.comDate?'':' de la consultation'} : ${esc(x.commentaire)}`]); });
-  if((o.install||'').trim()) ev.push([estDate(o.installation)?o.installation:'','🫁',`Commentaire du prestataire (installation)<div class="fp-ev-txt">${esc(o.install.trim())}</div>`]);
-  if((o.prep||{}).com){ const dx=cs.map(x=>dateExamen(x)||x.date).filter(estDate).sort().pop()||''; ev.push([dx,'🧪',`Préparation de l’examen : ${esc(o.prep.com)}`]); }
-  (o.notes||[]).forEach(n=>ev.push([n.date,'💬',`<b>${esc(n.src||'Note')}</b> : <span style="white-space:pre-line">${esc(n.txt)}</span>`]));
+  cs.forEach(x=>{ if(x.commentaire) ev.push([x.comDate||dateExamen(x)||x.date||'','💬',`Commentaire${x.comDate?'':' de la consultation'} : ${esc(x.commentaire)}`,null,'com:'+x.id]); });
+  if((o.install||'').trim()) ev.push([o.installDate||(estDate(o.installation)?o.installation:''),'🫁',`Commentaire du prestataire (installation)<div class="fp-ev-txt">${esc(o.install.trim())}</div>`,null,'install']);
+  if((o.prep||{}).com){ const dx=cs.map(x=>dateExamen(x)||x.date).filter(estDate).sort().pop()||''; ev.push([dx,'🧪',`Préparation de l’examen : ${esc(o.prep.com)}`,null,'prep']); }
+  (o.notes||[]).forEach(n=>ev.push([n.date,'💬',`<b>${esc(n.src||'Note')}</b> : <span style="white-space:pre-line">${esc(n.txt)}</span>`,null,'note:'+n.id]));
   // documents : en face de l'événement du même jour (examen, rapport, mail…), sinon sur une ligne à leur date
   const docs=documentsParPatient().get(k)||[];
   docs.forEach(x=>{ const d=(x.date||'').slice(0,10), e=ev.find(y=>y[0]===d && ['🧪','📈','✉️','🫁'].includes(y[1])) || ev.find(y=>y[0]===d);
-    if(e && d) (e[3]=e[3]||[]).push(x); else ev.push([d,'📄',esc((DOC_TYPES[x.type]||DOC_TYPES.autre).lib),[x]]); });
+    if(e && d) (e[3]=e[3]||[]).push(x); else ev.push([d,'📄',esc((DOC_TYPES[x.type]||DOC_TYPES.autre).lib),[x],x.d?'doc:'+x.c.id+'|'+x.d.id:'']); });
   ev.sort((a,b)=>(b[0]||'').localeCompare(a[0]||''));
-  const tEv=ev.length?`<div class="fp-ev">${ev.map(([d,ic,t,dl])=>`<div class="fp-ev-l"><span class="fp-ev-d">${fmtDate(d)||'<span class="muted">sans date</span>'}</span><span>${ic}</span><div>${t}</div><span class="fp-ev-docs">${(dl||[]).map(docBouton).join('')}</span></div>`).join('')}</div>`:'<p class="muted" style="margin:0">Aucun événement daté.</p>';
+  const tEv=ev.length?`<div class="fp-ev">${ev.map(([d,ic,t,dl,ed])=>`<div class="fp-ev-l"><span class="fp-ev-d">${fmtDate(d)||'<span class="muted">sans date</span>'}</span><span>${ic}</span><div>${t}</div><span class="fp-ev-docs">${(dl||[]).map(docBouton).join('')}${ed?`<button class="fp-ev-ed" data-hed="${esc(ed)}" title="Modifier la date ou le texte, ou supprimer cette ligne">✏️</button>`:''}</span></div>`).join('')}</div>`:'<p class="muted" style="margin:0">Aucun événement daté.</p>';
   // 3) comptabilité (PMB : propositions comprises ; Somnum : valeurs notées)
   const A=actesCompta().filter(a=>a.k===k && compteActe(a)).sort((a,b)=>b.date.localeCompare(a.date));
   const totF=A.reduce((t,a)=>t+nbEuro(a.e.fact),0), totR=A.reduce((t,a)=>t+nbEuro(a.e.regl),0);
@@ -3066,6 +3067,45 @@ function blocHistoriquePatient(c, k, o){
   return `<details class="fp-hist fp-h-cons" open><summary>🗂 Consultations <span class="hint">${cs.length}</span></summary>${tCons}</details>
     <details class="fp-hist fp-h-ev" open><summary>📅 Historique : rendez-vous, documents, commentaires, échanges avec le prestataire <span class="hint">${ev.length}</span></summary>${tEv}</details>
     <details class="fp-hist fp-h-cpt" open><summary>💶 Comptabilité <span class="hint">${A.length?`${A.length} acte${A.length>1?'s':''} · facturé ${fmtEuro(totF)} · réglé ${fmtEuro(totR)}`:'aucun acte'}</span></summary>${tCpt}</details>`;
+}
+// Historique de la fiche : modifier la date / le texte d'une ligne, ou la supprimer
+function editerEvenementHist(k, ed, apres){
+  const o=rdvInfo(k), [typ, ref]=[ed.split(':')[0], ed.slice(ed.indexOf(':')+1)];
+  const cs=state.consults.filter(x=>patientKey(x)===k);
+  let lib='', date='', texte=null, ecrire, suppr;
+  if(typ==='rdv'){ const L={annonce:'Annonce des résultats', suivi4:'Visite de suivi à 4 mois', suiviAn:'Visite de suivi annuelle', installation:'Installation de l’appareil'};
+    lib=L[ref]; date=o[ref]; ecrire=(d)=>{ o[ref]=d; }; suppr=()=>{ delete o[ref]; }; }
+  else if(typ==='pon'){ const i=+ref; lib='Visite ponctuelle'; date=(o.ponctuels||[])[i]; ecrire=d=>{ o.ponctuels[i]=d; o.ponctuels.sort(); }; suppr=()=>{ o.ponctuels.splice(i,1); }; }
+  else if(typ==='msg'){ const m=(o.messages||[])[+ref]; if(!m) return; lib=`Message Doctolib « ${m.modele||''} »`; date=m.date; ecrire=d=>{ m.date=d; }; suppr=()=>{ o.messages.splice(+ref,1); }; }
+  else if(typ==='mail'){ const m=(o.mails||[])[+ref]; if(!m) return; lib=`Mail ${m.presta||'prestataire'}${m.objet?' — '+m.objet:''}`; date=m.date; texte=m.msg||'';
+    ecrire=(d,t)=>{ m.date=d; m.msg=t; }; suppr=()=>{ o.mails.splice(+ref,1); }; }
+  else if(typ==='ppc'){ const L=(state.ppc||{})[k]||[], x=L.find(y=>y.id===ref); if(!x) return; lib='Rapport de télésuivi PPC'; date=x.date; texte=x.commentaire||'';
+    ecrire=(d,t)=>{ x.date=d; x.commentaire=t; }; suppr=()=>{ state.ppc[k]=L.filter(y=>y!==x); }; }
+  else if(typ==='com'){ const x=cs.find(y=>y.id===ref); if(!x) return; lib='Commentaire de la consultation'; date=x.comDate||dateExamen(x)||x.date||''; texte=x.commentaire||'';
+    ecrire=(d,t)=>{ x.comDate=d; x.commentaire=t; }; suppr=()=>{ x.commentaire=''; delete x.comDate; }; }
+  else if(typ==='install'){ lib='Commentaire du prestataire (installation)'; date=o.installDate||(estDate(o.installation)?o.installation:''); texte=o.install||'';
+    ecrire=(d,t)=>{ if(d && d!==o.installation) o.installDate=d; else delete o.installDate; o.install=t; }; suppr=()=>{ o.install=''; delete o.installDate; }; }
+  else if(typ==='prep'){ lib='Préparation de l’examen'; texte=(o.prep||{}).com||''; ecrire=(d,t)=>{ o.prep.com=t; }; suppr=()=>{ delete o.prep.com; }; }
+  else if(typ==='note'){ const n=(o.notes||[]).find(y=>y.id===ref); if(!n) return; lib=`Commentaire daté (${n.src||'Note'})`; date=n.date; texte=n.txt||'';
+    ecrire=(d,t)=>{ n.date=d; n.txt=t; }; suppr=()=>{ o.notes=o.notes.filter(y=>y!==n); }; }
+  else if(typ==='doc'){ const [cid,did]=ref.split('|'), x=cs.find(y=>y.id===cid), dd=x&&(x.docs||[]).find(y=>y.id===did); if(!dd) return;
+    lib=`Document : ${(DOC_TYPES[dd.type]||DOC_TYPES.autre).lib}${dd.nom?' ('+dd.nom+')':''}`; date=dd.date||''; ecrire=d=>{ dd.date=d; }; suppr=null; }
+  else return;
+  const sansDate=typ==='prep';
+  const fond=document.createElement('div'); fond.className='cr-modal hist-ed';
+  fond.innerHTML=`<div class="cr-boite" style="width:min(640px,100%)">
+    <div class="toolbar" style="margin:0 0 8px"><b>✏️ ${esc(lib)}</b><div class="spacer"></div><button class="small" data-x>✕</button></div>
+    ${sansDate?'':`<label class="fp-champ"><span>Date</span><input type="date" data-d value="${esc(estDate(date)?date:'')}"></label>`}
+    ${texte!==null?`<label class="fp-champ fp-large"><span>Texte</span><textarea data-t rows="${Math.min(14,Math.max(4,Math.ceil(texte.length/80)))}">${esc(texte)}</textarea></label>`:''}
+    ${typ==='doc'?'<p class="hint">Le fichier lui-même n’est pas modifié : seule la date affichée change.</p>':''}
+    <div class="toolbar" style="margin:10px 0 0;gap:6px">${suppr?'<button class="small danger" data-del>🗑️ Supprimer cette ligne</button>':''}<div class="spacer"></div><button class="small" data-x>Annuler</button><button class="small primary" data-ok>Enregistrer</button></div></div>`;
+  document.body.appendChild(fond);
+  const fin=()=>fond.remove();
+  fond.querySelectorAll('[data-x]').forEach(b=>b.onclick=fin); fond.onclick=e=>{ if(e.target===fond) fin(); };
+  fond.querySelector('[data-ok]').onclick=()=>{ const di=fond.querySelector('[data-d]'), d=di?di.value:'', ti=fond.querySelector('[data-t]');
+    if(di && !d && !['install','com'].includes(typ)){ toast('Indiquez une date (ou supprimez la ligne)'); return; }
+    ecrire(d, ti?ti.value.trim():undefined); save(); fin(); toast('✔ Modifié'); apres(); };
+  const bd=fond.querySelector('[data-del]'); if(bd) bd.onclick=()=>{ if(!confirm(`Supprimer « ${lib} »${estDate(date)?' du '+fmtDate(date):''} de l’historique ?`)) return; suppr(); save(); fin(); toast('🗑️ Ligne supprimée'); apres(); };
 }
 // Bouton d'un document (compte rendu, rapport, courrier…) : ouvre le document
 function docBouton(x){ const t0=DOC_TYPES[x.type]||DOC_TYPES.autre, t=x.type==='cr'?{...t0, lib:x.c.analyse==='PSG'?'Compte rendu de polysomnographie':'Compte rendu de polygraphie'}:t0;
@@ -3258,6 +3298,7 @@ function fichePatient(c){
   const nOuv=fond.querySelector('[data-note-ouvrir]'); if(nOuv) nOuv.onclick=()=>{ const f=fond.querySelector('.fp-notes-add'); f.hidden=!f.hidden; if(!f.hidden) f.querySelector('textarea').focus(); };
   const nAdd=fond.querySelector('[data-note-add]'); if(nAdd) nAdd.onclick=()=>{ const t=fond.querySelector('[data-note-t]').value.trim(), d=fond.querySelector('[data-note-d]').value; if(!t){ toast('Écrivez le commentaire'); return; }
     const r=rdvInfo(k); r.notes=[...(r.notes||[]), {id:uid(), date:estDate(d)?d:today(), src:fond.querySelector('[data-note-s]').value, txt:t}]; save(); toast('💬 Commentaire ajouté'); fichePatient(c); };
+  fond.querySelectorAll('[data-hed]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); editerEvenementHist(k, b.dataset.hed, ()=>fichePatient(c)); });
   fond.querySelectorAll('[data-note-del]').forEach(b=>b.onclick=()=>{ if(!confirm('Supprimer ce commentaire ?')) return; const r=rdvInfo(k); r.notes=(r.notes||[]).filter(n=>n.id!==b.dataset.noteDel); save(); fichePatient(c); });
   const cbA=fond.querySelector('[data-alertes-pat]'); if(cbA) cbA.onchange=()=>{ rdvInfo(k).alertes=cbA.checked; save(); majBadgeAlertes(); toast(cbA.checked?'🔔 Alertes de suivi activées pour ce patient':'Alertes désactivées pour ce patient'); };
   fond.querySelectorAll('[data-autre]').forEach(b=>b.onclick=()=>{ const x=state.consults.find(y=>y.id===b.dataset.autre); if(x){ fermer(); fichePatient(x); } });
