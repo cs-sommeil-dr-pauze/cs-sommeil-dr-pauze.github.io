@@ -1080,6 +1080,7 @@ tr.dbl-hors td{opacity:.45}tr.dbl-hors td:first-child{opacity:1}.dbl-n3{margin:0
 .cp-t tr.cp-ban-mois>td{padding:9px 10px 7px !important;font-size:13.5px;background:color-mix(in srgb,var(--ink) 6%,var(--card)) !important;border-top:2px solid color-mix(in srgb,var(--ink) 55%,transparent) !important}
 .cp-t tr.cp-ban-mois .cp-ban-t{font-size:15px;color:var(--ink);text-transform:capitalize}
 .cp-t tr.cp-ban-sem>td{padding:0 12px !important;height:13px;line-height:12px;font-size:10px;background:transparent !important;border-top:1.5px solid color-mix(in srgb,var(--ink) 82%,transparent) !important;text-align:right;white-space:nowrap;color:color-mix(in srgb,var(--ink) 75%,transparent)}
+.dbl-choix{margin-top:6px}.dbl-choix label{margin-left:10px;white-space:nowrap}
 .cp-ls{margin:6px 0;padding:7px 12px;border-radius:8px;font-size:12.5px;background:color-mix(in srgb,#7048e8 9%,var(--card));border:1px solid color-mix(in srgb,#7048e8 35%,transparent)}
 .cp-tri-info{margin:6px 0;padding:6px 10px;border-radius:8px;font-size:12.5px;background:color-mix(in srgb,#f59f00 12%,var(--card));border:1px solid color-mix(in srgb,#f59f00 45%,transparent)}
 .cp-sem-v{font:inherit;font-size:9.5px;line-height:11px;padding:0 5px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;opacity:.75}
@@ -6148,7 +6149,7 @@ function renderDoublons(){
       <td>${esc(c.traitement)||'—'}</td><td>${c.traitement==='PPC'?chipPresta(c.prestataire):'—'}</td><td><button class="small" data-fiche="${c.id}" title="Ouvrir la fiche du patient">Fiche</button></td></tr>`;
   const actionsD=d=>d.type==='fiches'
       ? (d.ecritures.length>2?`<span class="hint">Même patient :</span>${d.ecritures.map((e,j)=>`<label class="hint" title="Décocher : cette écriture est un autre patient (elle reste séparée)"><input type="checkbox" data-ecr="${j}" checked> ${esc(e.nom)} ${esc(e.prenom)}</label>`).join('')}<br>`:'')
-        +d.ecritures.map((e,j)=>`<button class="primary small" data-reunir="${j}">Une seule fiche : garder « ${esc(e.nom)} ${esc(e.prenom)} »</button>`).join('')+'<button class="small" data-ok>Ce sont des patients différents</button>'
+        +d.ecritures.map((e,j)=>`<button class="primary small" data-reunir="${j}" title="Une seule fiche patient ; toutes ses consultations restent séparées">👤 Une seule fiche : garder « ${esc(e.nom)} ${esc(e.prenom)} » (consultations gardées)</button>`).join('')+'<button class="small" data-ok>Ce sont des patients différents</button>'
     : d.type==='psgcompta' ? `<button class="primary small" data-remplir>Remplir les ${d.rows.length} : AMQP014 · 254,79 € · 32 € · CB</button><span class="hint">les cases déjà remplies ne sont pas modifiées</span>`
     : `<button class="small" data-ok>C'est normal (ne plus signaler)</button>${d.type==='iah'||d.type==='lieu'?'<span class="hint">même consultation en double ? fusionnez-la plus bas, dans « Doublons probables »</span>':''}`;
   const blocD=(d,i)=>`<div class="card card-disc" data-disc="${i}">
@@ -6161,34 +6162,40 @@ function renderDoublons(){
   const lignesPat=(p,autre,lettre)=>p.rows.map((c,i)=>`<tr>${i===0?`<td rowspan="${p.rows.length}" class="pp-lettre">${lettre}</td>`:''}
       <td><b>${ecriture(c.nom,autre.nom)}</b></td><td>${ecriture(c.prenom,autre.prenom)}</td><td>${fmtDate(c.date)||'—'}</td><td>${esc(c.iah)||'—'}</td><td>${lab(c.statut)}</td>
       <td>${esc(c.traitement)||'—'}</td><td>${c.traitement==='PPC'?chipPresta(c.prestataire):'—'}</td><td>${esc(c.commentaire||'')}</td></tr>`).join('');
-  const blocProche=p=>`<div class="card card-proche" data-proche="${esc(p.cle)}">
+  const blocProche=(p,ip)=>`<div class="card card-proche" data-proche="${esc(p.cle)}">
     <div class="toolbar" style="margin:0 0 6px"><span class="badge" style="background:var(--alerte-soft);color:var(--alerte-ink)">${esc(p.raison)}</span><b>Est-ce le même patient ?</b></div>
     <table><thead><tr><th></th><th>Nom</th><th>Prénom</th><th>Date</th><th>IAH</th><th>Statut</th><th>Traitement</th><th>Prestataire</th><th>Commentaire</th></tr></thead>
       <tbody>${lignesPat(p.a,p.b,'A')}${lignesPat(p.b,p.a,'B')}</tbody></table>
-    <div class="toolbar" style="margin:6px 0 0">
-      <button class="primary small" data-garder="a">Oui, même patient : garder « ${esc(p.a.nom)} ${esc(p.a.prenom)} »</button>
-      <button class="primary small" data-garder="b">Oui, même patient : garder « ${esc(p.b.nom)} ${esc(p.b.prenom)} »</button>
-      <button class="small" data-act="diff">Non, ce sont deux patients différents</button></div></div>`;
+    <div class="dbl-choix">
+      <div class="hint">Écriture à garder pour la fiche :
+        <label><input type="radio" name="pp-${ip}" value="a" checked> A · « ${esc(p.a.nom)} ${esc(p.a.prenom)} »</label>
+        <label><input type="radio" name="pp-${ip}" value="b"> B · « ${esc(p.b.nom)} ${esc(p.b.prenom)} »</label></div>
+      <div class="toolbar" style="margin:6px 0 0;gap:6px;flex-wrap:wrap">
+        <button class="primary small" data-meme="deux" title="Une seule fiche patient ; les ${p.a.rows.length+p.b.rows.length} consultations restent séparées (dates différentes)">👤 Même patient — consultations différentes (une fiche, ${p.a.rows.length+p.b.rows.length} consultations)</button>
+        ${p.a.rows.length===1 && p.b.rows.length===1?`<button class="primary small" data-meme="une" title="Une seule fiche et une seule consultation : la même consultation avait été saisie deux fois">🔀 Même patient — même consultation (tout fusionner)</button>`:''}
+        <button class="small" data-act="diff">✗ Deux patients différents</button></div>
+      ${p.a.rows.length===1 && p.b.rows.length===1?'':'<p class="hint" style="margin:4px 0 0">S’il y a en plus une même consultation saisie deux fois, elle apparaîtra ensuite dans « Doublons probables », à fusionner.</p>'}
+    </div></div>`;
   const bloc=g=>{ const n3=g.rows.length>2; return `<div class="card" data-cle="${g.cle}">
     ${n3?`<p class="hint dbl-n3">🔀 ${g.rows.length} lignes : <b>décochez « Doublon ? »</b> pour une ligne qui n'en est pas un (autre consultation) — elle restera séparée et ne sera plus proposée avec les autres.</p>`:''}
     <table><thead><tr>${n3?'<th title="Lignes à fusionner entre elles">Doublon ?</th>':''}<th>Garder</th><th>Date</th><th>Nom</th><th>Prénom</th><th>IAH</th><th>Contact</th><th>Statut</th><th>Traitement</th><th>Prestataire</th><th>Commentaire</th><th>Infos</th></tr></thead>
     <tbody>${g.rows.map((c,i)=>`<tr data-id="${c.id}">${n3?`<td><input type="checkbox" data-inc value="${c.id}" checked title="Décocher : cette ligne n'est pas un doublon des autres (elle reste séparée)"></td>`:''}<td><input type="radio" name="b-${g.cle}" value="${c.id}" ${i===0?'checked':''} title="Ligne gardée comme base"></td>
       <td>${fmtDate(c.date)||'—'}</td><td><b>${esc(c.nom)}</b></td><td>${esc(c.prenom)}</td><td>${esc(c.iah)||'—'}</td><td>${c.info?`<span class="ct on" title="${esc(c.info)}">${ICONES_CONTACT[c.info]||esc(c.info)}</span>`:'—'}</td><td>${lab(c.statut)}</td>
       <td>${esc(c.traitement)||'—'}</td><td>${c.traitement==='PPC'?chipPresta(c.prestataire):'—'}</td><td>${esc(c.commentaire||'')}</td><td>${nbInfos(c)}${i===0?' <span class="badge sev-n">la plus complète</span>':''}</td></tr>`).join('')}</tbody></table>
-    <div class="toolbar" style="margin:6px 0 0"><button class="primary small" data-act="fus">${n3?'Fusionner les lignes cochées':'Fusionner'}</button><button class="small" data-act="dist">${n3?'Aucune n’est un doublon':'Ce ne sont pas des doublons'}</button></div></div>`; };
+    <div class="toolbar" style="margin:6px 0 0;gap:6px;flex-wrap:wrap"><button class="primary small" data-act="fus" title="La même consultation a été saisie plusieurs fois : une seule ligne est gardée (complétée par les autres)">🔀 Même consultation : ${n3?'fusionner les lignes cochées':'fusionner'}</button><button class="small" data-act="dist" title="Ce sont des consultations distinctes du même patient : toutes sont gardées, sur la même fiche">📅 Consultations différentes : garder les ${g.rows.length}</button></div></div>`; };
   app.innerHTML=`<p><a href="#consultations">← Consultations</a></p>
     <div class="toolbar"><h2 style="margin:0">🔍 Vérifier : doublons et discordances</h2><span class="hint"><a href="#doublons" data-aller="discord">${D.length} discordance(s)</a> · <a href="#doublons" data-aller="dbl-prob">${prob.length} doublon(s) probable(s)</a> · <a href="#doublons" id="aller-proches">${P.length} nom(s) proche(s) à vérifier ↓</a></span>${prob.length?`<div class="spacer"></div><button class="primary" id="fus-tout">Fusionner les ${prob.length} doublons probables</button>`:''}</div>
     <p class="hint">À la fusion, la ligne cochée (par défaut la plus complète) est gardée : ses cases vides sont complétées par celles des autres lignes, le statut le plus avancé est retenu, les commentaires sont réunis, puis les autres lignes sont supprimées. Les suivis PPC et OAM sont regroupés.</p>
     <p class="hint">Règle : <b>une seule fiche par patient</b>, mais autant de <b>lignes de consultation</b> que nécessaire (plusieurs examens, consultation d'annonce, suivis…).</p>
     <h3 id="discord">Discordances (${D.length})</h3><p class="hint">Informations contradictoires pour un même patient, ou patient enregistré sous plusieurs écritures. « C'est normal » : ne plus signaler ce point.</p>
     ${D.map(blocD).join('')||'<p class="muted">Aucune discordance.</p>'}
-    <h3 id="dbl-prob">Doublons probables (${prob.length})</h3><p class="hint">Même patient avec la même date, une date manquante ou le même IAH.</p>
+    <h3 id="dbl-prob">Doublons probables (${prob.length})</h3><p class="hint">Même patient avec la même date, une date manquante ou le même IAH. Choisissez : <b>même consultation</b> saisie deux fois (fusionner en une ligne) ou <b>consultations différentes</b> (toutes gardées sur la même fiche).</p>
     ${prob.map(bloc).join('')||'<p class="muted">Aucun doublon probable.</p>'}
     <h3 id="proches">Noms proches : même patient mal orthographié ? (${P.length})</h3>
     <p class="hint">Patients écrits différemment mais qui ont <b>le même nom de famille</b>, ou <b>le même prénom avec un nom presque identique</b> (faute de frappe, lettre en trop ou en moins…).
-      Dites s'il s'agit du même patient : ses lignes prennent alors l'écriture que vous choisissez (suivis PPC, OAM et rendez-vous compris) ; s'il s'agit de la même consultation, elle apparaîtra ensuite dans « Doublons probables » pour être fusionnée.</p>
+      Choisissez l’écriture à garder, puis : <b>même patient — consultations différentes</b> (une seule fiche, chaque consultation gardée à sa date) ou <b>même patient — même consultation</b> (tout fusionner en une ligne). Suivis PPC, OAM, rendez-vous et comptabilité suivent la fiche.</p>
     <label class="hint"><input type="checkbox" id="tous-prenoms" ${viewDbl.tousPrenoms?'checked':''}> Montrer aussi les patients qui ont seulement le même prénom (même si le nom est très différent)</label>
-    ${P.map(blocProche).join('')||'<p class="muted">Aucun nom proche.</p>'}
+    ${P.map((p,i)=>blocProche(p,i)).join('')||'<p class="muted">Aucun nom proche.</p>'}
     <h3>Même patient, dates différentes (${autres.length})</h3><p class="hint">Probablement des consultations distinctes (première consultation puis suivi) : ne fusionnez que s'il s'agit d'une erreur.</p>
     ${autres.map(bloc).join('')||'<p class="muted">Aucun.</p>'}`;
   app.querySelector('#aller-proches').onclick=e=>{ e.preventDefault(); document.getElementById('proches').scrollIntoView({behavior:'smooth'}); };
@@ -6213,9 +6220,17 @@ function renderDoublons(){
   const parProche=Object.fromEntries(P.map(p=>[p.cle,p]));
   app.querySelectorAll('[data-proche]').forEach(card=>{
     const p=parProche[card.dataset.proche];
-    card.querySelectorAll('[data-garder]').forEach(btn=>btn.onclick=()=>{
-      const [vers,de]=btn.dataset.garder==='a'?[p.a,p.b]:[p.b,p.a];
-      renommerPatient(de, vers); save(); toast(`${de.nom} ${de.prenom} → ${vers.nom} ${vers.prenom} ✔`); renderDoublons();
+    card.querySelectorAll('[data-meme]').forEach(btn=>btn.onclick=()=>{
+      const choix=card.querySelector('.dbl-choix input[type=radio]:checked')?.value||'a', [vers,de]=choix==='a'?[p.a,p.b]:[p.b,p.a];
+      const ids=[...p.a.rows, ...p.b.rows].map(c=>c.id);
+      renommerPatient(de, vers);
+      if(btn.dataset.meme==='une'){ fusionner(state.consults.filter(c=>ids.includes(c.id)), vers.rows[0].id);
+        save(); toast(`Même consultation : fusionnée dans la fiche ${vers.nom} ${vers.prenom} ✔`); }
+      else { // consultations différentes : la fiche est unique, et ses lignes ne sont plus proposées comme doublons entre elles
+        const g=groupesDoublons().find(x=>x.rows.some(c=>ids.includes(c.id)));
+        if(g && g.rows.every(c=>ids.includes(c.id)) && !(state.distincts||[]).includes(g.cle)) state.distincts=(state.distincts||[]).concat(g.cle);
+        save(); toast(`Une seule fiche ${vers.nom} ${vers.prenom} — ${ids.length} consultations gardées ✔`); }
+      renderDoublons();
     });
     card.querySelector('[data-act=diff]').onclick=()=>{ state.distincts=(state.distincts||[]).concat(p.cle); save(); renderDoublons(); };
   });
@@ -6224,9 +6239,9 @@ function renderDoublons(){
     const g=parCle[card.dataset.cle];
     card.querySelectorAll('[data-inc]').forEach(cb=>cb.onchange=()=>{ const tr=cb.closest('tr'); tr.classList.toggle('dbl-hors',!cb.checked);
       const r=tr.querySelector('input[type=radio]'); if(!cb.checked && r.checked){ const autre=[...card.querySelectorAll('[data-inc]')].find(x=>x.checked); if(autre) autre.closest('tr').querySelector('input[type=radio]').checked=true; } r.disabled=!cb.checked;
-      card.querySelector('[data-act=fus]').textContent=`Fusionner les ${[...card.querySelectorAll('[data-inc]')].filter(x=>x.checked).length} lignes cochées`; });
+      card.querySelector('[data-act=fus]').textContent=`🔀 Même consultation : fusionner les ${[...card.querySelectorAll('[data-inc]')].filter(x=>x.checked).length} lignes cochées`; });
     card.querySelector('[data-act=fus]').onclick=()=>{ if(fusionnerGroupe(g, card)===false) return; save(); toast('Lignes fusionnées ✔'); renderDoublons(); };
-    card.querySelector('[data-act=dist]').onclick=()=>{ state.distincts=(state.distincts||[]).concat(g.cle); save(); renderDoublons(); };
+    card.querySelector('[data-act=dist]').onclick=()=>{ state.distincts=(state.distincts||[]).concat(g.cle); save(); toast(`${g.rows.length} consultations distinctes gardées ✔`); renderDoublons(); };
   });
   const ft=document.getElementById('fus-tout');
   if(ft) ft.onclick=()=>{
