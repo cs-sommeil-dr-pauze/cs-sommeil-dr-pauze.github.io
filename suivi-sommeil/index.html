@@ -1279,6 +1279,10 @@ tr.cp-glisse{opacity:.4}tr.cp-cible td{box-shadow:inset 0 3px 0 #1971c2!importan
 .ml-liste{max-height:68vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
 .ml-mail{padding:10px 12px}
 .ml-item{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:10px;padding:6px 0;border-top:1px dashed var(--line)}
+.ml-recap{grid-column:1/-1;border:2px solid #2f9e44;background:rgba(47,158,68,.10);border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.45}
+.ml-recap ul{margin:4px 0 0;padding-left:18px}.ml-recap li{margin:2px 0}.ml-recap-t{font-size:15px}
+.ml-recap-vide{border-color:#e8590c;background:rgba(232,89,12,.10)}
+.ml-pj-recap{margin:2px 0 0 24px;font-size:13.5px;color:#2f9e44}.ml-pj-recap.off{color:var(--muted)}
 .ml-g{display:flex;flex-direction:column;gap:4px}
 .ml-d{display:flex;flex-direction:column;gap:4px}
 .ml-msg{width:100%;font-size:12.5px}
@@ -1990,7 +1994,7 @@ const LIB_EV={PSG:'PSG', annonce:'Annonce', suivi4:'Renouv. 4 mois', suiviAn:'Re
 const FILTRES_SOMNUM=[['psg','PSG seulement'],['consult','Consultations'],['tout','Tout']];
 const vueCalSomnum = () => { try{ return localStorage.getItem('suiviSommeil_calSomnum')||'psg'; }catch(e){ return 'psg'; } };
 function evenementsCalendrier(){
-  const parJour={}, add=(d,e)=>{ if(estDate(d)) (parJour[d]=parJour[d]||[]).push(e); };
+  const parJour={}, add=(d,e)=>{ if(estDate(d) && !estNonPatient(e.nom,e.prenom)) (parJour[d]=parJour[d]||[]).push(e); };
   if(siteActif()==='PG'){ for(const c of state.consults){ const d=dateExamen(c); if(c.nom && d && duSite(c)) add(d, c); } return parJour; }
   const f=vueCalSomnum(), parK=new Map();
   for(const c of state.consults){ if(!c.nom || c.analyse!=='PSG') continue; const k=patientKey(c); (parK.get(k)||parK.set(k,[]).get(k)).push(c);
@@ -2504,8 +2508,8 @@ const nomMois = ym => { const [y,m]=ym.split('-'); const s=new Date(+y,+m-1,1).t
 function renderConsultations(){
   const app=document.getElementById('app');
   const counts = Object.fromEntries(STATUTS.map(s=>[s.v,0]));
-  state.consults.forEach(c=>counts[c.statut||'rien']++);
-  const nAlerte=state.consults.filter(alerte).length;
+  state.consults.forEach(c=>{ if(!estNonPatient(c.nom,c.prenom)) counts[c.statut||'rien']++; });
+  const nAlerte=state.consults.filter(c=>!estNonPatient(c.nom,c.prenom) && alerte(c)).length;
   const detail=vueDetaillee(), vign=vueVignettes(), L=largeurs(), ORD=colonnesVisibles(), total=ORD.reduce((s,c)=>s+L[c.k],0), MASQ=colsMasquees();
   const masque=optionsMasquees(), cMasque=comptaMasquee(), actifs=filtresActifs(), nDbl=nbDoublons(), nSomnum=state.consults.filter(c=>c.analyse==='PSG').length;
   const filtreRapide=view.fAlerte||view.fIah30||view.fStatut==='cr'||view.fAnalyse||view.fInformer||view.fTrait==='OAM'||view.fTrait==='PPC';
@@ -2819,6 +2823,7 @@ function separateursSemaine(tb){
 function fillConsultRows(){
   const q=norm(view.q);
   let rows=state.consults.filter(c=>{
+    if(c.nom && estNonPatient(c.nom,c.prenom)) return false; // Dr PAUZE / secrétariat : jamais un patient (signalé dans Vérifier)
     if(q && !norm(c.nom+' '+c.prenom).includes(q) && !norm(c.prenom+' '+c.nom).includes(q)
       && !(q.replace(/^(dr|docteur)\.?\s*/,'').length>=3 && norm(c.adresseur||'').includes(q.replace(/^(dr|docteur)\.?\s*/,'')))) return false;
     if(view.fAlerte && !alerte(c)) return false;
@@ -3423,7 +3428,7 @@ function majSelection(affichees){
 /* ============ Vue 2 : liste des patients PPC ============ */
 function ppcPatients(){
   const map=new Map();
-  state.consults.filter(c=>c.traitement==='PPC' && c.nom).forEach(c=>{
+  state.consults.filter(c=>c.traitement==='PPC' && c.nom && !estNonPatient(c.nom,c.prenom)).forEach(c=>{
     const k=patientKey(c), p=map.get(k);
     if(!p || c.date>p.date) map.set(k,{key:k, nom:c.nom, prenom:c.prenom, prestataire:c.prestataire||(p&&p.prestataire)||'', date:c.date, iah:c.iah});
   });
@@ -5925,7 +5930,7 @@ const OAM_CONTROLE=['', 'Faite', 'Programmée', 'À programmer'];
 let viewOAM={sortKey:'nom', sortDir:1, filtre:'', q:''};
 function oamPatients(){
   const map=new Map();
-  state.consults.filter(c=>c.traitement==='OAM' && c.nom).forEach(c=>{
+  state.consults.filter(c=>c.traitement==='OAM' && c.nom && !estNonPatient(c.nom,c.prenom)).forEach(c=>{
     const k=patientKey(c), p=map.get(k);
     if(!p || (c.date||'')>(p.date||'')) map.set(k,{key:k, nom:c.nom, prenom:c.prenom, date:c.date, iah:c.iah, poly:c.poly||(p&&p.poly), commentaire:c.commentaire||''});
   });
@@ -5999,7 +6004,7 @@ const nbInfos = c => ['date','iah','info','traitement','prestataire','commentair
 function groupesDoublons(){
   const groupes=new Map();
   for(const c of state.consults){
-    if(!c.nom) continue;
+    if(!c.nom || estNonPatient(c.nom,c.prenom)) continue;
     const k=nomComplet(c.nom+' '+c.prenom).split(' ').sort().join(' '); // insensible à l'ordre nom / prénom
     if(!groupes.has(k)) groupes.set(k,[]); groupes.get(k).push(c);
   }
@@ -6024,6 +6029,9 @@ function discordances(){
   for(const c of state.consults){ if(!c.nom || estNonPatient(c.nom,c.prenom)) continue; const k=patientKey(c); (parK.get(k)||parK.set(k,[]).get(k)).push(c);
     const m=motsTries(c.nom+' '+c.prenom); (parMots.get(m)||parMots.set(m,new Set()).get(m)).add(k); }
   const ajoute=(cle,o)=>{ if(!dist.includes('disc:'+cle)) res.push({cle:'disc:'+cle, ...o}); };
+  // Dr Antoine PAUZE (ou secrétariat) enregistré comme patient : TOUJOURS à vérifier, jamais compté comme patient
+  const np=state.consults.filter(c=>c.nom && estNonPatient(c.nom,c.prenom));
+  if(np.length) res.push({cle:'', type:'nonpatient', titre:'Pas un patient : Dr Antoine PAUZE / secrétariat', detail:`${np.length} ligne${np.length>1?'s':''} enregistrée${np.length>1?'s':''} à ce nom — jamais compté${np.length>1?'es':'e'} comme patient (patients, patients traités, comptabilité). Corrigez le nom du vrai patient ou supprimez la ligne.`, rows:np});
   // deux fiches pour le même patient : nom et prénom inversés, tiret ou apostrophe différents…
   for(const ks of parMots.values()) if(ks.size>1){ const l=[...ks].sort();
     ajoute('fiches:'+l.join('#'), {type:'fiches', titre:'Plusieurs fiches pour le même patient', detail:'nom et prénom écrits différemment (inversés, tiret, apostrophe…)', rows:l.flatMap(k=>parK.get(k)), ecritures:l.map(k=>({k, nom:parK.get(k)[0].nom, prenom:parK.get(k)[0].prenom||''}))}); }
@@ -6109,7 +6117,7 @@ function ressemblance(a,b){
 let viewDbl={tousPrenoms:false};
 function nomsProches(){
   const pats=new Map();
-  for(const c of state.consults){ if(!c.nom) continue; const k=motsTries(c.nom+' '+c.prenom); if(!pats.has(k)) pats.set(k,{k, nom:c.nom, prenom:c.prenom||'', rows:[]}); pats.get(k).rows.push(c); }
+  for(const c of state.consults){ if(!c.nom || estNonPatient(c.nom,c.prenom)) continue; const k=motsTries(c.nom+' '+c.prenom); if(!pats.has(k)) pats.set(k,{k, nom:c.nom, prenom:c.prenom||'', rows:[]}); pats.get(k).rows.push(c); }
   const L=[...pats.values()], res=[];
   for(let i=0;i<L.length;i++) for(let j=i+1;j<L.length;j++){
     const a=L[i], b=L[j], cle='proche:'+[a.k,b.k].sort().join('#');
@@ -6144,12 +6152,13 @@ function fusionnerGroupe(g, card){
 function renderDoublons(){
   const app=document.getElementById('app'), G=groupesDoublons(), prob=G.filter(g=>g.probable), autres=G.filter(g=>!g.probable), P=nomsProches(), D=discordances();
   const lab=v=>(STATUTS.find(s=>s.v===(v||'rien'))||{}).label;
-  const ICON_D={fiches:'🪪', presta:'🏷️', ttt:'💊', iah:'📏', lieu:'📍', psgcompta:'💶'};
+  const ICON_D={nonpatient:'⛔', fiches:'🪪', presta:'🏷️', ttt:'💊', iah:'📏', lieu:'📍', psgcompta:'💶'};
   const ligneD=c=>`<tr><td>${fmtDate(dateExamen(c))||'—'}</td><td><b>${esc(c.nom)}</b></td><td>${esc(c.prenom)}</td><td>${esc(c.iah)||'—'}</td><td>${c.analyse?esc(LIB_ANALYSE[c.analyse]||c.analyse):'—'}</td><td>${lab(c.statut)}</td>
       <td>${esc(c.traitement)||'—'}</td><td>${c.traitement==='PPC'?chipPresta(c.prestataire):'—'}</td><td><button class="small" data-fiche="${c.id}" title="Ouvrir la fiche du patient">Fiche</button></td></tr>`;
   const actionsD=d=>d.type==='fiches'
       ? (d.ecritures.length>2?`<span class="hint">Même patient :</span>${d.ecritures.map((e,j)=>`<label class="hint" title="Décocher : cette écriture est un autre patient (elle reste séparée)"><input type="checkbox" data-ecr="${j}" checked> ${esc(e.nom)} ${esc(e.prenom)}</label>`).join('')}<br>`:'')
         +d.ecritures.map((e,j)=>`<button class="primary small" data-reunir="${j}" title="Une seule fiche patient ; toutes ses consultations restent séparées">👤 Une seule fiche : garder « ${esc(e.nom)} ${esc(e.prenom)} » (consultations gardées)</button>`).join('')+'<button class="small" data-ok>Ce sont des patients différents</button>'
+    : d.type==='nonpatient' ? `<span class="hint">« Fiche » : corriger le nom et le prénom du vrai patient · </span><button class="small" data-supp-np>🗑️ Supprimer ces ${d.rows.length} ligne${d.rows.length>1?'s':''}</button>`
     : d.type==='psgcompta' ? `<button class="primary small" data-remplir>Remplir les ${d.rows.length} : AMQP014 · 254,79 € · 32 € · CB</button><span class="hint">les cases déjà remplies ne sont pas modifiées</span>`
     : `<button class="small" data-ok>C'est normal (ne plus signaler)</button>${d.type==='iah'||d.type==='lieu'?'<span class="hint">même consultation en double ? fusionnez-la plus bas, dans « Doublons probables »</span>':''}`;
   const blocD=(d,i)=>`<div class="card card-disc" data-disc="${i}">
@@ -6204,6 +6213,8 @@ function renderDoublons(){
   app.querySelectorAll('[data-disc]').forEach(card=>{
     const d=D[+card.dataset.disc];
     const ok=card.querySelector('[data-ok]'); if(ok) ok.onclick=()=>{ if(d.cle){ state.distincts=(state.distincts||[]).concat(d.cle); save(); } renderDoublons(); };
+    const snp=card.querySelector('[data-supp-np]'); if(snp) snp.onclick=()=>{ if(!confirm(`Supprimer définitivement ${d.rows.length} ligne(s) au nom du Dr PAUZE / secrétariat ?\n(Si c'était en réalité un patient mal nommé, annulez et corrigez plutôt le nom avec « Fiche ».)`)) return;
+      const ids=new Set(d.rows.map(c=>c.id)); supprimerConsults(state.consults.filter(c=>ids.has(c.id))); save(); toast('Lignes supprimées ✔'); renderDoublons(); };
     const rp=card.querySelector('[data-remplir]'); if(rp) rp.onclick=()=>{ const n=remplirPSG(); save(); toast(`💶 ${n} PSG Somnum complétée(s) en comptabilité ✔`); renderDoublons(); };
     card.querySelectorAll('[data-reunir]').forEach(b=>b.onclick=()=>{
       const vers=d.ecritures[+b.dataset.reunir], cbs=[...card.querySelectorAll('[data-ecr]')];
@@ -6314,7 +6325,7 @@ function ajouterComplexe(nom, prenom){
 // Prestataire : celui choisi sur cette page, sinon celui du tableau des consultations
 function prestaComplexe(p){ return p.prestataire || ([...state.consults].filter(c=>patientKey(c)===p.key).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).find(c=>c.prestataire)||{}).prestataire || ''; }
 function cxPatients(){
-  return Object.values(state.complexes||{}).map(p=>{ const ex=(p.examens||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')); return {p, presta:prestaComplexe(p), ex, der:ex[ex.length-1]||{}}; });
+  return Object.values(state.complexes||{}).filter(p=>!estNonPatient(p.nom,p.prenom)).map(p=>{ const ex=(p.examens||[]).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')); return {p, presta:prestaComplexe(p), ex, der:ex[ex.length-1]||{}}; });
 }
 const clsPtco2=(v,max)=>{ const x=num(v); return x==null?'':x>(max?50:45)?'val-bad':x>(max?45:42)?'val-warn':'val-ok'; };
 const clsSpo2=v=>{ const x=num(v); return x==null?'':x<90?'val-bad':x<94?'val-warn':'val-ok'; };
@@ -6358,7 +6369,7 @@ function renderComplexes(){
   const val=x=>({nom:x.p.nom, prenom:x.p.prenom, presta:x.presta, probleme:x.p.probleme, pec:x.p.priseEnCharge, date:x.der.date, type:x.der.type, ptco2Med:num(x.der.ptco2Med), ptco2Max:num(x.der.ptco2Max), spo2Med:num(x.der.spo2Med), n:x.ex.length})[viewCx.sortKey];
   pts.sort((a,b)=>cmpVals(val(a),val(b),viewCx.sortDir) || cmpVals(a.p.nom+' '+a.p.prenom,b.p.nom+' '+b.p.prenom,1));
   const chip=(v,label,c,n)=>`<button class="chip${viewCx.presta===v?' on':''}" data-p="${esc(v)}" style="--pc:${c}">${label}<span class="n">${n}</span></button>`;
-  const patientsConnus=[...new Map(state.consults.filter(c=>c.nom).map(c=>[patientKey(c),c])).values()].sort((a,b)=>cmpVals(a.nom,b.nom,1));
+  const patientsConnus=[...new Map(state.consults.filter(c=>c.nom && !estNonPatient(c.nom,c.prenom)).map(c=>[patientKey(c),c])).values()].sort((a,b)=>cmpVals(a.nom,b.nom,1));
   const ligneExamen=(p,e)=>`<tr data-ex="${e.id}">
       <td><input type="date" class="date-sm" data-e="date" value="${esc(e.date)}"></td>
       <td><select data-e="type">${TYPES_EXAMEN.map(t=>`<option ${t===e.type?'selected':''}>${t}</option>`).join('')}</select></td>
@@ -10478,7 +10489,8 @@ function fenetreMailsPresta(){
           ${m.complet?`<details class="ml-complet"${!it.msg?' open':''}><summary class="hint">📄 Mail complet (${m.complet.length} caractères)</summary><pre>${esc(m.complet)}</pre><button class="small" data-complet title="Remplacer le texte retenu par le mail complet (vous pourrez ensuite le raccourcir)">⤴ Utiliser le texte complet</button></details>`:''}
           <label class="hint">Ajouter ce texte dans <select class="ml-dest"><option value="install">Début d'installation</option><option value="com"${it.docx?' selected':''}>Commentaire</option><option value=""${acc?' selected':''}>— ne pas l'ajouter —</option></select></label>
           <label class="hint ml-rdv-l${sug?' ml-sug':''}">${acc?'💡 réponse du prestataire (demande prise en compte) · ':''}Date du mail (${fmtDate(dateMail(m))}) = <select class="ml-rdv" data-acc="${acc?1:''}">${RDV_MAIL.map(([v,lib])=>`<option value="${v}"${v===sug?' selected':''}>${lib}</option>`).join('')}</select></label>
-          ${it.valeurs&&Object.keys(it.valeurs).length?`<label class="hint ml-vals-l"><input type="checkbox" class="ml-vals" checked> 📋 Reprendre dans le dossier : <b>${esc(texteValeurs(it.valeurs))}</b></label>`:''}${it.docx?'<div class="hint">📄 ligne du tableau Word</div>':''}</div></div>`; }).join('')}
+          ${it.valeurs&&Object.keys(it.valeurs).length?`<label class="hint ml-vals-l"><input type="checkbox" class="ml-vals" checked> 📋 Reprendre dans le dossier : <b>${esc(texteValeurs(it.valeurs))}</b></label>`:''}${it.docx?'<div class="hint">📄 ligne du tableau Word</div>':''}</div>
+        <div class="ml-recap"></div></div>`; }).join('')}
       ${m.nJpg?`<div class="hint">🖼️ ${m.nJpg} image${m.nJpg>1?'s':''} ignorée${m.nJpg>1?'s':''} (.jpg, « image001 »… : logos et signatures)</div>`:''}
       ${m.pjs.length?`<div class="ml-pjs">${m.pjs.map((p,k)=>`<div class="ml-pj" data-k="${k}">${p.ok&&isImage(p.f)?`<img class="ml-mini" data-apercu alt="" title="Agrandir">`:''}<label><input type="checkbox" class="ml-cb-pj" ${p.ok?(p.coche!==false?'checked':''):'disabled'}> 📎 <b>${esc(p.f.name||'pièce jointe')}</b></label>${p.ok?' <button class="small" data-apercu title="Voir la pièce jointe avant de décider">👁 Aperçu</button>':''} <span class="hint">${esc(p.desc)}</span>${p.ok&&p.type!=='dap'&&p.type!=='poly'?` <select class="ml-pj-pat">${opts(p.key)}</select>`:''}</div>`).join('')}</div>`:''}
     </div>`).join('')}</div>
@@ -10536,6 +10548,29 @@ function fenetreMailsPresta(){
     bloc.querySelectorAll('.ml-item').forEach(el=>{ const s=el.querySelector('.ml-pat'), cb=el.querySelector('.ml-cb-presta'), rv=el.querySelector('.ml-rdv');
       s.onchange=()=>{ if(cb) cb.checked=!!s.value && !prestaPatient(s.value); if(rv && rv.dataset.acc) rv.value=rdvPropose(s.value); }; });
   });
+  // Récapitulatif bien visible de ce qui sera intégré, mis à jour à chaque changement
+  const recap=el=>{ const bloc=el.closest('.ml-mail'), m=L[+bloc.dataset.m], it=m.items[+el.dataset.j], box=el.querySelector('.ml-recap'); if(!box) return;
+    const key=el.querySelector('.ml-pat').value, c=key&&state.consults.find(x=>patientKey(x)===key);
+    if(!c){ box.className='ml-recap ml-recap-vide'; box.innerHTML='⚠️ <b>Rien ne sera intégré</b> pour ce passage : choisissez le patient à gauche.'; return; }
+    const L2=[], msg=el.querySelector('.ml-msg').value.trim(), dest=el.querySelector('.ml-dest').value, cbP=el.querySelector('.ml-cb-presta'), cv=el.querySelector('.ml-vals'), rdv=el.querySelector('.ml-rdv').value;
+    const court=t=>esc(t.length>220?t.slice(0,220)+'…':t);
+    if(msg && dest==='install') L2.push(`📝 <b>Début d'installation</b> : « ${court(msg)} »`);
+    if(msg && dest==='com') L2.push(`💬 <b>Commentaire</b> : « ${court(msg)} »`);
+    if(cbP && cbP.checked && m.presta && !prestaPatient(key)) L2.push(`🏷️ <b>Prestataire</b> : ${esc(m.presta)}`);
+    if(cv && cv.checked && it.valeurs) L2.push(`📋 <b>Valeurs</b> : ${esc(texteValeurs(it.valeurs))}`);
+    if(rdv) L2.push(`📅 <b>${esc(RDV_MAIL.find(x=>x[0]===rdv)[1])}</b> le ${fmtDate(dateMail(m))}`);
+    box.className='ml-recap'+(L2.length?'':' ml-recap-vide');
+    box.innerHTML=`<div class="ml-recap-t">➜ Sera intégré dans le dossier de <b>${esc(c.nom)} ${esc(c.prenom||'')}</b></div>`+(L2.length?`<ul>${L2.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<div>Rien de coché : seul le mail sera noté comme lu.</div>'); };
+  fond.querySelectorAll('.ml-item').forEach(el=>{ recap(el); el.addEventListener('input',()=>recap(el)); el.addEventListener('change',()=>recap(el));
+    el.querySelectorAll('[data-complet]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>recap(el)))); });
+  // pièces jointes : à qui elles seront rangées
+  const recapPJ=el=>{ const bloc=el.closest('.ml-mail'), p=L[+bloc.dataset.m].pjs[+el.dataset.k], cb=el.querySelector('.ml-cb-pj'), sel=el.querySelector('.ml-pj-pat');
+    let r=el.querySelector('.ml-pj-recap'); if(!r){ r=document.createElement('div'); r.className='ml-pj-recap'; el.appendChild(r); }
+    if(!cb || !cb.checked){ r.textContent='— non intégrée'; r.classList.add('off'); return; } r.classList.remove('off');
+    const c=sel&&sel.value&&state.consults.find(x=>patientKey(x)===sel.value);
+    r.innerHTML=p.type==='dap'?'➜ intégrée comme <b>demande d’accord préalable</b>':p.type==='poly'?'➜ intégrée comme <b>compte rendu de polygraphie</b>'
+      :c?`➜ ${p.type==='ppc'?'<b>rapport PPC</b> ':'<b>document</b> '}rangé chez <b>${esc(c.nom)} ${esc(c.prenom||'')}</b>`:'⚠️ <b>choisissez le patient</b>, sinon rien ne sera rangé'; };
+  fond.querySelectorAll('.ml-pj').forEach(el=>{ recapPJ(el); el.addEventListener('change',()=>recapPJ(el)); });
   fond.querySelector('#ml-tout').onclick=async()=>{ for(const bloc of [...fond.querySelectorAll('.ml-mail')]) await integrer(bloc); };
 }
 // Mise en place (une seule fois) : règle Hotmail, script Google, choix du dossier
