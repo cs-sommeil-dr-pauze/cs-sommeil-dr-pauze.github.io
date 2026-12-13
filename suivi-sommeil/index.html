@@ -1080,6 +1080,7 @@ tr.dbl-hors td{opacity:.45}tr.dbl-hors td:first-child{opacity:1}.dbl-n3{margin:0
 .cp-t tr.cp-ban-mois>td{padding:9px 10px 7px !important;font-size:13.5px;background:color-mix(in srgb,var(--ink) 6%,var(--card)) !important;border-top:2px solid color-mix(in srgb,var(--ink) 55%,transparent) !important}
 .cp-t tr.cp-ban-mois .cp-ban-t{font-size:15px;color:var(--ink);text-transform:capitalize}
 .cp-t tr.cp-ban-sem>td{padding:0 12px !important;height:13px;line-height:12px;font-size:10px;background:transparent !important;border-top:1.5px solid color-mix(in srgb,var(--ink) 82%,transparent) !important;text-align:right;white-space:nowrap;color:color-mix(in srgb,var(--ink) 75%,transparent)}
+.cp-ls{margin:6px 0;padding:7px 12px;border-radius:8px;font-size:12.5px;background:color-mix(in srgb,#7048e8 9%,var(--card));border:1px solid color-mix(in srgb,#7048e8 35%,transparent)}
 .cp-tri-info{margin:6px 0;padding:6px 10px;border-radius:8px;font-size:12.5px;background:color-mix(in srgb,#f59f00 12%,var(--card));border:1px solid color-mix(in srgb,#f59f00 45%,transparent)}
 .cp-sem-v{font:inherit;font-size:9.5px;line-height:11px;padding:0 5px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;opacity:.75}
 .cp-sem-v:hover{opacity:1;border-color:var(--line);background:var(--card)}.cp-sem-v.on{color:#2b7a3d;opacity:1}
@@ -5107,12 +5108,12 @@ function supprimerConsults(liste){
     if(c.nom && c.analyse!=='?' && estDate(dateExamen(c)||c.date)) enAttente.push({k, id, c:JSON.parse(JSON.stringify(c)), le:today()}); }
   const ids=new Set(liste.map(c=>c.id)); state.consults=state.consults.filter(c=>!ids.has(c.id));
 }
-const libLigneSuppr = x => `${esc(x.c.nom)} ${esc(x.c.prenom||'')} · ${x.c.analyse==='PSG'?'PSG (polysomnographie)':'PV (polygraphie)'} du ${fmtDate(dateExamen(x.c)||x.c.date)}${(()=>{ const d=(((state.rdv||{})[x.k]||{}).compta||{})[x.id]||{}; return d.fact?` · facturé ${esc(d.fact)} €`:''; })()}`;
+const libLigneSuppr = x => (x.ailleurs?"🖥️ supprimée sur un autre ordinateur — ":"")+`${esc(x.c.nom)} ${esc(x.c.prenom||'')} · ${x.c.analyse==='PSG'?'PSG (polysomnographie)':'PV (polygraphie)'} du ${fmtDate(dateExamen(x.c)||x.c.date)}${(()=>{ const d=(((state.rdv||{})[x.k]||{}).compta||{})[x.id]||{}; return d.fact?` · facturé ${esc(d.fact)} €`:''; })()}`;
 let supprPlusTard=0;
 function verifierSupprCompta(){
   // une ligne d'une période clôturée n'est jamais retirée automatiquement (même pour d'anciennes demandes en attente)
   if((state.comptaSuppr||[]).length){ const av=state.comptaSuppr.length; state.comptaSuppr=state.comptaSuppr.filter(x=>{ const d=(((state.rdv||{})[x.k]||{}).compta||{})[x.id]||{}, dt=d.date||dateExamen(x.c)||x.c.date; return !(estDate(dt) && moisClos(x.c.analyse, dt)); }); if(state.comptaSuppr.length!==av) save(); }
-  const L=state.comptaSuppr||[]; if(!L.length || Date.now()<supprPlusTard || document.querySelector('.suppr-compta')) return;
+  const L=(state.comptaSuppr||[]).filter(x=>!(somnumLectureSeule() && x.c && x.c.analyse==='PSG')); if(!L.length || Date.now()<supprPlusTard || document.querySelector('.suppr-compta')) return;
   const fond=document.createElement('div'); fond.className='cr-modal';
   fond.innerHTML=`<div class="cr-boite suppr-compta" style="width:min(580px,100%)"><h3 style="margin:0 0 8px">🗑️ Lignes à retirer de la comptabilité</h3>
     <p style="margin:0 0 8px">${L.length>1?`Ces ${L.length} consultations ont été supprimées`:'Cette consultation a été supprimée'} dans l’onglet <b>Patients</b>. ${L.length>1?'Leurs lignes':'Sa ligne'} de comptabilité ${L.length>1?'vont':'va'} donc être supprimée${L.length>1?'s':''} :</p>
@@ -5276,6 +5277,7 @@ function verrouSemaine(site, s){
   return `<button class="cp-sem-v" data-clore-sem="${s}" title="Valider et clôturer cette semaine">🔓 clôturer</button>`;
 }
 function cloturer(site, M){
+  if(site==='PSG' && somnumLectureSeule()){ alert(`La comptabilité Somnum se gère sur l’ordinateur « ${refSomnum().nom} ».`); return; }
   const tous=actesCompta().filter(a=>a.site===site), dans=a=>M.some(u=>dansUnite(u,a.date));
   const nv=tous.filter(a=>a.nouveau && dans(a) && !moisClos(site,a.date)), av=tous.filter(a=>a.d.aValider && !a.d.masque && dans(a) && !a.fige);
   if(nv.length){ alert(`Impossible de clôturer : ${nv.length} ligne(s) de cette période attend(ent) encore votre vérification (🆕).\nIntégrez-les ou écartez-les d’abord.`); fenetreVerifCompta(site); return; }
@@ -5292,9 +5294,11 @@ function cloturer(site, M){
       lignes:l.map(a=>({k:a.k, id:a.id, date:a.date, type:a.type, site:a.site, sig:a.sig, d:{...a.d, aValider:false}, e:{...a.e}, sous:a.sous||'', manuel:a.manuel||'', visite:a.visite, visiteSite:a.visiteSite, visitePG:a.visitePG||0, visitePSG:a.visitePSG||0, passMan:!!a.passMan,
         auto:a.auto, natDef:a.natDef||'', polyPMB:!!a.polyPMB, iah:a.iah||'', consId:a.cons?a.cons.id:'', c:{id:a.c.id, nom:a.c.nom, prenom:a.c.prenom||'', adresseur:a.c.adresseur||'', analyse:a.c.analyse||'', traitement:a.c.traitement||'', prestataire:a.c.prestataire||''}}))}; }
   state.comptaClos=C; save(); toast(`🔒 ${aClore.length>1?aClore.length+' périodes clôturées':libUnite(aClore[0])+' : clôturé'}`); renderComptaOnglet();
+  if(site==='PSG') sauverComptaSomnumCloture(aClore);
 }
 // Déverrouillage : uniquement par une action manuelle, après un avertissement clair et une double confirmation
 function decloturer(site, M){
+  if(site==='PSG' && somnumLectureSeule()){ alert(`La comptabilité Somnum se gère sur l’ordinateur « ${refSomnum().nom} ».`); return; }
   const C={...clotures()}, cles=M.map(u=>site+'|'+u).filter(k=>C[k]);
   if(!cles.length){ toast('🔒 Cette période fait partie d’une période plus large clôturée : déverrouillez celle-ci'); return; }
   const unites=cles.map(k=>k.slice(site.length+1)), lib=unites.length>1?`${unites.length} périodes`:libUnite(unites[0]);
@@ -5487,8 +5491,17 @@ function renderComptaOnglet(){
   app.querySelectorAll('[data-clore-sem]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); cloturer(site, ['S|'+b.dataset.cloreSem]); });
   const bd=app.querySelector('[data-declore]'); if(bd) bd.onclick=()=>decloturer(site, moisDePortee(portee, ref));
   app.querySelectorAll('[data-declore-sem]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); decloturer(site, ['S|'+b.dataset.decloreSem]); });
+  // Somnum sur un autre ordinateur que celui de référence : lecture seule
+  const lectureSeule = site==='PSG' && somnumLectureSeule();
+  if(lectureSeule){
+    app.querySelectorAll('.cp-t input, .cp-t select, .cp-t textarea, .cp-t button:not([data-fiche])').forEach(x=>{ x.disabled=true; });
+    app.querySelectorAll('#cp-ajout, #cp-verif-btn, #cp-import, [data-clore], [data-declore], [data-clore-sem], [data-declore-sem], #cp-valider-tout, #cp-valider-sel, .cp-poignee').forEach(x=>x.remove());
+    app.querySelectorAll('.cp-t tr[draggable]').forEach(tr=>tr.draggable=false);
+    const tw=app.querySelector('.cp-t')?.closest('.tablewrap');
+    tw && tw.insertAdjacentHTML('beforebegin', `<div class="cp-ls">🔒 <b>Comptabilité Somnum en lecture seule sur cet ordinateur</b> — elle se saisit sur « ${esc(refSomnum().nom)} » (ordinateur de référence). Réglage : ☁️ Sauvegarde.</div>`);
+  }
   // à l'arrivée : lignes douteuses (doublon, mois passé, mois clôturé) → la fenêtre de vérification s'ouvre une fois par session
-  if(!verifCptVue && nvSite.some(a=>alertesActe(a, tous).some(w=>w.g>=2))){ verifCptVue=true; setTimeout(()=>{ if(!document.querySelector('.cr-modal')) fenetreVerifCompta(site); }, 400); }
+  if(!lectureSeule && !verifCptVue && nvSite.some(a=>alertesActe(a, tous).some(w=>w.g>=2))){ verifCptVue=true; setTimeout(()=>{ if(!document.querySelector('.cr-modal')) fenetreVerifCompta(site); }, 400); }
 
   app.querySelector('#cp-tot-bascule').onclick=()=>{ state.reglages={...(state.reglages||{}), comptaTotauxMasques:!(state.reglages||{}).comptaTotauxMasques}; save(); renderComptaOnglet(); };
   app.querySelectorAll('[data-teinte]').forEach(b=>b.onclick=()=>{ state.reglages={...(state.reglages||{}), comptaTeinte:b.dataset.teinte}; save(); renderComptaOnglet(); });
@@ -5496,7 +5509,7 @@ function renderComptaOnglet(){
   const vsel=app.querySelector('#cp-valider-sel'); if(vsel) vsel.onclick=()=>{ const A=L.filter(a=>a.d.aValider&&!a.d.masque&&selValider.has(a.k+'|'+a.id));
     A.forEach(a=>{ const o=rdvInfo(a.k); o.compta[a.id]={...o.compta[a.id], aValider:false}; selValider.delete(a.k+'|'+a.id); }); save(); toast(`${A.length} ligne${A.length>1?'s':''} validée${A.length>1?'s':''} ✔`); rendreComptaSansSaut(); };
   const tv=app.querySelector('#cp-valider-tout'); if(tv) tv.onclick=()=>{ const A=L.filter(a=>a.d.aValider&&!a.d.masque); A.forEach(a=>{ const o=rdvInfo(a.k); o.compta[a.id]={...o.compta[a.id], aValider:false}; }); save(); toast(`${A.length} ligne(s) validée(s) ✔`); renderComptaOnglet(); };
-  app.querySelector('#cp-import').onclick=()=>fenetreImportCompta(site);
+  const bImp=app.querySelector('#cp-import'); if(bImp) bImp.onclick=()=>fenetreImportCompta(site);
   const cmod=app.querySelector('#cp-modele'); if(cmod) cmod.onclick=()=>exporterModeleCompta(site, actifs.slice().sort((a,b)=>a.date.localeCompare(b.date)));
   app.querySelector('#cp-csv').onclick=()=>{ const lig=[['Date','Nom','Prénom','Passage','Passages PMB','Passages Somnum','Examen / acte','Nature','Code','Facturation','Règlement patient','Mode','Prestataire','IAH','Commentaire','Polysomnographe'],
       ...actifs.map(a=>[fmtDate(a.date), a.e.nom, a.e.prenom, a.visite||1, a.visitePG||0, a.visitePSG||0, (COMPTA_TYPES[a.type]||a.type)+(a.sous?' '+a.sous:''), a.e.nature, a.e.code, a.e.fact, a.e.regl, (a.e.fact||a.e.regl)?a.e.mode:'', a.e.presta, a.e.iah, a.d.com||'', a.d.poly||''])];
@@ -10668,6 +10681,120 @@ function remplacerDonnees(d){
   syMeta(state); syPhoto=Object.fromEntries(avant.map(k=>[k,'\u0000'])); // tout ce qui est restauré compte comme modifié maintenant
   save(); render();
 }
+/* ============ Comptabilité Somnum : ordinateur de référence (celui de l'assistante) + sauvegarde dédiée ============ */
+// A. Un ordinateur est désigné (réglage partagé posteComptaSomnum). Sur les autres, la comptabilité Somnum est en lecture seule,
+//    et lors de la fusion, les lignes Somnum (rdv[patient].compta[ligne] + actes manuels Somnum) de cet ordinateur font foi.
+//    Une consultation Somnum supprimée ailleurs n'est pas retirée en silence chez l'assistante : elle lui est proposée
+//    (fenêtre « Lignes à retirer de la comptabilité », avec « C'était une erreur, remettre »).
+// B. Sauvegarde dédiée dans « Comptabilité Somnum » (sous-dossier du dossier de sauvegarde) : compta_somnum_AAAA-MM-JJ_<poste>.json
+//    à chaque changement (90 gardées) + une copie à chaque clôture (jamais effacée). Restauration de la comptabilité seule.
+const refSomnum = () => (state.reglages||{}).posteComptaSomnum || null;
+const estRefSomnum = () => { const r=refSomnum(); return !!r && r.id===syPoste().id; };
+const somnumLectureSeule = () => { const r=refSomnum(); return !!r && r.id!==syPoste().id; };
+const NB_COMPTA_SOMNUM=90, DOSSIER_COMPTA_SOMNUM='Comptabilité Somnum';
+// lignes (patient|ligne) rattachées à Somnum — même règle que la comptabilité (lieu de l'examen / lieu noté / dernier examen avant)
+function idsSomnum(st){
+  const out=new Set(), parK=new Map();
+  for(const c of st.consults||[]){ if(!c.nom || c.analyse==='?') continue; const k=patientKey(c); (parK.get(k)||parK.set(k,[]).get(k)).push(c); }
+  for(const [k,cs] of parK){ const o=(st.rdv||{})[k]||{}, C=o.compta||{};
+    const siteDe=c=>c.analyse==='PSG'?'PSG':'PG', site=cs.some(c=>c.analyse==='PSG')?'PSG':'PG';
+    const exs=cs.map(c=>({d:dateExamen(c)||c.date||'', s:siteDe(c)})).filter(e=>estDate(e.d)).sort((a,b)=>a.d.localeCompare(b.d));
+    const siteDate=dt=>{ let r=''; for(const e of exs) if(e.d<=dt) r=e.s; return r||(exs[0]&&exs[0].s)||site; };
+    const voir=(id,date,fixe)=>{ const d=C[id]||{}, dt=estDate(date)?date:d.date; if((d.site||fixe||(estDate(dt)?siteDate(dt):site))==='PSG') out.add(k+'|'+id); };
+    for(const c of cs) voir('ex:'+c.id, dateExamen(c)||c.date, siteDe(c));
+    voir('annonce', o.annonce); voir('suivi4', o.suivi4); voir('suiviAn', o.suiviAn);
+    (o.ponctuels||[]).forEach(d=>voir('ponct:'+d, d)); (o.actes||[]).forEach(a=>voir('acte:'+a.id, a.date, a.site||''));
+  }
+  for(const [k,o] of Object.entries(st.rdv||{})) for(const [id,d] of Object.entries(o.compta||{})) if((d||{}).site==='PSG') out.add(k+'|'+id);
+  return out;
+}
+const coupeKI = ki => { const i=ki.lastIndexOf('|'); return [ki.slice(0,i), ki.slice(i+1)]; };
+function extraireSomnum(st){
+  const ids=idsSomnum(st), E={}, J=x=>JSON.parse(JSON.stringify(x)), place=k=>E[k]=E[k]||{compta:{}, actes:[]};
+  for(const ki of ids){ const [k,id]=coupeKI(ki), d=(((st.rdv||{})[k]||{}).compta||{})[id]; if(d) place(k).compta[id]=J(d); }
+  for(const [k,o] of Object.entries(st.rdv||{})) for(const a of o.actes||[]) if(a.site==='PSG' || ids.has(k+'|acte:'+a.id)) place(k).actes.push(J(a));
+  const clos={}, declos={}; for(const [kk,v] of Object.entries(st.comptaClos||{})) if(kk.startsWith('PSG|')) clos[kk]=v;
+  for(const [kk,v] of Object.entries(st.comptaDeclos||{})) if(kk.startsWith('PSG|')) declos[kk]=v;
+  return {ids:[...ids], E, clos, declos};
+}
+// applique une comptabilité Somnum « qui fait foi » ; renvoie le nombre de lignes changées
+function imposerSomnum(X){
+  const J=JSON.stringify, ids=new Set([...X.ids, ...idsSomnum(state)]), parId=l=>J([...l].sort((a,b)=>String(a.id).localeCompare(String(b.id)))); let ch=0;
+  state.rdv=state.rdv||{};
+  for(const ki of ids){ const [k,id]=coupeKI(ki), src=((X.E[k]||{}).compta||{})[id], cur=((state.rdv[k]||{}).compta||{})[id];
+    if(J(cur)===J(src)) continue; ch++;
+    const o=state.rdv[k]=state.rdv[k]||{};
+    if(src===undefined){ if(o.compta) delete o.compta[id]; } else o.compta={...(o.compta||{}), [id]:JSON.parse(J(src))}; }
+  for(const k of new Set([...Object.keys(X.E), ...Object.keys(state.rdv)])){
+    const o=state.rdv[k], cur=(o&&o.actes)||[], psg=(X.E[k]||{}).actes||[];
+    const nv=[...cur.filter(a=>!(a.site==='PSG' || ids.has(k+'|acte:'+a.id))), ...psg];
+    if(parId(nv)===parId(cur)) continue;
+    state.rdv[k]={...(o||{}), actes:JSON.parse(J(nv))}; ch++; }
+  return ch;
+}
+// ---- B. sauvegarde dédiée ----
+var syComptaDernier='';
+async function dossierComptaSomnum(h){ return h.getDirectoryHandle(DOSSIER_COMPTA_SOMNUM, {create:true}); }
+async function sauverComptaSomnum(h, motif=''){
+  const X=extraireSomnum(state), empreinte=JSON.stringify(X);
+  if(!motif && empreinte===syComptaDernier) return false;
+  let lignes=[]; try{ lignes=actesCompta().filter(a=>a.site==='PSG' && !a.d.masque).map(a=>({date:a.date, nom:a.e.nom, prenom:a.e.prenom, acte:COMPTA_TYPES[a.type]||a.type, nature:a.e.nature, code:a.e.code, facture:a.e.fact, regle:a.e.regl, mode:a.e.mode, comptee:compteActe(a), figee:!!a.fige})); }catch(e){}
+  const p=syPoste(), d=await dossierComptaSomnum(h);
+  const nom=motif?`compta_somnum_CLOTURE_${motif.replace(/[^0-9A-Za-z-]/g,'-')}_${today()}.json`:`compta_somnum_${today()}_${p.id}.json`;
+  const contenu=JSON.stringify({type:'comptaSomnum', v:1, le:new Date().toISOString(), poste:p, reference:refSomnum(), ...X, lignes});
+  const fh=await d.getFileHandle(nom,{create:true}), w=await fh.createWritable(); await w.write(contenu); await w.close();
+  const relu=JSON.parse(await (await fh.getFile()).text()); if(!relu || relu.type!=='comptaSomnum' || (relu.ids||[]).length!==X.ids.length) throw new Error('sauvegarde de la comptabilité Somnum incomplète');
+  if(!motif){ syComptaDernier=empreinte;
+    const l=[]; for await (const [n,e] of d.entries()) if(e.kind==='file' && /^compta_somnum_\d{4}-\d{2}-\d{2}_[a-z0-9]+\.json$/.test(n)) l.push(n);
+    l.sort().reverse(); for(const n of l.slice(NB_COMPTA_SOMNUM)) await d.removeEntry(n); }
+  return true;
+}
+async function sauverComptaSomnumCloture(unites){
+  try{ const h=await DocsCR.get('dossierSauvegarde'); if(!h || await h.queryPermission({mode:'readwrite'})!=='granted') return;
+    await sauverComptaSomnum(h, unites.join('_')); toast('🧾 Copie de la comptabilité Somnum clôturée enregistrée'); }catch(e){ console.error(e); }
+}
+// ---- restauration de la comptabilité Somnum seule ----
+async function fenetreRestaurerComptaSomnum(){
+  if(somnumLectureSeule()){ alert(`La comptabilité Somnum se gère sur l’ordinateur « ${refSomnum().nom} ».`); return; }
+  let h; try{ h=await DocsCR.get('dossierSauvegarde'); }catch(e){}
+  if(!h){ toast('Choisissez d’abord le dossier de sauvegarde'); return; }
+  if(await h.queryPermission({mode:'readwrite'})!=='granted' && await h.requestPermission({mode:'readwrite'})!=='granted') return;
+  const d=await dossierComptaSomnum(h), l=[]; for await (const [n,e] of d.entries()) if(e.kind==='file' && /^compta_somnum_.*\.json$/.test(n)) l.push(n);
+  l.sort((a,b)=>{ const da=(a.match(/\d{4}-\d{2}-\d{2}(?=(_[a-z0-9]+)?\.json$)/)||[''])[0], db=(b.match(/\d{4}-\d{2}-\d{2}(?=(_[a-z0-9]+)?\.json$)/)||[''])[0]; return db.localeCompare(da)||b.localeCompare(a); });
+  const fond=document.createElement('div'); fond.className='cr-modal';
+  fond.innerHTML=`<div class="cr-boite" style="width:min(600px,100%)"><div class="toolbar" style="margin:0 0 8px"><b>🧾 Restaurer la comptabilité Somnum</b><div class="spacer"></div><button class="small" data-x>✕ Fermer</button></div>
+    <p class="hint" style="margin-top:0">Remplace UNIQUEMENT la comptabilité Somnum (montants, natures, codes, règlements, lignes ajoutées à la main) par celle de la sauvegarde choisie. Les patients, PMB et les clôtures ne sont pas touchés.</p>
+    <div class="sc-liste" style="max-height:50vh;overflow:auto">${l.length?l.slice(0,60).map(n=>`<button class="small" data-f="${esc(n)}" style="display:block;margin:3px 0">${/CLOTURE/.test(n)?'🔒 ':''}${esc(n)}</button>`).join(''):'<p>Aucune sauvegarde de la comptabilité Somnum pour l’instant.</p>'}</div></div>`;
+  document.body.appendChild(fond);
+  const fermer=()=>fond.remove(); fond.onclick=e=>{ if(e.target===fond) fermer(); }; fond.querySelector('[data-x]').onclick=fermer;
+  fond.querySelectorAll('[data-f]').forEach(b=>b.onclick=async()=>{
+    let X; try{ X=JSON.parse(await (await (await d.getFileHandle(b.dataset.f)).getFile()).text()); }catch(e){ alert('Fichier illisible.'); return; }
+    if(!X || X.type!=='comptaSomnum'){ alert('Ce fichier n’est pas une sauvegarde de la comptabilité Somnum.'); return; }
+    const q=new Date(X.le||0);
+    if(!confirm(`Remplacer la comptabilité Somnum actuelle par celle du ${q.toLocaleDateString('fr-FR')} à ${q.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} (${(X.lignes||[]).length} lignes) ?\n\nLes patients et la comptabilité PMB ne sont pas modifiés. Une copie de la comptabilité actuelle est enregistrée avant.`)) return;
+    try{ await sauverComptaSomnum(h, 'AVANT-RESTAURATION'); }catch(e){}
+    const n=imposerSomnum(X); save(); fermer(); render(); toast(`🧾 Comptabilité Somnum restaurée (${n} ligne${n>1?'s':''} changée${n>1?'s':''})`);
+  });
+}
+// ---- réglage (fenêtre ☁️ Sauvegarde) ----
+function blocComptaSomnumHTML(){
+  const r=refSomnum(), moi=estRefSomnum();
+  return `<div class="sv-secours"><b>🧾 Comptabilité Somnum</b>
+    <p class="hint" style="margin:4px 0">Ordinateur de référence (celui de l’assistante) : la comptabilité Somnum n’est modifiable que sur lui ; sur les autres elle est en lecture seule, et en cas de différence c’est sa version qui fait foi. Sauvegarde dédiée à chaque changement dans « ${DOSSIER_COMPTA_SOMNUM} » (${NB_COMPTA_SOMNUM} gardées) + une copie à chaque clôture.</p>
+    <p style="margin:4px 0">Ordinateur de référence : ${r?`<b>${esc(r.nom)}</b>${moi?' (cet ordinateur)':''}`:'<i>aucun — modifiable partout</i>'}</p>
+    <div class="toolbar" style="margin:6px 0 0;gap:6px;flex-wrap:wrap">${moi?'':`<button class="small" id="cs-designer">🧾 Désigner cet ordinateur (${esc(syPoste().nom)})</button>`}${r?'<button class="small" id="cs-retirer">Retirer l’ordinateur de référence</button>':''}<button class="small" id="cs-restaurer"${somnumLectureSeule()?' disabled title="À faire sur l’ordinateur de référence"':''}>📂 Restaurer la comptabilité Somnum…</button></div>
+  </div>`;
+}
+function bindComptaSomnum(fond, fermer){
+  const q=x=>fond.querySelector(x);
+  if(q('#cs-designer')) q('#cs-designer').onclick=()=>{ const p=syPoste(), r=refSomnum();
+    if(!confirm(`Désigner « ${p.nom} » comme ordinateur de référence de la comptabilité Somnum ?\n\nSur tous les autres ordinateurs, la comptabilité Somnum sera en lecture seule${r?` (aujourd’hui la référence est « ${r.nom} »)`:''}, et la version de cet ordinateur fera foi.\n\nÀ faire sur l’ordinateur de l’assistante.`)) return;
+    state.reglages={...(state.reglages||{}), posteComptaSomnum:{id:p.id, nom:p.nom, le:today()}}; save(); fermer(); render(); toast(`🧾 « ${p.nom} » : ordinateur de référence de la comptabilité Somnum`); };
+  if(q('#cs-retirer')) q('#cs-retirer').onclick=()=>{
+    if(!confirm('Retirer l’ordinateur de référence ?\n\nLa comptabilité Somnum redeviendra modifiable sur tous les ordinateurs.')) return;
+    const R={...(state.reglages||{})}; delete R.posteComptaSomnum; state.reglages=R; save(); fermer(); render(); toast('Comptabilité Somnum modifiable sur tous les ordinateurs'); };
+  if(q('#cs-restaurer')) q('#cs-restaurer').onclick=()=>{ fermer(); fenetreRestaurerComptaSomnum(); };
+}
 /* ============ Synchronisation entre ordinateurs : FUSION, jamais de remplacement ============ */
 // Chaque ordinateur (« poste ») écrit SON fichier dans le dossier du Drive : suivi_sommeil_sauvegarde_AAAA-MM-JJ_<poste>.json
 // (aucun conflit d'écriture entre ordinateurs). Chaque fiche (consultation, dossier PPC/OAM, suivi/compta d'un patient,
@@ -10720,7 +10847,10 @@ function syFusion(R){
           conflits.push({k, nom, id, le:Date.now(), garde:{m:prendR?mR:mL, pc:prendR?pcR:pcL}, ecartee:{m:prendR?mL:mR, pc:prendR?pcL:pcR, v:JSON.parse(J(prendR?a:b))}, gardee:JSON.parse(J(prendR?b:a))});
         if(prendR){ out.set(id,b); SL.m[k]=mR; if(pcR) SL.pc[k]=pcR; else delete SL.pc[k]; n++; }
       } else if(inL){
-        if(dR>0 && dR>=mL){ out.delete(id); delete SL.m[k]; delete SL.pc[k]; SL.del[k]=Math.max(dL,dR); n++; }
+        if(dR>0 && dR>=mL){
+          if(p==='c' && estRefSomnum()){ const c=L.get(id); if(c && c.nom && c.analyse==='PSG'){ const kk=patientKey(c);
+            state.comptaSuppr=(state.comptaSuppr||[]).filter(x=>x.id!=='ex:'+id).concat({k:kk, id:'ex:'+id, c:JSON.parse(J(c)), le:today(), ailleurs:true}); } }
+          out.delete(id); delete SL.m[k]; delete SL.pc[k]; SL.del[k]=Math.max(dL,dR); n++; }
       } else {
         if(dL>0 && dL>=mR) continue;
         out.set(id, Rm.get(id)); SL.m[k]=mR; if(SR.pc[k]) SL.pc[k]=SR.pc[k]; delete SL.del[k]; n++;
@@ -10757,7 +10887,7 @@ async function syPresence(h){
     try{ const f=await e.getFile(), x=JSON.parse(await f.text()), t=Math.max(x.t||0, 0); if(Date.now()-t < 4*60000) autres.push({nom:x.nom||m[1], t}); }catch(err){} }
   syAutres=autres;
 }
-var syEnCours=false, syRelance=false, syDerniere=0, syErreur='';
+var syEnCours=false, syRelance=false, syDerniere=0, syErreur='', syRefCache=null;
 async function synchroniser(parUtilisateur=false){
   if(!dossierPossible()){ syEtat(); return false; }
   let h; try{ h=await DocsCR.get('dossierSauvegarde'); }catch(e){}
@@ -10768,19 +10898,27 @@ async function synchroniser(parUtilisateur=false){
   if(syEnCours){ syRelance=true; return false; }
   syEnCours=true; sauvAttente=false; syEtat();
   try{
-    const P=await syFichiers(h), moi=syPoste().id; let n=0, conflits=[];
-    for(const [p,l] of Object.entries(P)){
+    const P=await syFichiers(h), moi=syPoste().id, ref=refSomnum(); let n=0, conflits=[];
+    const autorite = ref && ref.id===moi ? extraireSomnum(state) : null; // ordinateur de référence : SA comptabilité Somnum fait foi
+    const postes=Object.entries(P).sort((a,b)=>(ref&&a[0]===ref.id?1:0)-(ref&&b[0]===ref.id?1:0)); // la référence en dernier
+    for(const [p,l] of postes){
       if(p===moi && state.consults.length) continue; // son propre fichier : seulement si ce navigateur est vide
-      const f=await l[0].e.getFile(); if(syVus[l[0].n]===f.lastModified) continue;
+      const f=await l[0].e.getFile(), estRef=ref && p===ref.id && p!==moi;
+      if(syVus[l[0].n]===f.lastModified && !(estRef && (!syRefCache || syRefCache.lm!==f.lastModified))) continue;
       let R; try{ R=JSON.parse(await f.text()); }catch(e){ continue; } if(!R || !Array.isArray(R.consults)) continue;
-      const r=syFusion(syNormaliser(R)); n+=r.n; conflits.push(...r.conflits); syVus[l[0].n]=f.lastModified;
+      R=syNormaliser(R); if(estRef) syRefCache={lm:f.lastModified, X:extraireSomnum(R)};
+      const r=syFusion(R); n+=r.n; conflits.push(...r.conflits); syVus[l[0].n]=f.lastModified;
     }
+    // comptabilité Somnum : la version de l'ordinateur de référence s'impose
+    const X = autorite || (ref && ref.id!==moi && syRefCache ? syRefCache.X : null);
+    if(X){ const c=imposerSomnum(X); if(c){ n+=c; } }
     try{ localStorage.setItem('suiviSommeil_syncVus', JSON.stringify(syVus)); }catch(e){}
     if(n){ syPhoto=syEmpreintes(state); pasDeSync=true; save(); pasDeSync=false; syAEcrire(true); syRendre();
       toast(`☁️ ${n} modification${n>1?'s':''} venue${n>1?'s':''} d’un autre ordinateur intégrée${n>1?'s':''}`); }
     if(conflits.length) syAjouterConflits(conflits);
     if(syAEcrire() || !(P[moi]||[]).some(x=>x.d===today())) await syEcrire(h);
     await syPresence(h);
+    if(!refSomnum() || estRefSomnum()){ try{ await sauverComptaSomnum(h); }catch(e){ console.error(e); toast('⚠️ Sauvegarde de la comptabilité Somnum : '+(e.message||e)); } }
     syDerniere=Date.now(); syErreur='';
     state.reglages={...(state.reglages||{}), syncBase:syDerniere, sauvegardeAuto:{...sauvAuto(), nom:h.name, derniere:new Date().toISOString()}};
     pasDeSync=true; save(); pasDeSync=false;
@@ -11080,6 +11218,7 @@ async function fenetreSauvegarde(){
     :`<p>Choisissez une fois un dossier, par exemple dans <b>Google Drive</b> (« G:\\Mon Drive\\… »). Une copie complète de vos données y sera écrite automatiquement à l'ouverture de la page, et les ${NB_SAUVEGARDES} dernières seront gardées.</p>
       <p class="hint">Pour restaurer : bouton « 📂 Restaurer » puis choisir l'un de ces fichiers. Les aperçus des comptes rendus ne sont pas inclus (les PDF restent dans votre dossier CR Nox).</p>
       <div class="toolbar" style="margin:10px 0 0"><button class="primary" id="sv-choisir">📁 Choisir le dossier de sauvegarde</button></div>`}
+    ${blocComptaSomnumHTML()}
     ${blocSecours}
     ${blocLocalHTML()}
   </div>`;
@@ -11089,7 +11228,7 @@ async function fenetreSauvegarde(){
   if(q('#sv-choisir')) q('#sv-choisir').onclick=()=>{ fermer(); choisirDossierSauvegarde(); };
   if(q('#sv-changer')) q('#sv-changer').onclick=()=>{ fermer(); choisirDossierSauvegarde(); };
   if(q('#sv-maintenant')) q('#sv-maintenant').onclick=()=>{ fermer(); sauvegarderDansDossier(true); };
-  bindSecours(fond, fermer); bindLocal(fond, fermer);
+  bindSecours(fond, fermer); bindLocal(fond, fermer); bindComptaSomnum(fond, fermer);
   if(q('#sv-poste')) q('#sv-poste').onchange=e=>{ renommerPoste(e.target.value); toast('Nom de cet ordinateur enregistré'); };
   if(q('#sv-conflits')) q('#sv-conflits').onclick=()=>{ fermer(); fenetreConflits(); };
 }
