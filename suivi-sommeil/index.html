@@ -52,7 +52,7 @@
 
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);transition:background .2s;color:var(--ink);font:13px/1.35 "Segoe UI",system-ui,sans-serif}
-header{background:var(--card);border-bottom:1px solid var(--line);padding:7px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:7px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:6} /* au-dessus des barres collantes (z 5) : ses menus (⚙️…) passent devant */
 header h1{font-size:17px;margin:0;font-weight:600}
 nav{display:flex;gap:4px}
 nav a{padding:4px 10px;border-radius:6px;color:var(--muted);text-decoration:none;font-weight:500}
@@ -337,6 +337,13 @@ button.on-import{background:var(--accent-soft);border-color:var(--accent);color:
 .btn-panneau .fl{color:var(--muted);margin-left:4px}
 .btn-panneau.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn-panneau.on .fl{color:#fff}
+/* Vue consultations : recherche en premier et mise en avant ; « Options et filtres » discret, à droite */
+.q-mini-fort{display:inline-flex;align-items:center;gap:6px;flex:0 1 380px;min-width:260px;background:var(--card);border:2px solid color-mix(in srgb,var(--accent) 55%,var(--line));border-radius:11px;padding:2px 10px;box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 18%,transparent)}
+.q-mini-fort:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.q-mini-fort input{flex:1;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;outline:none;font-size:15px;padding:6px 2px}
+.barre-options .btn-panneau-discret{margin-left:auto}
+.barre-options .btn-panneau-discret:not(.on){font-weight:500;font-size:12.5px;padding:5px 10px;background:transparent;border-color:transparent;box-shadow:none;color:var(--muted)}
+.barre-options .btn-panneau-discret:not(.on):hover{background:var(--card);border-color:var(--line);color:inherit}
 .filtres-actifs{background:var(--alerte-soft);color:var(--alerte-ink);border-radius:8px;padding:4px 8px;font-size:13px}
 .opts-grille{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"gauche ajout";gap:10px;margin-bottom:12px}
 /* colonne de gauche : blocs empilés sans trou ; les blocs repliés se rangent côte à côte en simples titres */
@@ -403,6 +410,31 @@ select.sel-an.an-PSG{background:color-mix(in srgb,#d63384 14%,var(--card));color
 .opt-ajout>.btn,.opt-ajout>button{text-align:left;width:100%;box-sizing:border-box;display:block}
 .opt-ajout .sous{display:block;font-size:11px;font-weight:400;opacity:.75}
 .dossier-cr{border:1px dashed var(--line);border-radius:8px;padding:6px 8px;font-size:13px}
+.st-tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}
+.st-tuile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.st-v{font-size:26px;font-weight:700;line-height:1.1}.st-l{font-weight:600;margin-top:2px}.st-s{font-size:12px;color:var(--muted,#6b7280);margin-top:4px}
+.st-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+.st-carte{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}.st-carte h3{margin:0 0 8px;font-size:15px}
+.st-large{grid-column:1/-1}
+.st-barres{display:flex;flex-direction:column;gap:6px}
+.st-row{display:grid;grid-template-columns:minmax(110px,150px) 1fr auto;gap:10px;align-items:center;font-size:13px}
+.st-row:hover .st-barre{filter:brightness(1.1)}
+.st-piste{height:12px;background:color-mix(in srgb,var(--line) 45%,transparent);border-radius:4px;overflow:hidden}
+.st-barre{display:block;height:100%;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
+.st-n{white-space:nowrap;text-align:right;min-width:86px}
+.st-pt-n{background:color-mix(in srgb,var(--accent) 30%,var(--card))}.st-pt-l{background:color-mix(in srgb,var(--accent) 55%,var(--card))}
+.st-pt-m{background:color-mix(in srgb,var(--accent) 80%,var(--card))}.st-pt-s{background:color-mix(in srgb,var(--accent) 100%,#000 25%)}
+.st-pt{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.st-t{border-collapse:collapse;width:100%;font-size:13px}.st-t th,.st-t td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right}.st-t th:first-child{text-align:left}
+.st-t thead th{font-weight:600;color:var(--muted,#6b7280)}
+.st-mois{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;height:170px;align-items:end}
+.st-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px}
+.st-cb{width:70%;max-width:34px;background:var(--accent);border-radius:4px 4px 0 0;min-height:1px}.st-cn{font-weight:600;margin-bottom:2px}
+.st-cl{color:var(--muted,#6b7280);text-align:center;line-height:1.15;margin-top:3px}
+.vg-bloc{border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:10px;padding:6px 8px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.vg-ligne{display:flex;gap:6px;align-items:center}.vg-ligne #btn-vg{flex:1}
+.vg-opts{display:flex;flex-direction:column;gap:3px;margin-top:6px;font-size:13px}.vg-opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.vg-absent{opacity:.6}
 .dossier-cr .sous{display:block;font-size:11px;color:var(--muted)}
 .dossier-cr.attente{border-color:var(--warn);background:var(--warn-soft)}
 @media (max-width:900px){ .opts-grille{grid-template-columns:1fr;grid-template-areas:"ajout" "gauche"} }
@@ -1162,6 +1194,12 @@ table.tc-trie tr.cp-ban{display:none}
 .cp-pastille.poly-moy{width:13px;height:13px;border-width:1.5px}
 .cp-pastille.poly-mini.vide{opacity:.45}.cp-pastille.poly-mini.vide:hover{opacity:1}
 .nom-cell .poly-mini{margin-right:5px}
+.chif-err{color:#c92a2a;font-weight:600;margin:6px 0 0}
+.cs-alerte-ban{position:fixed;left:16px;bottom:16px;z-index:9997;display:flex;align-items:center;gap:8px;max-width:min(620px,calc(100vw - 32px));background:#7a4b00;color:#fff;border-radius:10px;padding:8px 10px 8px 14px;box-shadow:0 8px 24px rgba(0,0,0,.3);font-size:13px}
+.cs-alerte-ban button{flex:none}.cs-al-clos{color:#c92a2a;font-weight:600;white-space:nowrap}
+.fp-tt summary{cursor:pointer}.fp-tt-l{list-style:none;margin:6px 0 4px;padding:0;display:flex;flex-direction:column;gap:3px}
+.fp-tt-l li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:2px 6px;border-radius:6px}
+.fp-tt-l li.chg{background:color-mix(in srgb,#f59f00 16%,transparent)}.fp-tt-ch{color:inherit}
 .fp-poly{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}.fp-poly-i{display:inline-flex;align-items:center;gap:6px}
 .poly-p:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* Passages PMB / Somnum (comptabilité) */
@@ -1182,7 +1220,11 @@ table.tc-trie tr.cp-ban{display:none}
 .cp-passmenu label{display:flex;align-items:center;justify-content:space-between;gap:10px}.cp-passmenu input{width:58px}
 /* En-têtes de tableaux qui restent visibles au défilement (décalage posé par suivreEntetes) */
 table.t-ent-fixe>thead th{background:var(--card)}
-table.t-ent-fixe.t-ent-decale>thead th{z-index:6;box-shadow:0 2px 0 var(--line)}
+/* sous l'en-tête de la page (z 5) et les barres fixes (z 4) : la ligne de titres ne passe jamais par-dessus */
+.ent-flot{position:fixed;z-index:3;height:0;pointer-events:none;overflow:visible}
+.ent-flot>table{position:absolute;top:0;margin:0;background:var(--card);box-shadow:0 3px 8px -4px rgba(0,0,0,.35)}
+.ent-flot>table thead th{background:var(--card)}.ent-flot .rz{display:none}
+table.t-ent-fixe.t-ent-decale>thead th{z-index:3;box-shadow:0 2px 0 var(--line)}
 .cp-polymenu{position:fixed;z-index:9999;background:var(--card,#fff);border:1px solid var(--border,#ccc);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:6px;display:flex;flex-direction:column;gap:2px}
 .cp-polymenu button{display:flex;align-items:center;gap:8px;border:0;background:none;padding:5px 10px;border-radius:6px;cursor:pointer;text-transform:capitalize;color:inherit;font:inherit;text-align:left}
 .cp-polymenu button:hover{background:rgba(127,127,127,.15)}
@@ -1600,6 +1642,7 @@ body[data-page="compta"] #app > .toolbar:first-child,body[data-page="calendrier"
       <button id="btn-auto" title="Sauvegarde automatique dans un dossier (ex. Google Drive)">☁️ Sauvegarde auto</button>
       <button id="btn-export" title="Enregistrer une sauvegarde complète dans le dossier « Suivi sommeil » (dans Logiciels Pro (CLAUDE)) (choisi une fois)">💾 Sauvegarder</button>
       <button id="btn-import" title="Restaurer depuis une sauvegarde .json">📂 Restaurer</button>
+      <button id="btn-chiffre" title="Chiffrer les fichiers écrits sur le Drive (phrase secrète redemandée chaque semaine)">🔐 Chiffrement du Drive</button>
       <div class="dp-titre">Exports</div>
       <button id="btn-csv" title="Exporter le tableau des consultations pour Excel">📊 Export Excel</button>
       <button id="btn-sheet" title="Copier les examens pour les coller dans votre Google Sheet (Etat · Nom · IAH · Action · Prestataire · Commentaire · Médecin adresseur · Date)">📗 Vers Google Sheet</button>
@@ -1614,6 +1657,7 @@ body[data-page="compta"] #app > .toolbar:first-child,body[data-page="calendrier"
     <span class="sn-groupe" id="sn-patients">
       <a href="#consultations" id="nav-consult">📋 Vue consultations</a>
       <a href="#calendrier" id="nav-cal" title="Calendrier mensuel des examens : patients et IAH jour par jour">📅 Vue calendrier</a>
+      <a href="#stats" id="nav-stats" title="Statistiques : âges, sévérité (IAH), traitements PPC / OAM — PMB, Somnum ou les deux">📊 Statistiques</a>
     </span>
     <span class="sn-groupe" id="sn-ttt">
       <a href="#ppc" id="nav-ppc">🫁 Patients sous PPC</a>
@@ -1653,6 +1697,60 @@ const PDFJS_WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174
 /* ============ Données ============ */
 let state = load();
 var syPhoto = syEmpreintes(state); // état de référence : ce qui change ensuite est daté (fusion entre ordinateurs)
+// Traitement de chaque consultation au chargement : un changement fait ensuite (PPC → OAM…) est noté dans le dossier
+// du patient (state.rdv[clé].trHist = [{date, id, de, a}]) pour garder la trace, même si la consultation elle-même est modifiée.
+var trPhoto = new Map(state.consults.map(c=>[c.id, c.traitement||'']));
+setTimeout(()=>surveillerComptaSomnum(false), 1200); // état de départ de la comptabilité Somnum (référence des alertes)
+// ===== Alerte : une modification change la comptabilité Somnum =====
+// Après chaque enregistrement (ici ou fusion venue de l'autre ordinateur), les lignes de la comptabilité Somnum sont
+// comparées à l'état précédent. Période clôturée touchée → fenêtre d'avertissement ; sinon bandeau (sauf saisie dans la Comptabilité).
+let cptSomPhoto=null, cptSomT=0;
+function empreinteSomnum(){ const m=new Map(), figes=new Set();
+  for(const a of actesCompta()){ if(a.site!=='PSG') continue; if(a.fige){ figes.add(a.k+'|'+a.id); continue; }
+    m.set(a.k+'|'+a.id, {sig:a.sig, v:[a.e.fact,a.e.regl,a.e.mode,a.e.code,a.e.nature,a.d.masque?1:0].join('|'), a}); }
+  m.figes=figes; return m; }
+function surveillerComptaSomnum(autreOrdi){
+  clearTimeout(cptSomT); cptSomT=setTimeout(()=>{ try{
+    const N=empreinteSomnum(); if(!cptSomPhoto){ cptSomPhoto=N; return; }
+    const ch=[]; for(const [cle,x] of N){ const y=cptSomPhoto.get(cle); if(!y) ch.push({a:x.a, t:N.figes.has(cle)?'modifClos':'ajout'}); else if(y.sig!==x.sig || y.v!==x.v) ch.push({a:x.a, t:'modif', avant:y.a}); }
+    for(const [cle,y] of cptSomPhoto) if(!N.has(cle)) ch.push({a:y.a, t:'suppr'});
+    cptSomPhoto=N; if(!ch.length) return;
+    const clos=ch.filter(x=>moisClos('PSG', x.a.date) || (x.avant && moisClos('PSG', x.avant.date)));
+    const surCompta=document.body.dataset.page==='compta' && !autreOrdi;
+    if(clos.length) alerteComptaSomnum(clos, true, autreOrdi);
+    else if(!surCompta) alerteComptaSomnum(ch, false, autreOrdi);
+  }catch(e){} }, 700);
+}
+function alerteComptaSomnum(L, clos, autreOrdi){
+  const lib=x=>{ const a=x.a; return `<li><b>${esc(a.e.nom||'')} ${esc(a.e.prenom||'')}</b> · ${esc(COMPTA_TYPES[a.type]||a.type)} du ${fmtDate(a.date)}${x.t==='modifClos'?' — <i>modifiée dans le dossier patient (date, acte ou lieu) : différente de la version clôturée</i>':x.t==='ajout'?' — <i>ligne ajoutée</i>':x.t==='suppr'?' — <i>ligne retirée</i>':x.avant&&x.avant.date!==a.date?` — <i>date changée (avant : ${fmtDate(x.avant.date)})</i>`:' — <i>modifiée</i>'}${moisClos('PSG',a.date)||(x.avant&&moisClos('PSG',x.avant.date))?' <span class="cs-al-clos">🔒 période clôturée</span>':''}</li>`; };
+  const src=autreOrdi?'Une modification venue de l’autre ordinateur':'Cette modification';
+  if(clos){
+    document.querySelector('.cs-alerte-modal')?.remove();
+    const f=document.createElement('div'); f.className='cr-modal cs-alerte-modal';
+    f.innerHTML=`<div class="cr-boite" style="width:min(600px,100%)"><h3 style="margin:0 0 8px">⚠️ Comptabilité Somnum clôturée touchée</h3>
+      <p style="margin:0 0 8px">${src} change ${L.length>1?`${L.length} lignes`:'une ligne'} d’une période <b>déjà clôturée</b> de la comptabilité Somnum :</p>
+      <ul class="suppr-l">${L.slice(0,15).map(lib).join('')}${L.length>15?`<li>… et ${L.length-15} autre(s)</li>`:''}</ul>
+      <p class="hint" style="margin:8px 0 0">La comptabilité clôturée n’est pas modifiée : la différence apparaît dans la Comptabilité (⚠️ sur la ligne clôturée, 🆕 « à vérifier »). Si c’est une erreur, annulez la modification dans le dossier du patient ; sinon débloquez la période pour la corriger.</p>
+      <div class="toolbar" style="margin:12px 0 0;gap:8px"><button class="primary" data-voir>💶 Voir la comptabilité Somnum</button><div class="spacer"></div><button data-ok>J’ai compris</button></div></div>`;
+    document.body.appendChild(f);
+    f.querySelector('[data-ok]').onclick=()=>f.remove();
+    f.querySelector('[data-voir]').onclick=()=>{ f.remove(); if(!sitesTous()) choisirSite('PSG'); else try{ localStorage.setItem(SITE_KEY,'PSG'); }catch(e){} viewCompta.portee='mois'; viewCompta.ref=L[0].a.date; location.hash='compta'; if(document.body.dataset.page==='compta') renderComptaOnglet(); };
+    return; }
+  let b=document.querySelector('.cs-alerte-ban');
+  if(!b){ b=document.createElement('div'); b.className='cs-alerte-ban'; document.body.appendChild(b); b._n=0; }
+  b._n+=L.length;
+  b.innerHTML=`<span>💶 ${autreOrdi?'Modification venue de l’autre ordinateur : ':''}<b>comptabilité Somnum modifiée</b> (${b._n} ligne${b._n>1?'s':''}) — ${L.slice(0,2).map(x=>esc((x.a.e.nom||'')+' '+fmtDate(x.a.date))).join(', ')}${L.length>2?'…':''}</span><button class="small" data-voir>Voir</button><button class="small" data-x title="Fermer">✕</button>`;
+  b.querySelector('[data-x]').onclick=()=>b.remove();
+  b.querySelector('[data-voir]').onclick=()=>{ b.remove(); if(!sitesTous()) choisirSite('PSG'); else try{ localStorage.setItem(SITE_KEY,'PSG'); }catch(e){} viewCompta.portee='mois'; viewCompta.ref=L[0].a.date; location.hash='compta'; if(document.body.dataset.page==='compta') renderComptaOnglet(); };
+  clearTimeout(b._t); b._t=setTimeout(()=>b.remove(), 20000);
+}
+function journaliserTraitements(){
+  for(const c of state.consults){ const t=c.traitement||'', avant=trPhoto.get(c.id);
+    if(avant===undefined){ trPhoto.set(c.id, t); continue; } // nouvelle consultation : son traitement suffit comme trace
+    if(avant===t) continue; trPhoto.set(c.id, t); if(!c.nom) continue;
+    const o=rdvInfo(patientKey(c)), H=o.trHist=o.trHist||[];
+    if(!H.some(x=>x.id===c.id && x.de===avant && x.a===t && x.date===today())) H.push({date:today(), id:c.id, de:avant, a:t}); }
+}
 function load(){
   try{
     const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -1682,6 +1780,9 @@ function regleStatut(c){
 }
 function save(){
   state.consults.forEach(regleStatut);
+  try{ journaliserTraitements(); }catch(e){}
+  try{ verifierAnnules(); }catch(e){}
+  surveillerComptaSomnum(typeof pasDeSync!=='undefined' && pasDeSync);
   if(typeof sySuivre==='function') sySuivre(); // date chaque fiche modifiée / supprimée (pour la fusion entre ordinateurs)
   state.modifie=Date.now(); // horodatage : sert à repérer une version plus récente faite sur un autre ordinateur
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
@@ -1730,13 +1831,14 @@ function render(){
   document.getElementById('nav-ppc').classList.toggle('active', h.startsWith('ppc') || h.startsWith('fiche'));
   document.getElementById('nav-afaire').classList.toggle('active', h==='afaire');
   document.getElementById('nav-cal').classList.toggle('active', h==='calendrier');
+  document.getElementById('nav-stats').classList.toggle('active', h==='stats');
   document.getElementById('nav-suivi').classList.toggle('active', h==='suivi');
   document.getElementById('nav-compta').classList.toggle('active', h==='compta');
   // rubriques et sous-onglets ; chaque rubrique rouvre la dernière vue utilisée
-  const rubP=['consultations','calendrier','import','doublons','email'].includes(h), rubT=['ppc','oam','complexes'].includes(h)||h.startsWith('fiche/');
+  const rubP=['consultations','calendrier','stats','import','doublons','email'].includes(h), rubT=['ppc','oam','complexes'].includes(h)||h.startsWith('fiche/');
   document.getElementById('rub-patients').classList.toggle('active', rubP); document.getElementById('rub-ttt').classList.toggle('active', rubT);
   document.getElementById('sn-patients').hidden=!rubP; document.getElementById('sn-ttt').hidden=!rubT; document.getElementById('sous-nav').hidden=!(rubP||rubT);
-  try{ if(h==='consultations'||h==='calendrier') localStorage.setItem('suiviSommeil_vuePatients', h); if(['ppc','oam','complexes'].includes(h)) localStorage.setItem('suiviSommeil_vueTtt', h); }catch(e){}
+  try{ if(h==='consultations'||h==='calendrier'||h==='stats') localStorage.setItem('suiviSommeil_vuePatients', h); if(['ppc','oam','complexes'].includes(h)) localStorage.setItem('suiviSommeil_vueTtt', h); }catch(e){}
   majSiteGlobal(); document.body.dataset.page=h.split('/')[0];
   const nAF=aFaire().total; const nb=document.getElementById('nav-afaire-n'); nb.textContent=nAF||''; nb.hidden=!nAF;
   if(typeof majBadgeAlertes==='function') majBadgeAlertes();
@@ -1745,6 +1847,7 @@ function render(){
   if(h!=='consultations' && view.ajoutOuvert){ view.ajoutOuvert=false; document.getElementById('btn-ajout').classList.remove('ouvert'); }
   if(h==='afaire') renderAFaire();
   else if(h==='calendrier') renderCalendrier();
+  else if(h==='stats') renderStats();
   else if(h==='suivi') renderSuivi();
   else if(h==='compta') renderComptaOnglet();
   else if(h.startsWith('fiche/')) renderFiche(decodeURIComponent(h.slice(6)));
@@ -1917,7 +2020,7 @@ const alertesActives = k => { const v=((state.rdv||{})[k]||{}).alertes; return v
 const plus15j = d => { const x=new Date(d+'T12:00'); x.setDate(x.getDate()+15); return isoLocal(x); };
 function echeancesPatient(k){
   const cs=state.consults.filter(c=>patientKey(c)===k); if(!cs.length) return [];
-  const tr=cs.some(c=>c.traitement==='PPC')?'PPC':cs.some(c=>c.traitement==='OAM')?'OAM':''; if(!tr) return [];
+  const tr=trPPCouOAM(trActuelDe(cs)); if(!tr) return []; // traitement actuel (consultation la plus récente)
   const o=(state.rdv||{})[k]||{}, ex=cs.map(dateExamen).filter(estDate).sort(), debut=ex[0]?plus15j(ex[0]):'', limite=plusMois(today(),-ALERTE_RETARD_MOIS), out=[];
   if(!o.suivi4){ const base=estDate(o.annonce)?o.annonce:debut;
     if(base){ const d=plusMois(base,4); if(d>=limite) out.push({k, type:'suivi4', tr, lib:'Visite des 4 mois', date:d, base:estDate(o.annonce)?'annonce + 4 mois':'examen + 15 j + 4 mois'}); } }
@@ -2010,6 +2113,79 @@ function evenementsCalendrier(){
 }
 const nbPSGJour = () => { const n={}; for(const c of state.consults){ const d=dateExamen(c); if(c.nom && d && c.analyse==='PSG') n[d]=(n[d]||0)+1; } return n; };
 
+/* ============ Statistiques (rubrique Patients) ============ */
+// Un patient = un dossier (même nom, prénom). Examen de référence = son PREMIER examen avec un IAH (dépistage), sinon le premier.
+// Lieu : PMB (polygraphies et consultations sans analyse précisée), Somnum (PSG) ou les deux. Âge à la date de l'examen
+// (date de naissance du dossier). Traitement = traitement ACTUEL (consultation la plus récente qui en a un).
+const viewStats={lieu:null, annee:''};
+const ageEntre = (ddn, d) => { const a=new Date(ddn+'T12:00'), b=new Date(d+'T12:00'); let n=b.getFullYear()-a.getFullYear(); if(b.getMonth()<a.getMonth() || (b.getMonth()===a.getMonth() && b.getDate()<a.getDate())) n--; return n>=0&&n<120?n:null; };
+const TRANCHES_IAH=[['n','< 5 (normal)',0,5],['l','5 à 15 (léger)',5,15],['m','15 à 30 (modéré)',15,30],['s','≥ 30 (sévère)',30,1e9]];
+const TRANCHES_AGE=[['< 30 ans',0,30],['30–39',30,40],['40–49',40,50],['50–59',50,60],['60–69',60,70],['70–79',70,80],['≥ 80 ans',80,200]];
+function statsPatients(lieu, annee){
+  const parK=new Map();
+  for(const c of state.consults){ if(!c.nom || estNonPatient(c.nom,c.prenom)) continue; const k=patientKey(c); (parK.get(k)||parK.set(k,[]).get(k)).push(c); }
+  const L=[];
+  for(const [k,cs] of parK){
+    const ex=cs.filter(c=>!lieu || (lieu==='PSG'?c.analyse==='PSG':c.analyse!=='PSG')); if(!ex.length) continue;
+    const tri=ex.slice().sort((a,b)=>(dateExamen(a)||'9').localeCompare(dateExamen(b)||'9'));
+    const diag=tri.find(c=>num(c.iah)!=null)||tri[0], d=dateExamen(diag)||'';
+    if(annee && d.slice(0,4)!==annee) continue;
+    const o=(state.rdv||{})[k]||{}, age=estDate(o.ddn)&&estDate(d)?ageEntre(o.ddn,d):null;
+    L.push({k, iah:num(diag.iah), age, d, tr:trActuelDe(cs)||''}); }
+  return L;
+}
+function renderStats(){
+  const app=document.getElementById('app');
+  if(viewStats.lieu===null) viewStats.lieu=sitesTous()?'':siteActif();
+  const lieu=viewStats.lieu, tous=statsPatients(lieu,''), annees=[...new Set(tous.map(p=>p.d.slice(0,4)).filter(a=>/^\d{4}$/.test(a)))].sort().reverse();
+  if(viewStats.annee && !annees.includes(viewStats.annee)) viewStats.annee='';
+  const L=statsPatients(lieu, viewStats.annee), n=L.length;
+  const avecIAH=L.filter(p=>p.iah!=null), avecAge=L.filter(p=>p.age!=null);
+  const pc=(a,b)=>b?Math.round(a/b*1000)/10:0, fmt=x=>String(x).replace('.',','), moy=a=>a.length?Math.round(a.reduce((s,x)=>s+x,0)/a.length*10)/10:null;
+  const med=a=>{ if(!a.length) return null; const s=a.slice().sort((x,y)=>x-y), m=s.length>>1; return s.length%2?s[m]:Math.round((s[m-1]+s[m])/2*10)/10; };
+  const ages=avecAge.map(p=>p.age), nPPC=L.filter(p=>p.tr==='PPC').length, nOAM=L.filter(p=>p.tr==='OAM').length;
+  const nAutre=L.filter(p=>p.tr && p.tr!=='PPC' && p.tr!=='OAM').length, nSans=n-nPPC-nOAM-nAutre;
+  const tuile=(v,l,s='')=>`<div class="st-tuile"><div class="st-v">${v}</div><div class="st-l">${l}</div>${s?`<div class="st-s">${s}</div>`:''}</div>`;
+  // barres horizontales : libellé · barre (longueur = part) · nombre et pourcentage ; survol = détail
+  const barres=(rows, total, cls='')=>`<div class="st-barres ${cls}">${rows.map(r=>{ const p=pc(r.n,total), w=total?r.n/Math.max(...rows.map(x=>x.n),1)*100:0;
+    return `<div class="st-row" title="${esc(r.l)} : ${r.n} patient${r.n>1?'s':''} sur ${total} (${fmt(p)} %)${r.t?' — '+esc(r.t):''}"><span class="st-lib">${r.l}</span><span class="st-piste"><span class="st-barre${r.c?' '+r.c:''}" style="width:${w}%${r.n?'':';min-width:0'}"></span></span><span class="st-n"><b>${r.n}</b> <span class="muted">${fmt(p)} %</span></span></div>`; }).join('')}</div>`;
+  const sev=TRANCHES_IAH.map(([c,l,a,b])=>({c:'st-pt-'+c, l, n:avecIAH.filter(p=>p.iah>=a&&p.iah<b).length}));
+  const parSev=TRANCHES_IAH.map(([c,l,a,b])=>{ const g=avecIAH.filter(p=>p.iah>=a&&p.iah<b);
+    return `<tr><th scope="row"><span class="st-pt st-pt-${c}"></span>${l}</th><td>${g.length}</td><td>${g.length?fmt(pc(g.filter(p=>p.tr==='PPC').length,g.length))+' %':'—'}</td><td>${g.length?fmt(pc(g.filter(p=>p.tr==='OAM').length,g.length))+' %':'—'}</td><td>${g.length?fmt(pc(g.filter(p=>!p.tr||(p.tr!=='PPC'&&p.tr!=='OAM')).length,g.length))+' %':'—'}</td><td>${g.filter(p=>p.age!=null).length?fmt(moy(g.filter(p=>p.age!=null).map(p=>p.age)))+' ans':'—'}</td></tr>`; }).join('');
+  const ageTr=[['PPC','Sous PPC'],['OAM','Sous OAM'],['','Sans PPC ni OAM']].map(([t,l])=>{ const g=avecAge.filter(p=>t?p.tr===t:(p.tr!=='PPC'&&p.tr!=='OAM')); return `<tr><th scope="row">${l}</th><td>${g.length}</td><td>${g.length?fmt(moy(g.map(p=>p.age)))+' ans':'—'}</td><td>${g.length?fmt(med(g.map(p=>p.age)))+' ans':'—'}</td></tr>`; }).join('');
+  // examens par mois (12 derniers mois) : toutes les consultations du lieu ayant une date d'examen
+  const mois=[...Array(12)].map((_,i)=>{ const x=new Date(); x.setDate(1); x.setMonth(x.getMonth()-11+i); return isoLocal(x).slice(0,7); });
+  const exM=Object.fromEntries(mois.map(m=>[m,0]));
+  for(const c of state.consults){ if(!c.nom || estNonPatient(c.nom,c.prenom) || (lieu && (lieu==='PSG')!==(c.analyse==='PSG'))) continue; const m=(dateExamen(c)||'').slice(0,7); if(m in exM) exM[m]++; }
+  const maxM=Math.max(1,...Object.values(exM));
+  const lieuB=(v,t)=>`<button class="chip${lieu===v?' on':''}" data-st-lieu="${v}">${t}</button>`;
+  app.innerHTML=`<div class="toolbar"><h2 style="margin:0">📊 Statistiques</h2>
+      <div class="chips" style="margin:0">${lieuB('','Les deux')}${lieuB('PG',logoAnalyse('PG')+' PMB')}${lieuB('PSG',logoAnalyse('PSG')+' Somnum')}</div>
+      <label class="hint">Année du dépistage : <select id="st-annee"><option value="">Toutes</option>${annees.map(a=>`<option${a===viewStats.annee?' selected':''}>${a}</option>`).join('')}</select></label></div>
+    ${n?`<div class="st-tuiles">
+      ${tuile(n,'patients dépistés', `${avecIAH.length} avec un IAH connu`)}
+      ${tuile(avecAge.length?fmt(moy(ages))+' ans':'—','âge moyen', avecAge.length?`médiane ${fmt(med(ages))} ans · ${Math.min(...ages)}–${Math.max(...ages)} ans · ${fmt(pc(avecAge.length,n))} % des patients ont une date de naissance`:'aucune date de naissance notée')}
+      ${tuile(avecIAH.length?fmt(moy(avecIAH.map(p=>p.iah))):'—','IAH moyen', avecIAH.length?`${fmt(pc(avecIAH.filter(p=>p.iah>=5).length,avecIAH.length))} % avec IAH ≥ 5 · ${fmt(pc(avecIAH.filter(p=>p.iah>=15).length,avecIAH.length))} % ≥ 15`:'')}
+      ${tuile(fmt(pc(nPPC,n))+' %',ICONE_PPC+' sous PPC', `${nPPC} patient${nPPC>1?'s':''}`)}
+      ${tuile(fmt(pc(nOAM,n))+' %',ICONE_OAM+' sous OAM', `${nOAM} patient${nOAM>1?'s':''}`)}
+    </div>
+    <div class="st-grille">
+      <section class="st-carte"><h3>Sévérité au dépistage (IAH)</h3>${avecIAH.length?barres(sev, avecIAH.length, 'st-sev'):'<p class="muted">Aucun IAH noté.</p>'}
+        <p class="hint">Sur ${avecIAH.length} patient${avecIAH.length>1?'s':''} avec un IAH (premier examen).</p></section>
+      <section class="st-carte"><h3>Traitement actuel des patients dépistés</h3>${barres([{l:ICONE_PPC+' PPC',n:nPPC},{l:ICONE_OAM+' OAM',n:nOAM},{l:'Autre traitement',n:nAutre,t:'dispositif positionnel, chirurgie, insomnie…'},{l:'Aucun traitement noté',n:nSans}], n)}
+        <p class="hint">Traitement de la consultation la plus récente (un patient passé de PPC à OAM compte en OAM).</p></section>
+      <section class="st-carte st-large"><h3>Traitement selon la sévérité</h3>
+        <table class="st-t"><thead><tr><th scope="col">IAH au dépistage</th><th scope="col">Patients</th><th scope="col">PPC</th><th scope="col">OAM</th><th scope="col">Ni PPC ni OAM</th><th scope="col">Âge moyen</th></tr></thead><tbody>${parSev}</tbody></table></section>
+      <section class="st-carte"><h3>Âge au dépistage</h3>${avecAge.length?barres(TRANCHES_AGE.map(([l,a,b])=>({l, n:avecAge.filter(p=>p.age>=a&&p.age<b).length})), avecAge.length):'<p class="muted">Aucune date de naissance notée.</p>'}
+        <p class="hint">${avecAge.length} patient${avecAge.length>1?'s':''} sur ${n} avec une date de naissance.</p></section>
+      <section class="st-carte"><h3>Âge selon le traitement</h3>
+        <table class="st-t"><thead><tr><th scope="col"></th><th scope="col">Patients</th><th scope="col">Âge moyen</th><th scope="col">Médiane</th></tr></thead><tbody>${ageTr}</tbody></table></section>
+      <section class="st-carte st-large"><h3>Examens par mois (12 derniers mois)</h3>
+        <div class="st-mois">${mois.map(m=>`<div class="st-col" title="${nomMois(m)} : ${exM[m]} examen${exM[m]>1?'s':''}"><span class="st-cn">${exM[m]||''}</span><span class="st-cb" style="height:${exM[m]/maxM*100}%"></span><span class="st-cl">${nomMois(m).slice(0,3)}<br>${m.slice(2,4)}</span></div>`).join('')}</div></section>
+    </div>`:'<p class="muted" style="margin-top:20px">Aucun patient pour ce lieu et cette période.</p>'}`;
+  app.querySelectorAll('[data-st-lieu]').forEach(b=>b.onclick=()=>{ viewStats.lieu=b.dataset.stLieu; renderStats(); });
+  app.querySelector('#st-annee').onchange=e=>{ viewStats.annee=e.target.value; renderStats(); };
+}
 /* ============ Calendrier mensuel des examens ============ */
 // Lundi → dimanche ; chaque jour : patients (NOM Prénom) et IAH ; jours ouvrés incomplets (< 2 polygraphies) signalés comme sur « À faire »
 // Colonne de gauche : mini-calendrier (navigation rapide, n° de semaine) + recherche d'un patient → semaines où il apparaît
@@ -2501,7 +2677,10 @@ function menuPresta(btn, c){
   m.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{ c.traitement='PPC'; c.prestataire=x.dataset.p; regleStatut(c); save(); fermer(); renderConsultations();
     toast(`${c.nom} : PPC — ${x.dataset.p}`); });
 }
-const aInformer = c =>!c.info && (c.statut||'rien')!=='rien' && c.traitement!=='PPC' && c.traitement!=='OAM';
+// « À informer » : PMB seulement (Somnum fonctionne autrement), et seulement quand le RÉSULTAT de la polygraphie est là
+// (compte rendu importé, résultats lus ou IAH noté) — pas pour un rendez-vous Doctolib dont l'examen n'a pas encore de résultat
+const aResultatPoly = c => !!(c.cr || c.poly || String(c.iah||'').trim());
+const aInformer = c =>!c.info && c.analyse!=='PSG' && aResultatPoly(c) && (c.statut||'rien')!=='rien' && c.traitement!=='PPC' && c.traitement!=='OAM';
 // Mise en valeur de l'IAH : > 15 en gras, > 30 en gras et en rouge
 const classeIAH = v => { const n=num(v); return n>30?'iah-grave':n>15?'iah-fort':''; };
 const nomMois = ym => { const [y,m]=ym.split('-'); const s=new Date(+y,+m-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}); return s[0].toUpperCase()+s.slice(1); };
@@ -2517,22 +2696,22 @@ function renderConsultations(){
   app.innerHTML = `
     <div class="barre-options${masque?' bo-mini':''}">
       ${basculeSiteHTML('multi')}
-      <button class="btn-panneau${masque?'':' on'}" id="tog-options" title="${masque?'Afficher':'Masquer'} les compteurs, l'ajout de consultations et les filtres">⚙️ Options et filtres <span class="fl">${masque?'▾':'▴'}</span></button>
-
-      ${masque?`<input type="search" id="q-mini" placeholder="Patient ou médecin adresseur…" value="${esc(view.q)}" style="min-width:220px">
+      ${masque?`<label class="q-mini-fort" title="Rechercher un patient (nom, prénom) ou un médecin adresseur"><span aria-hidden="true">🔎</span><input type="search" id="q-mini" placeholder="Rechercher un patient ou un médecin…" value="${esc(view.q)}"></label>
         <button class="primary small" id="add-mini">+ Nouvelle consultation</button>`:''}
       ${attenteDossier.cr||attenteDossier.psg||attenteDossier.final?`<button class="small primary" id="dos-verifier2" title="La vérification hebdomadaire des dossiers de comptes rendus est due : le navigateur demande de confirmer l'accès">📁 Vérifier les nouveaux comptes rendus</button>`:''}
       ${actifs.length?`<span class="filtres-actifs">Filtres actifs : <b>${actifs.join(' · ')}</b> <button class="small" id="raz-filtres">✕ Effacer</button></span>`:''}
-
+      <button class="btn-panneau btn-panneau-discret${masque?'':' on'}" id="tog-options" title="${masque?'Afficher':'Masquer'} les compteurs, l'ajout de consultations et les filtres">⚙️ Options et filtres <span class="fl">${masque?'▾':'▴'}</span></button>
     </div>
     ${importLogHTML()}
     
       <section class="opt-box opt-ajout ajout-pop" id="ajout-pop"${view.ajoutOuvert?'':' hidden'}><h4>➕ Ajouter des consultations <button class="small" id="ajout-fermer" title="Refermer" style="margin-left:auto">✕</button></h4>
         <button class="primary" id="add">+ Nouvelle consultation</button>
+        ${verifGlobaleHTML()}
         <div class="imp-groupe"><div class="imp-titre">📥 Importer des consultations<span class="sous">CSV, Sheets, captures, agenda Doctolib</span></div>
           <div class="imp-lieux">${['PG','PSG'].map(a=>`<button class="imp-lieu" data-import="${a}" style="--fc:${COULEUR_ANALYSE[a]}" title="Importer des consultations réalisées à ${LIB_ANALYSE[a]}">${logoAnalyse(a)}<span>${LIB_ANALYSE[a]}</span></button>`).join('')}</div></div>
         <button id="btn-pdf" title="Polygraphies (Nox) et rapports d'observance PPC — vous pouvez aussi glisser les fichiers sur la page">📄 Importer des rapports<span class="sous">polygraphies, observance PPC (PDF)</span></button>
         <button id="btn-dap" title="Demande d'accord préalable (Sécurité sociale) : rangée dans les documents du patient (colonne « Documents »)">🛡️ Importer une DAP<span class="sous">demande d'accord préalable (PDF ou capture)</span></button>
+        ${dossierHTML('dap')}
         ${dossierHTML('cr')}
         ${dossierHTML('psg')}
         <button id="btn-final" title="Compte rendu final généré (questionnaire du patient, PDF) : rangé dans les documents du patient et livret noté reçu">🧾 Importer un compte rendu final<span class="sous">PDF du questionnaire, un ou plusieurs fichiers</span></button>
@@ -3011,7 +3190,7 @@ function fillConsultRows(){
   tb.querySelectorAll('button[data-act]').forEach(b=>b.onclick=()=>{
     const c=state.consults.find(x=>x.id===b.closest('tr').dataset.id);
     if(b.dataset.act==='del'){
-      if(confirm(`Supprimer la consultation de ${c.nom} ${c.prenom} du ${fmtDate(c.date)} ?\n\nSa ligne de comptabilité sera aussi retirée (à valider dans l’onglet Comptabilité).`)){ supprimerConsults([c]); save(); renderConsultations(); }
+      fenetreSupprConsult(c);
     } else if(b.dataset.act==='cr'){
       ouvrirCR(c);
     } else if(b.dataset.act==='mail'){
@@ -3255,6 +3434,8 @@ function fichePatient(c){
     </div>
     <div class="fp-edit-pied"><span class="hint">Les modifications sont enregistrées aussitôt ; la fiche se met à jour en fermant ce panneau.</span><div class="spacer"></div><button class="small danger" id="fp-suppr">Supprimer cette consultation</button></div></details>
     ${(()=>{ const P=[c,...autres].filter(x=>x.analyse==='PSG').sort((a,b)=>(dateExamen(b)||'').localeCompare(dateExamen(a)||'')); return P.length?`<div class="fp-bloc fp-poly"><b>Polysomnographe prêté</b> ${P.map(x=>`<span class="fp-poly-i">${pastillePoly(x,'poly-moy')}<span class="hint">PSG ${dateExamen(x)?'du '+fmtDate(dateExamen(x)):'sans date'} · ${esc(polyConsult(x)||'non noté')}</span></span>`).join('')}</div>`:''; })()}
+    ${blocTraitementsPatient(k)}
+    ${blocAnnulesPatient(k)}
     ${c.poly&&c.traitement!=='PPC'?`<div class="fp-bloc"><b>${c.analyse==='PSG'?'Polysomnographie':'Polygraphie'}</b><div class="hint" style="white-space:pre-line">${esc(polyResume(c))}</div></div>`:''}
     ${c.traitement!=='PPC'&&(o.suivi4||o.suiviAn||(o.ponctuels||[]).length)?`<div class="fp-bloc"><b>Visites de suivi</b> <span class="hint">${[o.suivi4?'4 mois : '+(estDate(o.suivi4)?fmtDate(o.suivi4):'fait'):'', o.suiviAn?'annuelle : '+(estDate(o.suiviAn)?fmtDate(o.suiviAn):'faite'):'', (o.ponctuels||[]).length?'ponctuelles : '+o.ponctuels.map(fmtDate).join(', '):''].filter(Boolean).join(' · ')}</span></div>`:''}
     ${c.adresseurDetail?`<div class="fp-bloc"><b>Adressage</b> <span class="hint">${esc(c.adresseurDetail)}</span></div>`:''}
@@ -3467,9 +3648,33 @@ function majSelection(affichees){
 }
 
 /* ============ Vue 2 : liste des patients PPC ============ */
+// ===== Traitement ACTUEL d'un patient =====
+// Un même patient peut passer de PPC à OAM (ou l'inverse, ou à un autre traitement) d'une consultation à l'autre :
+// c'est le traitement noté sur sa consultation la plus récente qui compte (listes PPC / OAM, suivi, rappels).
+// Les consultations plus anciennes gardent leur traitement : c'est l'historique (fiche patient).
+const ttDate = c => c.date||dateExamen(c)||'';
+function trActuelDe(cs){ let b=null; for(const c of cs) if(c.traitement && (!b || ttDate(c)>=ttDate(b))) b=c; return b?b.traitement:''; }
+function traitementsActuels(){ const par=new Map(); for(const c of state.consults){ if(!c.traitement) continue; const k=patientKey(c), b=par.get(k); if(!b || ttDate(c)>=ttDate(b)) par.set(k,c); }
+  return new Map([...par].map(([k,c])=>[k,c.traitement])); }
+const trPPCouOAM = t => t==='PPC'||t==='OAM' ? t : '';
+// Fiche patient : historique des traitements (consultations datées + changements faits sur une consultation existante)
+function blocTraitementsPatient(k){
+  const cs=state.consults.filter(c=>patientKey(c)===k), o=(state.rdv||{})[k]||{}, parId=new Map(cs.map(c=>[c.id,c]));
+  const E=[];
+  cs.filter(c=>c.traitement).forEach(c=>E.push({d:ttDate(c), tr:c.traitement, lib:`consultation du ${fmtDate(ttDate(c))||'?'}${c.analyse&&c.analyse!=='?'?' ('+LIB_ANALYSE[c.analyse]+')':''}`}));
+  (o.trHist||[]).forEach(x=>{ const c=parId.get(x.id); E.push({d:x.date, tr:x.a||'', de:x.de||'', modif:true, lib:`changé sur la consultation du ${c?fmtDate(ttDate(c))||'?':'(supprimée)'}`}); });
+  if(!E.length) return '';
+  E.sort((a,b)=>a.d.localeCompare(b.d)||(a.modif?1:0)-(b.modif?1:0));
+  let prev=''; E.forEach(e=>{ const de=e.modif?e.de:prev; e.change=!!(prev||e.modif) && de!==e.tr; e.avant=de; prev=e.tr; });
+  const nCh=E.filter(e=>e.change).length, act=trActuelDe(cs), ic=t=>t==='PPC'?ICONE_PPC:t==='OAM'?ICONE_OAM:'💊';
+  if(E.length<2 && !nCh) return '';
+  return `<details class="fp-bloc fp-tt"${nCh?' open':''}><summary><b>💊 Historique des traitements</b> <span class="hint">actuel : ${act?ic(act)+' '+esc(act):'aucun'}${nCh?` · ${nCh} changement${nCh>1?'s':''}`:''}</span></summary>
+    <ol class="fp-tt-l">${E.slice().reverse().map(e=>`<li class="${e.change?'chg':''}"><span class="fp-ev-d">${fmtDate(e.d)||'<span class="muted">sans date</span>'}</span>${e.change?`<b class="fp-tt-ch">🔄 ${esc(e.avant||'aucun')} → ${esc(e.tr||'aucun')}</b>`:`<span>${ic(e.tr)} ${esc(e.tr)}</span>`}<span class="hint">${esc(e.lib)}</span></li>`).join('')}</ol>
+    <div class="hint">Le patient apparaît dans la liste correspondant au traitement de sa consultation la plus récente.</div></details>`;
+}
 function ppcPatients(){
-  const map=new Map();
-  state.consults.filter(c=>c.traitement==='PPC' && c.nom && !estNonPatient(c.nom,c.prenom)).forEach(c=>{
+  const map=new Map(), actuel=traitementsActuels();
+  state.consults.filter(c=>c.traitement==='PPC' && c.nom && !estNonPatient(c.nom,c.prenom) && actuel.get(patientKey(c))==='PPC').forEach(c=>{
     const k=patientKey(c), p=map.get(k);
     if(!p || c.date>p.date) map.set(k,{key:k, nom:c.nom, prenom:c.prenom, prestataire:c.prestataire||(p&&p.prestataire)||'', date:c.date, iah:c.iah});
   });
@@ -4585,7 +4790,7 @@ const ETAPES=[['contact','🆕 À contacter','Rendez-vous pris : informer le pat
   ['termine','✅ Parcours terminé','Annonce faite, sans PPC ni OAM : pas de suivi proposé (consultation possible à la demande)','#2f9e44']];
 function parcoursPatient(k){
   const cs=state.consults.filter(x=>patientKey(x)===k), o=(state.rdv||{})[k]||{}, auj=today();
-  const tr=cs.some(x=>x.traitement==='PPC')?'PPC':cs.some(x=>x.traitement==='OAM')?'OAM':'';
+  const tr=trPPCouOAM(trActuelDe(cs)); // traitement actuel : celui de la consultation la plus récente
   const ex=cs.map(x=>dateExamen(x)||x.date).filter(estDate).sort(), dEx=ex[ex.length-1]||'';
   const contact=!!((o.messages||[]).length || (o.appel&&o.appel.etat) || ((o.prep||{}).moyens||[]).length);
   const annonce=estDate(o.annonce)?o.annonce:'';
@@ -4853,6 +5058,21 @@ const MODES_REGL=['CB','CMU','ALD','Espèces','Chèque','Exo','Virement','Impay�
 const MODES_SANS_REGL=['ALD','CMU','Exo'];
 const reglNul = v => String(v??'').trim()!=='' && num(v)===0;
 const modesPour = regl => reglNul(regl) ? MODES_SANS_REGL : MODES_REGL;
+// Patient sans reste à charge (ALD / CMU / Exo) : retenu dans son dossier (state.rdv[clé].exo = {mode, le}) dès qu'une ligne
+// est saisie à 0 € avec ALD, CMU ou Exo ; un règlement payant saisi ensuite (CB, chèque…) l'efface. Ancien dossier sans ce
+// repère : déduit de ses lignes déjà saisies (validées). Ses nouvelles lignes (tarification automatique) sont mises d'emblée
+// à 0 € avec ce mode — toujours modifiables.
+function exoPatient(k){
+  const o=(state.rdv||{})[k]||{}; if(o.exo) return MODES_SANS_REGL.includes(o.exo.mode)?o.exo.mode:'';
+  let m=''; for(const d of Object.values(o.compta||{})) if(d && !d.masque && !d.aValider && MODES_SANS_REGL.includes(d.mode) && reglNul(d.regl)) m=d.mode;
+  return m; }
+// lignes automatiques pas encore validées du patient (hors période clôturée) : passées à 0 € + mode exonérant
+function appliquerExo(k){ const m=exoPatient(k); if(!m) return 0; let n=0;
+  for(const a of actesCompta()){ if(a.k!==k || a.fige || !a.d.aValider || moisClos(a.site, a.date)) continue;
+    if(!String(a.d.regl??'').trim() && !a.d.mode) continue; // rien de proposé sur cette ligne
+    if(reglNul(a.d.regl) && a.d.mode===m) continue;
+    const o=rdvInfo(k); o.compta[a.id]={...o.compta[a.id], regl:'0', mode:m}; n++; }
+  return n; }
 // Codification : montant → cote (PSG 254,79 € = AMQP014, polysomnographie de 12 à 24 h sans vidéo ; AMQP015 avec vidéo)
 const CODES_ACTES=[['151,68','GLQP007'],['254,79','AMQP014'],['60','APC'],['30','G'],['69,12','ALQP003']];
 const codeDe = fact => { const n=num(fact); const c=CODES_ACTES.find(([m])=>num(m)===n); return c?c[1]:''; };
@@ -4889,13 +5109,33 @@ function hautBarresFixes(){
 const defileEnHauteur = el => { for(let p=el.parentElement; p && p.id!=='app' && p!==document.body; p=p.parentElement){ const o=getComputedStyle(p).overflowY; if((o==='auto'||o==='scroll') && p.scrollHeight>p.clientHeight+1) return true; } return false; };
 function suivreEntetes(){
   const app=document.getElementById('app'); if(!app) return; const haut=hautBarresFixes();
+  enteteFlottant(haut);
   app.querySelectorAll('table').forEach(t=>{ const th=t.tHead; if(!th || th.hidden || !th.rows.length) return;
+    if(t.closest('.sem-grille')) return; // vue simplifiée par semaines : une seule ligne de titres flottante (enteteFlottant)
     const cells=[...th.rows[0].cells];
     if(!t.classList.contains('t-ent-fixe')){ t.classList.add('t-ent-fixe'); cells.forEach(c=>{ if(getComputedStyle(c).position==='static') c.style.position='relative'; }); }
     const r=t.getBoundingClientRect(), hh=th.getBoundingClientRect().height;
-    const d=(r.top<haut && !defileEnHauteur(t)) ? Math.max(0, Math.min(haut-r.top, r.height-hh)) : 0;
+    // décalé seulement tant que le tableau est visible sous les barres fixes ; ensuite la ligne de titres repart avec lui
+    const d=(r.top<haut && r.bottom>haut+hh && !defileEnHauteur(t)) ? Math.max(0, Math.min(haut-r.top, r.height-hh)) : 0;
     if(t._entD===d) return; t._entD=d;
     t.classList.toggle('t-ent-decale', d>0); [...th.rows].forEach(tr=>[...tr.cells].forEach(c=>{ c.style.transform=d?`translateY(${d}px)`:''; })); });
+}
+// Vue consultations simplifiée (chaque mois = petites cases par semaine sur deux colonnes, titres seulement sur les 2 premières) :
+// tant que le mois est à l'écran, une copie de la ligne de titres de chaque colonne reste sous les barres fixes.
+function enteteFlottant(haut){
+  let f=document.getElementById('ent-flot');
+  const duo=[...document.querySelectorAll('#app .sem-grille')].find(g=>{ const r=g.getBoundingClientRect(); return r.top<haut && r.bottom>haut+40; });
+  const modeles=duo?[...duo.querySelectorAll('table.mini')].filter(t=>t.tHead && !t.tHead.hidden).slice(0,2):[];
+  if(!modeles.length){ if(f) f.hidden=true; return; }
+  if(!f){ f=document.createElement('div'); f.id='ent-flot'; f.className='ent-flot'; f.setAttribute('aria-hidden','true'); document.body.appendChild(f); }
+  const cle=modeles.map(t=>t.style.width+'/'+t.tHead.textContent).join('|');
+  if(f._cle!==cle || f.children.length!==modeles.length){ f.innerHTML='';
+    modeles.forEach(t=>{ const c=document.createElement('table'); c.className=t.className.replace(/\bt-ent-\S+/g,''); c.style.width=t.style.width;
+      const cg=t.querySelector('colgroup'); if(cg) c.appendChild(cg.cloneNode(true)); c.appendChild(t.tHead.cloneNode(true)); f.appendChild(c); });
+    f._cle=cle; }
+  const zone=duo.getBoundingClientRect();
+  f.style.top=haut+'px'; f.style.left=zone.left+'px'; f.style.width=zone.width+'px'; f.hidden=false;
+  [...f.children].forEach((c,i)=>{ const r=modeles[i].getBoundingClientRect(); c.style.left=(r.left-zone.left)+'px'; });
 }
 { let prevu=false; const planifier=()=>{ if(prevu) return; prevu=true; requestAnimationFrame(()=>{ prevu=false; try{ suivreEntetes(); }catch(e){} }); };
   addEventListener('scroll', planifier, {passive:true, capture:true}); addEventListener('resize', planifier);
@@ -4918,6 +5158,7 @@ function premiereVenue(k, date, saufId, site='PSG'){
 // Tarification mise automatiquement (cases vides seulement) : ligne surlignée « à valider » jusqu'à sa validation
 function comptaAutoActe(k, id, code, nature){
   const o=rdvInfo(k); o.compta=o.compta||{}; const d=o.compta[id]||{}, v=code?valeursCode(code, d):{}, n={...d}; let fait=false;
+  const exo=v.regl&&!String(d.regl??'').trim()&&!d.mode?exoPatient(k):''; if(exo){ v.regl='0'; v.mode=exo; } // patient ALD / CMU / Exo : rien à régler
   for(const ch of ['code','fact','regl','mode']) if(!n[ch] && v[ch]){ n[ch]=v[ch]; fait=true; }
   if(nature && !n.nature) n.nature=nature; // écrit d'emblée (« Première consultation »), modifiable
   if(!n.site) n.site='PSG'; // tarification automatique = Somnum (rendez-vous Somnum ou compte rendu de PSG)
@@ -5145,6 +5386,46 @@ function ecrireSourceActe(a, cf, v){
   if(cf==='com'){ if(!cons) return false; cons.commentaire=v; if(v) cons.comDate=today(); delete d.com; return true; }
   return false;
 }
+// ===== Rendez-vous annulés : mémorisés dans le dossier du patient (state.rdv[clé].annules = [{date, le, analyse, id}]) =====
+// Si le patient revient ensuite par un autre biais (saisie, Doctolib, import…), une alerte demande si le rendez-vous est maintenu.
+function fenetreSupprConsult(c){
+  const qui=`${esc(c.nom||'')} ${esc(c.prenom||'')}`.trim()||'cette ligne', fond=document.createElement('div'); fond.className='cr-modal';
+  fond.innerHTML=`<div class="cr-boite" style="width:min(520px,100%)"><h3 style="margin:0 0 8px">Retirer la consultation de ${qui}${c.date?' du '+fmtDate(c.date):''}</h3>
+    <p class="hint" style="margin:0 0 10px">Sa ligne de comptabilité sera aussi retirée (à valider dans l’onglet Comptabilité).</p>
+    <div class="toolbar" style="margin:0;gap:8px;flex-wrap:wrap">${c.nom?'<button class="primary" data-ann title="Le nom et le prénom sont retenus : si ce patient est ajouté à nouveau (Doctolib, import…), une alerte le signalera">🚫 Rendez-vous annulé</button>':''}<button class="danger" data-sup title="Erreur de saisie, doublon… : rien n’est retenu">🗑️ Supprimer (erreur, doublon)</button><div class="spacer"></div><button data-x>Annuler</button></div></div>`;
+  document.body.appendChild(fond);
+  const fin=()=>{ fond.remove(); save(); renderConsultations(); };
+  fond.querySelector('[data-x]').onclick=()=>fond.remove(); fond.onclick=e=>{ if(e.target===fond) fond.remove(); };
+  fond.querySelector('[data-sup]').onclick=()=>{ supprimerConsults([c]); fin(); };
+  const a=fond.querySelector('[data-ann]'); if(a) a.onclick=()=>{ noterAnnulation(c); supprimerConsults([c]); fin(); toast(`🚫 Rendez-vous de ${c.nom} ${c.prenom||''} noté annulé : il sera signalé s’il revient`); };
+}
+function noterAnnulation(c){ const o=rdvInfo(patientKey(c)); o.annules=(o.annules||[]).filter(x=>x.id!==c.id).concat({date:dateExamen(c)||c.date||'', le:today(), analyse:c.analyse||'', id:c.id}); }
+const annulesActifs = k => (((state.rdv||{})[k]||{}).annules||[]).filter(x=>!x.repris);
+// consultations déjà vues avec leur patient : une consultation nouvelle (ou renommée) vers un patient annulé déclenche l'alerte
+var anVu=new Map(state.consults.map(c=>[c.id, c.nom?patientKey(c):'']));
+const anReinit = () => { anVu=new Map(state.consults.map(c=>[c.id, c.nom?patientKey(c):''])); };
+let anAttente=[];
+function verifierAnnules(){
+  for(const c of state.consults){ const k=c.nom?patientKey(c):'', avant=anVu.get(c.id); if(avant===k) continue; anVu.set(c.id, k);
+    if(k && annulesActifs(k).length && !anAttente.some(x=>x.c.id===c.id)) anAttente.push({c, k}); }
+  if(anAttente.length && !document.querySelector('.an-modal')) setTimeout(fenetreAnnules, 300);
+}
+function fenetreAnnules(){
+  anAttente=anAttente.filter(x=>state.consults.includes(x.c)); if(!anAttente.length || document.querySelector('.an-modal')) return;
+  const {c, k}=anAttente[0], A=annulesActifs(k), fond=document.createElement('div'); fond.className='cr-modal an-modal';
+  fond.innerHTML=`<div class="cr-boite" style="width:min(540px,100%)"><h3 style="margin:0 0 8px">⚠️ Rendez-vous annulé précédemment</h3>
+    <p style="margin:0 0 8px"><b>${esc(c.nom)} ${esc(c.prenom||'')}</b>${c.date?` (consultation du ${fmtDate(c.date)})`:''} vient d’être ajouté(e), mais un rendez-vous de ce patient a été <b>annulé</b> :</p>
+    <ul class="suppr-l">${A.map(x=>`<li>${x.analyse?logoAnalyse(x.analyse)+' ':''}rendez-vous ${x.date?'du '+fmtDate(x.date):'sans date'} — annulé le ${fmtDate(x.le)}</li>`).join('')}</ul>
+    <p style="margin:8px 0 0"><b>Êtes-vous bien sûr que ce rendez-vous est toujours maintenu ?</b></p>
+    <div class="toolbar" style="margin:12px 0 0;gap:8px;flex-wrap:wrap"><button class="primary" data-oui>✓ Oui, il est maintenu</button><button class="danger" data-non>Non : retirer cette consultation</button><div class="spacer"></div><button class="small" data-tard>Décider plus tard</button></div></div>`;
+  document.body.appendChild(fond);
+  const suite=()=>{ fond.remove(); anAttente.shift(); save(); render(); if(anAttente.length) setTimeout(fenetreAnnules, 200); };
+  fond.querySelector('[data-oui]').onclick=()=>{ const o=rdvInfo(k); o.annules=(o.annules||[]).map(x=>x.repris?x:{...x, repris:today()}); suite(); toast('Rendez-vous maintenu : l’annulation est gardée dans l’historique du patient'); };
+  fond.querySelector('[data-non]').onclick=()=>{ state.consults=state.consults.filter(x=>x!==c); anVu.delete(c.id); suite(); toast('Consultation retirée'); };
+  fond.querySelector('[data-tard]').onclick=()=>{ fond.remove(); const x=anAttente.shift(); anVu.delete(x.c.id); }; // reproposée au prochain enregistrement
+}
+function blocAnnulesPatient(k){ const A=(((state.rdv||{})[k]||{}).annules||[]); if(!A.length) return '';
+  return `<div class="fp-bloc"><b>🚫 Rendez-vous annulés</b> ${A.map(x=>`<span class="hint" style="margin-left:8px">${x.analyse?logoAnalyse(x.analyse)+' ':''}${x.date?fmtDate(x.date):'sans date'} (annulé le ${fmtDate(x.le)}${x.repris?`, repris le ${fmtDate(x.repris)}`:''})</span>`).join(' · ')}</div>`; }
 // Consultations supprimées dans l'onglet Patients : leurs lignes de comptabilité sont mises de côté,
 // et la suppression est à valider (ou à annuler) en arrivant dans la Comptabilité.
 function supprimerConsults(liste){
@@ -5478,7 +5759,12 @@ function renderComptaOnglet(){
       const ch={...(cf==='code'?valeursCode(v, (((state.rdv||{})[k]||{}).compta||{})[id]||{}):{[cf]:v}), ...(['code','fact','regl','mode'].includes(cf)?{aValider:false}:{})};
       // règlement patient passé à 0 € : un mode CB / chèque / espèces… n'a plus de sens, il est retiré (ALD, CMU ou Exo à choisir)
       if('regl' in ch && reglNul(ch.regl)){ const m=ch.mode??(a&&a.e.mode); if(m && !MODES_SANS_REGL.includes(m)){ ch.mode=''; toast('Règlement à 0 € : choisissez ALD, CMU ou Exo'); } }
-      majActe(k, id, ch); if(cf!=='com') renderComptaOnglet(); });
+      majActe(k, id, ch);
+      // patient sans reste à charge : retenu dans son dossier, et repris sur ses autres lignes automatiques pas encore validées
+      if(['code','regl','mode'].includes(cf)){ const d=(((state.rdv||{})[k]||{}).compta||{})[id]||{}, o=rdvInfo(k);
+        if(reglNul(d.regl) && MODES_SANS_REGL.includes(d.mode)){ if(!o.exo || o.exo.mode!==d.mode){ o.exo={mode:d.mode, le:today()}; const n=appliquerExo(k); save(); toast(`${esc(d.mode)} retenu pour ce patient : ses prochaines lignes seront à 0 € d’emblée${n?` (${n} ligne${n>1?'s':''} à valider mise${n>1?'s':''} à jour)`:''}`); } }
+        else if(num(d.regl)>0 && d.mode && !MODES_SANS_REGL.includes(d.mode) && exoPatient(k)){ o.exo={mode:'', le:today()}; save(); toast('Ce patient n’est plus noté sans reste à charge (règlement saisi)'); } }
+      if(cf!=='com') renderComptaOnglet(); });
     const bp=tr.querySelector('[data-poly]'); if(bp) bp.onclick=e=>{ e.stopPropagation(); menuPoly(bp, n=>{ majActe(k, id, {poly:n}); rendreComptaSansSaut(); }); };
     // Passages : au survol, mini-fenêtre avec l'historique (date, lieu, examen) ; clic = corriger la répartition PMB / Somnum
     const ps=tr.querySelector('[data-pass]');
@@ -5970,8 +6256,8 @@ const OAM_REALISEE=['', 'Oui', 'Non', 'En cours'];
 const OAM_CONTROLE=['', 'Faite', 'Programmée', 'À programmer'];
 let viewOAM={sortKey:'nom', sortDir:1, filtre:'', q:''};
 function oamPatients(){
-  const map=new Map();
-  state.consults.filter(c=>c.traitement==='OAM' && c.nom && !estNonPatient(c.nom,c.prenom)).forEach(c=>{
+  const map=new Map(), actuel=traitementsActuels();
+  state.consults.filter(c=>c.traitement==='OAM' && c.nom && !estNonPatient(c.nom,c.prenom) && actuel.get(patientKey(c))==='OAM').forEach(c=>{
     const k=patientKey(c), p=map.get(k);
     if(!p || (c.date||'')>(p.date||'')) map.set(k,{key:k, nom:c.nom, prenom:c.prenom, date:c.date, iah:c.iah, poly:c.poly||(p&&p.poly), commentaire:c.commentaire||''});
   });
@@ -9509,9 +9795,10 @@ function fenetreRestaurer(h, der, fichier){
 document.getElementById('file-import').onchange=async e=>{
   const f=e.target.files[0]; if(!f) return;
   try{
-    const s=JSON.parse(await f.text());
+    let s; try{ s=await lireJSON(await f.text(), true); }catch(x){ if(x && x.verrou){ toast('🔒 Sauvegarde chiffrée : phrase secrète nécessaire'); e.target.value=''; return; } throw x; }
     if(!Array.isArray(s.consults)) throw 0;
     if(!confirm(`Restaurer cette sauvegarde (${s.consults.length} consultations) ? Les données actuelles seront remplacées.`)) return;
+    window.sauvegardeChargee={modifie:s.modifie||0}; // (version téléphone : date des données chargées)
     remplacerDonnees(s); toast('Sauvegarde restaurée ✔');
   }catch(_){ alert('Fichier de sauvegarde invalide.'); }
   e.target.value='';
@@ -9574,14 +9861,14 @@ async function construireClasseur(){
   const lc=cs.map(c=>{ const s=c.traitement==='PPC'?suivis(patientKey(c)):[], l=s[s.length-1]||{}, sv=severity(c.iah);
     return {date:dateX(c.date), mois:c.date?nomMois(c.date.slice(0,7)):'', nom:c.nom, prenom:c.prenom, iah:nb(c.iah), sev:sv?sv.label:'', analyse:LIB_ANALYSE[c.analyse]||'',
       contact:c.info==='Appel'?'Téléphone':(c.info||''), statut:lab(c.statut), _st:c.statut||'rien', trait:c.traitement||'', presta:c.traitement==='PPC'?(c.prestataire||''):'',
-      dexam:dateX(c.poly&&c.poly.date), ido:nb(c.poly&&c.poly.ido), iahRes:nb(l.iahRes), obs:l.obs||'', adr:c.adresseur||'', com:c.commentaire||'', _an:c.analyse, _haut:(c.commentaire||'').length>60?30:18}; });
+      dexam:dateX(c.poly&&c.poly.date), ido:nb(c.poly&&c.poly.ido), iahRes:nb(l.iahRes), obs:l.obs||'', adr:c.adresseur||'', com:c.commentaire||'', _an:c.analyse, _inf:aInformer(c), _haut:(c.commentaire||'').length>60?30:18}; });
   feuille('Consultations', 'Suivi des consultations sommeil', `Export du ${maintenant} · ${cs.length} consultations · ${cs.filter(c=>c.analyse==='PSG').length} Somnum · ${cs.filter(c=>c.traitement==='PPC').length} sous PPC`, C, lc, (row,l)=>{
     marquerIAH(row.getCell(colIdx(C,'iah')), l.iah);
     const sv=row.getCell(colIdx(C,'sev')); if(l.sev) sv.font={size:10,color:{argb:argb({Sévère:'#C0352B',Modéré:'#B26A00',Léger:'#5D7A12',Normal:'#1F8A4C'}[l.sev]||'#5B6475')}};
     const st=row.getCell(colIdx(C,'statut')), cst=COUL_STATUT[l._st]||'#8a8f9c'; st.font={size:10,bold:true,color:{argb:argb(cst)}}; st.fill=fond(clair(cst,.85));
     const an=row.getCell(colIdx(C,'analyse')); if(l._an) an.font={size:10,bold:true,color:{argb:argb(COULEUR_ANALYSE[l._an])}};
     marquerPresta(row.getCell(colIdx(C,'presta')), l.presta);
-    if(!l.contact && (l._st==='cr'||l._st==='termine') && l.trait!=='PPC' && l.trait!=='OAM'){ const ct=row.getCell(colIdx(C,'contact')); ct.value='À informer'; ct.font={size:10,bold:true,color:{argb:'FFE8590C'}}; }
+    if(l._inf){ const ct=row.getCell(colIdx(C,'contact')); ct.value='À informer'; ct.font={size:10,bold:true,color:{argb:'FFE8590C'}}; }
   });
 
   // ---------- 2. Patients PPC ----------
@@ -9724,12 +10011,14 @@ const DOSSIERS={
   psg:{cle:'dossierPSG', id:'crPSG', icone:'🌙', titre:'CR PSG (Somnum)', exemple:'PSG CR', analyse:'PSG'},
   // comptes rendus finaux (questionnaires des patients) : dossier partagé, vérifié à CHAQUE ouverture
   final:{cle:'dossierFinal', id:'crFinal', icone:'🧾', titre:'Comptes rendus finaux', exemple:'Questionnaires patients', analyse:'', mode:'final', jours:0,
-    chemin:'G:\\Mon Drive\\Professionnel\\Sommeil (G Drive)\\Questionnaires patients'}};
+    chemin:'G:\\Mon Drive\\Professionnel\\Sommeil (G Drive)\\Questionnaires patients'},
+  // demandes d'accord préalable (PDF) : rangées dans les documents du patient, traitement (PPC / OAM) et annonce mis à jour
+  dap:{cle:'dossierDAP', id:'dap', icone:'🛡️', titre:'Dossier des DAP', exemple:'DAP', analyse:'', mode:'dap'}};
 const regDossier = t => (state.reglages||{})[DOSSIERS[t].cle] || {};
 const majDossier = (t, v) => { state.reglages={...(state.reglages||{}), [DOSSIERS[t].cle]:v}; save(); };
 const dossierCR = () => regDossier('cr');
 const dossierPossible = () => typeof window.showDirectoryPicker==='function';
-const attenteDossier={cr:false, psg:false, final:false};
+const attenteDossier={cr:false, psg:false, final:false, dap:false};
 async function choisirDossierCR(t='cr'){
   const cfg=DOSSIERS[t];
   if(!dossierPossible()){ toast('Ouvrez ce fichier dans Chrome ou Edge pour choisir un dossier'); return; }
@@ -9779,6 +10068,11 @@ async function verifierDossierCR(parUtilisateur=false, t='cr', complet=false){
     importLog.label=`${x.chemin} (${i+1}/${nouveaux.length})`; importLog.p=i/nouveaux.length; refreshLog();
     try{
       let text=await fileToText(x.f);
+      if(cfg.mode==='dap'){ // dossier des DAP
+        if(!estDAP(text)){ nA++; vus[x.k]=today(); majDossier(t, {...regDossier(t), vus}); continue; }
+        // patient non reconnu sans clic de l'utilisateur : pas de question, nouvel essai à la prochaine vérification
+        if(!parUtilisateur && patientsDansTexte(text).length!==1){ importLog.lines.push(`⚠️ ${esc(x.chemin)} : patient non reconnu avec certitude — sera reproposé à la prochaine vérification (ou cliquez « Vérifier maintenant »).`); continue; }
+        importLog.lines.push(await importerDAP(text, x.f)); nI++; vus[x.k]=today(); majDossier(t, {...regDossier(t), vus}); continue; }
       // dossier CR PSG : tout compte rendu y est une polysomnographie Somnum (analyse « Somnum »)
       if(cfg.analyse==='PSG') text='Compte rendu de polysomnographie\n'+text;
       if(cfg.analyse==='PSG' || (classify(text)==='poly' && (estRapportExamen(text)||estCRMaison(text)||/polygraphie|polysomnographie/i.test(text)))){
@@ -9793,7 +10087,7 @@ async function verifierDossierCR(parUtilisateur=false, t='cr', complet=false){
   }
   majDossier(t, {...regDossier(t), nom:h.name, derniere:new Date().toISOString(), vus});
   importLog.lines.unshift(nouveaux.length
-    ? `${cfg.icone} Dossier « ${esc(h.name)} »${complet?' (importation complète)':''} : ${nouveaux.length} ${complet?'fichier(s) lu(s)':'nouveau(x) fichier(s)'} — ${nI} compte(s) rendu(s) intégré(s)${nA?`, ${nA} autre(s) document(s) ignoré(s)`:''}${nVieux?` ; ${nVieux} plus ancien(s) non lu(s) (réglage : les ${max} plus récents)`:''}.`
+    ? `${cfg.icone} Dossier « ${esc(h.name)} »${complet?' (importation complète)':''} : ${nouveaux.length} ${complet?'fichier(s) lu(s)':'nouveau(x) fichier(s)'} — ${nI} ${cfg.mode==='dap'?'DAP rangée(s)':'compte(s) rendu(s) intégré(s)'}${nA?`, ${nA} autre(s) document(s) ignoré(s)`:''}${nVieux?` ; ${nVieux} plus ancien(s) non lu(s) (réglage : les ${max} plus récents)`:''}.`
     : `${cfg.icone} Dossier « ${esc(h.name)} » : aucun nouveau compte rendu.`);
   importLog.done=true; render();
 }
@@ -9880,7 +10174,37 @@ function dossierHTML(t='cr'){
     <div class="toolbar" style="margin:4px 0 0"><button class="small${att?' primary':''}" data-dos="verifier" data-t="${t}">🔄 Vérifier maintenant</button><button class="small" data-dos="complet" data-t="${t}" title="Lire TOUS les comptes rendus du dossier et de ses sous-dossiers, y compris les anciens déjà vus ou écartés (ceux déjà importés ne sont pas doublés)">📥 Importation complète</button><button class="small" data-dos="choisir" data-t="${t}" title="Choisir un autre dossier">Changer</button>
       <label class="sous" title="Les comptes rendus plus anciens ne sont pas relus : ils sont notés comme vus">Lire : <select data-dos-max="${t}">${[[10,'les 10 plus récents'],[20,'les 20 plus récents'],[50,'les 50 plus récents'],[0,'tous les nouveaux']].map(([v,l])=>`<option value="${v}"${v===+(d.max??CR_MAX_DEFAUT)?' selected':''}>${l}</option>`).join('')}</select></label></div></div>`;
 }
+/* ============ Vérification globale : tous les dossiers (CR, CR PSG, CR finaux, DAP), mails, Drive ============ */
+// Ce qui est vérifié se règle (cases à cocher, propres à cet ordinateur). Les dossiers sont lus l'un après l'autre ;
+// le compte rendu de chaque étape est regroupé dans un seul bandeau.
+const VG_ETAPES=[['cr','📁 Comptes rendus de polygraphie (PMB)'],['psg','🌙 Comptes rendus PSG (Somnum)'],['final','🧾 Comptes rendus finaux'],['dap','🛡️ DAP'],['mails','📨 Mails des prestataires'],['drive','☁️ Synchronisation du Drive']];
+const vgOptions = () => { let o={}; try{ o=JSON.parse(localStorage.getItem('suiviSommeil_verifGlobale')||'{}')||{}; }catch(e){} return Object.fromEntries(VG_ETAPES.map(([k])=>[k, o[k]!==false])); };
+let vgEnCours=false, vgOptOuvert=false;
+function verifGlobaleHTML(){ const o=vgOptions();
+  return `<div class="vg-bloc"><div class="vg-ligne"><button class="primary" id="btn-vg" title="Vérifier d'un coup tous les dossiers cochés dans les options">${vgEnCours?'⏳ Vérification…':'🔎 Vérification globale'}</button><button class="small" id="vg-opt" aria-expanded="${vgOptOuvert}" title="Choisir ce que la vérification globale vérifie">⚙️ Options</button></div>
+    <div class="vg-opts"${vgOptOuvert?'':' hidden'}>${VG_ETAPES.map(([k,l])=>{ const dos=DOSSIERS[k], absent=dos?!regDossier(k).nom:k==='mails'?!dossierMails().nom:!sauvAuto().nom;
+      return `<label${absent?' class="vg-absent" title="Dossier pas encore choisi sur cet ordinateur : étape ignorée"':''}><input type="checkbox" data-vg="${k}"${o[k]?' checked':''}> ${l}${absent?' <span class="sous">(non configuré)</span>':''}</label>`; }).join('')}</div></div>`; }
+async function verificationGlobale(){
+  if(vgEnCours) return; if(importLog && !importLog.done){ toast('Une lecture est déjà en cours'); return; }
+  const o=vgOptions(), lignes=[], faits=[]; vgEnCours=true; render();
+  const attendre=async()=>{ while(importLog && !importLog.done) await new Promise(r=>setTimeout(r,500)); };
+  try{
+    for(const t of ['cr','psg','final','dap']){ if(!o[t] || !regDossier(t).nom) continue;
+      await verifierDossierCR(true, t); await attendre();
+      if(importLog && importLog.lines) lignes.push(...importLog.lines); faits.push(DOSSIERS[t].icone); }
+    if(o.mails && dossierMails().nom){ try{ await verifierMails(true); while(mailsEnCours) await new Promise(r=>setTimeout(r,500)); const n=mailsEnAttente.length; lignes.push(`📨 Mails des prestataires : ${n?`<b>${n} mail${n>1?'s':''} à traiter</b>`:'rien de nouveau'}.`); faits.push('📨'); }catch(e){ lignes.push('❌ Mails : '+esc(e.message||e)); } }
+    if(o.drive && sauvAuto().nom){ const ok=await synchroniser(true); lignes.push(ok?'☁️ Drive synchronisé.':`⚠️ Drive : ${syVerrou?'verrouillé (phrase secrète)':esc(syErreur||'non synchronisé')}.`); faits.push('☁️'); }
+  }finally{ vgEnCours=false; }
+  importLog={done:true, p:1, lines:[`🔎 <b>Vérification globale terminée</b>${faits.length?' ('+faits.join(' ')+')':' : aucune étape configurée — voir ⚙️ Options'}.`, ...lignes]};
+  render();
+}
+function bindVerifGlobale(app){
+  const b=app.querySelector('#btn-vg'); if(b) b.onclick=()=>verificationGlobale();
+  const op=app.querySelector('#vg-opt'); if(op) op.onclick=()=>{ vgOptOuvert=!vgOptOuvert; const z=app.querySelector('.vg-opts'); if(z) z.hidden=!vgOptOuvert; op.setAttribute('aria-expanded', vgOptOuvert); };
+  app.querySelectorAll('[data-vg]').forEach(c=>c.onchange=()=>{ const o=vgOptions(); o[c.dataset.vg]=c.checked; try{ localStorage.setItem('suiviSommeil_verifGlobale', JSON.stringify(o)); }catch(e){} });
+}
 function bindDossier(app){
+  bindVerifGlobale(app);
   app.querySelectorAll('[data-dos="choisir"]').forEach(b=>b.onclick=()=>choisirDossierCR(b.dataset.t));
   app.querySelectorAll('[data-dos="verifier"]').forEach(b=>b.onclick=()=>verifierDossierCR(true, b.dataset.t));
   app.querySelectorAll('[data-dos="complet"]').forEach(b=>b.onclick=async()=>{ const t=b.dataset.t;
@@ -9897,12 +10221,15 @@ function bindDossier(app){
 // clé tirée du code maître par PBKDF2-SHA-256, 600 000 itérations). Seul le texte chiffré est enregistré (et sauvegardé) ;
 // le code maître n'est jamais conservé ; le coffre se reverrouille après 15 minutes. Les identifiants ne partent que vers
 // la plateforme déclarée pour ce prestataire (vérification de l'origine), à la demande du favori « Connexion télésuivi ».
-const TELESUIVI_DEFAUT = {'Bastide':'https://v3.bastideaccess.com/patients/respiratory?contractStatus=active', 'Helli Santé':'https://extranet.helli-sante.fr/EspaceSante/orthop/login'};
+const TELESUIVI_DEFAUT = {'Bastide':'https://v3.bastideaccess.com/patients/respiratory?contractStatus=active', 'Helli Santé':'https://extranet.helli-sante.fr/EspaceSante/orthop/liste-patients'};
 const AUTH_METHODES = [['mdp','Identifiant + mot de passe'],['2fa','Mot de passe + code reçu (SMS / mail / appli)'],['cps','Carte CPS / e-CPS'],['autre','Autre']];
 const COFFRE_ITER = 600000, COFFRE_DELAI = 15*60*1000;
 let coffreCle=null, coffreData=null, coffreMinuteur=null, coffreAttentes=[];
 const telesuivi = () => { const t=(state.reglages||{}).telesuivi||{}; const r={};
-  for(const p of [...PRESTATAIRES, ...Object.keys(t).filter(x=>!PRESTATAIRES.includes(x) && !t[x].supprime)]) r[p]={url:'', auth:'mdp', note:'', ...(TELESUIVI_DEFAUT[p]?{url:TELESUIVI_DEFAUT[p]}:{}), ...(t[p]||{})}; return r; };
+  for(const p of [...PRESTATAIRES, ...Object.keys(t).filter(x=>!PRESTATAIRES.includes(x) && !t[x].supprime)]) r[p]={url:'', auth:'mdp', note:'', ...(TELESUIVI_DEFAUT[p]?{url:TELESUIVI_DEFAUT[p]}:{}), ...(t[p]||{})};
+  // ancienne adresse Helli Santé (page de connexion ou ancien site) : remplacée par la liste des patients de l'Espace Santé
+  const h=r['Helli Santé']; if(h && (!h.url || /helli/i.test(h.url) && !/EspaceSante\/orthop\/liste-patients/.test(h.url))) h.url=TELESUIVI_DEFAUT['Helli Santé'];
+  return r; };
 const majTelesuivi = (p, champs) => { const t={...((state.reglages||{}).telesuivi||{})}; t[p]={...(t[p]||{}), ...champs}; state.reglages={...(state.reglages||{}), telesuivi:t}; save(); };
 const origineDe = u => { try{ return new URL(u).origin; }catch(e){ return ''; } };
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
@@ -10743,7 +11070,7 @@ async function derniereSauvegarde(h){
   const liste=[]; for await (const [n,e] of h.entries()) if(e.kind==='file' && RX_SAUV.test(n)) liste.push([n,e]);
   let best=null;
   for(const [n,e] of liste.sort((a,b)=>b[0].localeCompare(a[0])).slice(0,6)){
-    try{ const data=JSON.parse(await (await e.getFile()).text()); if(Array.isArray(data.consults) && (!best || (data.modifie||0)>(best.data.modifie||0))) best={nom:n, data}; }catch(err){}
+    try{ const data=await lireJSON(await (await e.getFile()).text(), true); if(Array.isArray(data.consults) && (!best || (data.modifie||0)>(best.data.modifie||0))) best={nom:n, data}; }catch(err){}
   }
   return best;
 }
@@ -10770,6 +11097,9 @@ function remplacerDonnees(d){
   state=migrer({consults:d.consults, ppc:d.ppc||{}, oam:d.oam||{}, complexes:d.complexes||{}, distincts:d.distincts||[], reglages:d.reglages||{}, rdv:d.rdv||{}, modifie:d.modifie||0, ...fusionClotures(closIci, d), comptaSuppr:d.comptaSuppr||[], sync:d.sync?JSON.parse(JSON.stringify(d.sync)):undefined});
   for(const k of syLocaux()){ if(k in ancien) state.reglages[k]=ancien[k]; else delete state.reglages[k]; } // réglages propres à cet ordinateur
   syMeta(state); syPhoto=Object.fromEntries(avant.map(k=>[k,'\u0000'])); // tout ce qui est restauré compte comme modifié maintenant
+  trPhoto=new Map(state.consults.map(c=>[c.id, c.traitement||''])); // une restauration n'est pas un changement de traitement
+  cptSomPhoto=null; // ni une modification de la comptabilité à signaler
+  anReinit(); // ni un retour de patient annulé
   save(); render();
 }
 /* ============ Comptabilité Somnum : ordinateur de référence (celui de l'assistante) + sauvegarde dédiée ============ */
@@ -10832,9 +11162,9 @@ async function sauverComptaSomnum(h, motif=''){
   let lignes=[]; try{ lignes=actesCompta().filter(a=>a.site==='PSG' && !a.d.masque).map(a=>({date:a.date, nom:a.e.nom, prenom:a.e.prenom, acte:COMPTA_TYPES[a.type]||a.type, nature:a.e.nature, code:a.e.code, facture:a.e.fact, regle:a.e.regl, mode:a.e.mode, comptee:compteActe(a), figee:!!a.fige})); }catch(e){}
   const p=syPoste(), d=await dossierComptaSomnum(h);
   const nom=motif?`compta_somnum_CLOTURE_${motif.replace(/[^0-9A-Za-z-]/g,'-')}_${today()}.json`:`compta_somnum_${today()}_${p.id}.json`;
-  const contenu=JSON.stringify({type:'comptaSomnum', v:1, le:new Date().toISOString(), poste:p, reference:refSomnum(), ...X, lignes});
+  const contenu=await chifEmballer(JSON.stringify({type:'comptaSomnum', v:1, le:new Date().toISOString(), poste:p, reference:refSomnum(), ...X, lignes}));
   const fh=await d.getFileHandle(nom,{create:true}), w=await fh.createWritable(); await w.write(contenu); await w.close();
-  const relu=JSON.parse(await (await fh.getFile()).text()); if(!relu || relu.type!=='comptaSomnum' || (relu.ids||[]).length!==X.ids.length) throw new Error('sauvegarde de la comptabilité Somnum incomplète');
+  const relu=await lireJSON(await (await fh.getFile()).text()); if(!relu || relu.type!=='comptaSomnum' || (relu.ids||[]).length!==X.ids.length) throw new Error('sauvegarde de la comptabilité Somnum incomplète');
   if(!motif){ syComptaDernier=empreinte;
     const l=[]; for await (const [n,e] of d.entries()) if(e.kind==='file' && /^compta_somnum_\d{4}-\d{2}-\d{2}_[a-z0-9]+\.json$/.test(n)) l.push(n);
     l.sort().reverse(); for(const n of l.slice(NB_COMPTA_SOMNUM)) await d.removeEntry(n); }
@@ -10859,7 +11189,7 @@ async function fenetreRestaurerComptaSomnum(){
   document.body.appendChild(fond);
   const fermer=()=>fond.remove(); fond.onclick=e=>{ if(e.target===fond) fermer(); }; fond.querySelector('[data-x]').onclick=fermer;
   fond.querySelectorAll('[data-f]').forEach(b=>b.onclick=async()=>{
-    let X; try{ X=JSON.parse(await (await (await d.getFileHandle(b.dataset.f)).getFile()).text()); }catch(e){ alert('Fichier illisible.'); return; }
+    let X; try{ X=await lireJSON(await (await (await d.getFileHandle(b.dataset.f)).getFile()).text(), true); }catch(e){ alert(e.verrou?'Phrase secrète nécessaire pour lire ce fichier.':'Fichier illisible.'); return; }
     if(!X || X.type!=='comptaSomnum'){ alert('Ce fichier n’est pas une sauvegarde de la comptabilité Somnum.'); return; }
     const q=new Date(X.le||0);
     if(!confirm(`Remplacer la comptabilité Somnum actuelle par celle du ${q.toLocaleDateString('fr-FR')} à ${q.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} (${(X.lignes||[]).length} lignes) ?\n\nLes patients et la comptabilité PMB ne sont pas modifiés. Une copie de la comptabilité actuelle est enregistrée avant.`)) return;
@@ -10885,6 +11215,135 @@ function bindComptaSomnum(fond, fermer){
     if(!confirm('Retirer l’ordinateur de référence ?\n\nLa comptabilité Somnum redeviendra modifiable sur tous les ordinateurs.')) return;
     const R={...(state.reglages||{})}; delete R.posteComptaSomnum; state.reglages=R; save(); fermer(); render(); toast('Comptabilité Somnum modifiable sur tous les ordinateurs'); };
   if(q('#cs-restaurer')) q('#cs-restaurer').onclick=()=>{ fermer(); fenetreRestaurerComptaSomnum(); };
+}
+/* ============ Chiffrement des fichiers écrits sur le Drive ============ */
+// Les fichiers du Drive (sauvegardes de chaque ordinateur, comptabilité Somnum, copies de secours) sont écrits CHIFFRÉS :
+// texte compressé (gzip) puis AES-GCM 256 bits, clé tirée de la PHRASE SECRÈTE par PBKDF2-SHA-256 (600 000 itérations).
+// La phrase secrète n'est jamais enregistrée. La clé (non exportable) est gardée sur CET ordinateur (IndexedDB) pendant
+// 7 jours : passé ce délai, la phrase secrète est redemandée ; sans elle, rien n'est lu ni écrit sur le Drive (les données
+// de l'ordinateur restent utilisables). Réglage partagé : state.reglages.chiffrement = {actif, sel, verif, le}.
+// Les copies faites sur l'ordinateur lui-même (sauvegarde du vendredi, Téléchargements) restent en clair.
+const CHIF_TYPE='SuiviSommeil-chiffre', CHIF_ITER=600000, CHIF_DUREE=7*864e5, CHIF_IDB='chiffrementCle';
+let chifCles={exp:0, cles:{}}, chifAttente=null, syVerrou=false, chifDemandeOuverture=true;
+const chifReglage = () => ((state.reglages||{}).chiffrement)||{};
+const chifActif = () => !!chifReglage().actif;
+const b64Gros = buf => { const u=new Uint8Array(buf); let s=''; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null, u.subarray(i,i+0x8000)); return btoa(s); };
+async function chifGz(u8, compresser){ const cs=compresser?new CompressionStream('gzip'):new DecompressionStream('gzip');
+  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(cs)).arrayBuffer()); }
+const estChiffre = t => typeof t==='string' ? /^\s*\{"chiffre":"SuiviSommeil-chiffre"/.test(t) : !!(t && t.chiffre===CHIF_TYPE);
+const chifValide = () => chifCles.exp>Date.now();
+const chifCleDe = sel => chifValide() ? chifCles.cles[sel]||null : null;
+const erreurVerrou = () => Object.assign(new Error('Drive verrouillé : phrase secrète à saisir'), {verrou:true});
+const chifPret = (async()=>{ try{ const v=await DocsCR.get(CHIF_IDB); if(v && v.exp>Date.now()) chifCles=v; }catch(e){} })();
+async function chifMemoriser(sel, cle){ chifCles={exp:chifValide()?chifCles.exp:Date.now()+CHIF_DUREE, cles:{...(chifValide()?chifCles.cles:{}), [sel]:cle}};
+  try{ await DocsCR.put(CHIF_IDB, chifCles); }catch(e){} syVerrou=false; }
+async function chifVerrouiller(){ chifCles={exp:0, cles:{}}; try{ await DocsCR.del(CHIF_IDB); }catch(e){} syVerrou=chifActif(); try{ syEtat(); }catch(e){} }
+async function chifDeriver(phrase, sel){
+  const base=await crypto.subtle.importKey('raw', new TextEncoder().encode(phrase.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt:deB64(sel), iterations:CHIF_ITER, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']); }
+async function chifFermerAvec(cle, sel, texte){
+  const iv=crypto.getRandomValues(new Uint8Array(12)), z=await chifGz(new TextEncoder().encode(texte), true);
+  const data=await crypto.subtle.encrypt({name:'AES-GCM', iv}, cle, z);
+  return JSON.stringify({chiffre:CHIF_TYPE, v:1, sel, iv:b64(iv), gz:1, data:b64Gros(data)}); }
+async function chifOuvrirAvec(E, cle){ const z=await crypto.subtle.decrypt({name:'AES-GCM', iv:deB64(E.iv)}, cle, deB64(E.data));
+  return new TextDecoder().decode(E.gz?await chifGz(new Uint8Array(z), false):z); }
+// clé pour un sel donné : mémorisée (moins de 7 jours) ou phrase secrète demandée (si demander) ; E = enveloppe qui sert de contrôle
+async function chifCle(sel, E, demander){
+  const c=chifCleDe(sel); if(c) return c;
+  if(!demander) throw erreurVerrou();
+  if(chifAttente) return chifAttente;
+  chifAttente=(async()=>{ let msg='';
+    for(;;){ const phrase=await fenetrePhrase({message:msg}); if(phrase===null) throw erreurVerrou();
+      const cle=await chifDeriver(phrase, sel); let ok=!E;
+      if(E){ try{ await chifOuvrirAvec(E, cle); ok=true; }catch(e){} }
+      if(ok){ await chifMemoriser(sel, cle); try{ syEtat(); }catch(e){} return cle; }
+      msg='Phrase secrète inexacte. Réessayez (majuscules, accents et espaces comptent).'; } })();
+  try{ return await chifAttente; } finally{ chifAttente=null; }
+}
+// texte à écrire sur le Drive : chiffré si le chiffrement est actif (jamais en clair à la place)
+async function chifEmballer(texte, demander=false){ if(!chifActif()) return texte; const R=chifReglage();
+  return chifFermerAvec(await chifCle(R.sel, R.verif, demander), R.sel, texte); }
+async function chifDeballer(texte, demander=false){ if(!estChiffre(texte)) return texte; const E=JSON.parse(texte);
+  return chifOuvrirAvec(E, await chifCle(E.sel, E, demander), E); }
+async function lireJSON(texte, demander=false){ return JSON.parse(await chifDeballer(texte, demander)); }
+// Fenêtre de saisie de la phrase secrète ; creation : deux saisies identiques demandées. Renvoie la phrase ou null.
+function fenetrePhrase({creation=false, message=''}={}){
+  return new Promise(ok=>{ document.querySelector('.chif-modal')?.remove();
+    const f=document.createElement('div'); f.className='cr-modal chif-modal';
+    f.innerHTML=`<form class="cr-boite" style="width:min(480px,100%)" autocomplete="off"><h3 style="margin:0 0 6px">🔐 ${creation?'Choisir la phrase secrète':'Phrase secrète du Drive'}</h3>
+      <p class="hint" style="margin:0 0 10px">${creation?'Elle chiffre les fichiers du Drive. <b>Notez-la sur papier, en lieu sûr</b> : sans elle, les sauvegardes du Drive sont illisibles (personne ne peut la retrouver). Au moins 10 caractères — une petite phrase est idéale.':'Les fichiers du Drive sont chiffrés. Saisissez la phrase secrète : elle ne sera redemandée que dans 7 jours sur cet ordinateur.'}</p>
+      ${message?`<p class="chif-err">${esc(message)}</p>`:''}
+      <input type="password" data-p1 placeholder="Phrase secrète" style="width:100%;box-sizing:border-box" autocomplete="new-password">
+      ${creation?'<input type="password" data-p2 placeholder="La même, une seconde fois" style="width:100%;box-sizing:border-box;margin-top:6px" autocomplete="new-password">':''}
+      <label class="hint" style="display:block;margin-top:6px"><input type="checkbox" data-voir> afficher</label>
+      <p class="chif-err" data-err hidden></p>
+      <div class="toolbar" style="margin:12px 0 0;gap:8px"><button class="primary" type="submit">${creation?'Activer le chiffrement':'🔓 Déverrouiller'}</button><div class="spacer"></div><button type="button" data-non>${creation?'Annuler':'Plus tard'}</button></div></form>`;
+    document.body.appendChild(f);
+    const q=s=>f.querySelector(s), fin=v=>{ f.remove(); ok(v); }, err=t=>{ const e=q('[data-err]'); e.textContent=t; e.hidden=false; };
+    q('[data-voir]').onchange=e=>f.querySelectorAll('[data-p1],[data-p2]').forEach(i=>i.type=e.target.checked?'text':'password');
+    q('[data-non]').onclick=()=>fin(null);
+    q('form').onsubmit=e=>{ e.preventDefault(); const p=q('[data-p1]').value;
+      if(!p){ err('Saisissez la phrase secrète.'); return; }
+      if(creation){ if(p.length<10){ err('Au moins 10 caractères.'); return; } if(p!==q('[data-p2]').value){ err('Les deux saisies sont différentes.'); return; } }
+      fin(p); };
+    setTimeout(()=>q('[data-p1]').focus(), 50);
+  });
+}
+// Activation : nouvelle phrase secrète, puis les fichiers déjà présents sur le Drive sont réécrits chiffrés
+async function chifActiver(){
+  if(!window.crypto || !crypto.subtle || typeof CompressionStream==='undefined'){ alert('Ce navigateur ne permet pas le chiffrement : utilisez Chrome ou Edge à jour.'); return; }
+  const phrase=await fenetrePhrase({creation:true}); if(phrase===null) return;
+  const sel=b64(crypto.getRandomValues(new Uint8Array(16))), cle=await chifDeriver(phrase, sel);
+  const verif=JSON.parse(await chifFermerAvec(cle, sel, 'SuiviSommeil'));
+  await chifMemoriser(sel, cle);
+  state.reglages={...(state.reglages||{}), chiffrement:{actif:true, sel, verif, le:today()}}; save();
+  toast('🔐 Chiffrement activé : les fichiers du Drive vont être réécrits chiffrés…');
+  await synchroniser(true); await chifConvertirDrive(true);
+}
+async function chifDesactiver(){
+  if(!confirm('Désactiver le chiffrement ?\n\nLes prochains fichiers écrits sur le Drive seront EN CLAIR (lisibles par quiconque accède à votre Google Drive). Les fichiers déjà chiffrés restent lisibles avec la phrase secrète.')) return;
+  const R=chifReglage(); try{ await chifCle(R.sel, R.verif, true); }catch(e){ return; }
+  state.reglages={...(state.reglages||{}), chiffrement:{...R, actif:false, le:today()}}; save(); toast('Chiffrement désactivé'); synchroniser(true);
+}
+// Réécrit chiffrés les fichiers encore en clair : sauvegardes (tous les ordinateurs), comptabilité Somnum, copies de secours
+async function chifConvertirDrive(parUtilisateur=false){
+  if(!chifActif()) return 0; const R=chifReglage();
+  try{ await chifCle(R.sel, R.verif, parUtilisateur); }catch(e){ if(parUtilisateur) toast('🔒 Phrase secrète nécessaire'); return 0; }
+  const dossiers=[]; let n=0, erreurs=0;
+  for(const [cle, rx] of [['dossierSauvegarde', RX_SAUV], ['dossierSecours', RX_SECOURS]]){
+    let h=null; try{ h=await DocsCR.get(cle); }catch(e){} if(!h) continue;
+    try{ if(await h.queryPermission({mode:'readwrite'})!=='granted' && (!parUtilisateur || await h.requestPermission({mode:'readwrite'})!=='granted')) continue; }catch(e){ continue; }
+    dossiers.push([h, rx]);
+    if(cle==='dossierSauvegarde'){ try{ dossiers.push([await dossierComptaSomnum(h), /^compta_somnum_.*\.json$/]); }catch(e){} } }
+  for(const [h, rx] of dossiers){
+    for await (const [nom, e] of h.entries()){ if(e.kind!=='file' || !rx.test(nom)) continue;
+      try{ const t=await (await e.getFile()).text(); if(estChiffre(t)) continue; JSON.parse(t); // seulement un JSON valide en clair
+        const c=await chifEmballer(t), w=await (await h.getFileHandle(nom)).createWritable(); await w.write(c); await w.close();
+        const relu=await chifDeballer(await (await (await h.getFileHandle(nom)).getFile()).text());
+        if(relu!==t) throw new Error('relecture différente'); n++;
+        if(syVus[nom]!==undefined) syVus[nom]=(await (await h.getFileHandle(nom)).getFile()).lastModified;
+      }catch(err){ console.error(nom, err); erreurs++; } } }
+  try{ localStorage.setItem('suiviSommeil_syncVus', JSON.stringify(syVus)); }catch(e){}
+  if(parUtilisateur || n) toast(`🔐 ${n} fichier${n>1?'s':''} du Drive chiffré${n>1?'s':''}${erreurs?` · ⚠️ ${erreurs} non traité${erreurs>1?'s':''}`:''}`);
+  return n;
+}
+function blocChiffrementHTML(){
+  const R=chifReglage(), exp=chifValide()&&chifCleDe(R.sel)?new Date(chifCles.exp):null;
+  return `<div class="sv-secours"><b>🔐 Chiffrement des fichiers du Drive</b>
+    <p class="hint" style="margin:4px 0">Les sauvegardes, la comptabilité Somnum et les copies de secours sont écrites <b>chiffrées</b> sur le Drive (AES 256 bits) : sans la phrase secrète, quelqu’un qui accède à votre Google Drive ne peut pas les lire. La phrase secrète est redemandée <b>chaque semaine</b> sur chaque ordinateur (et sur le téléphone au chargement d’une sauvegarde).</p>
+    ${R.actif?`<p style="margin:4px 0">État : <b>activé</b>${R.le?` depuis le ${fmtDate(R.le)}`:''} · ${exp?`🔓 déverrouillé sur cet ordinateur jusqu’au <b>${exp.toLocaleDateString('fr-FR')}</b> à ${exp.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`:'<b style="color:#e8590c">🔒 verrouillé</b> — le Drive n’est ni lu ni écrit'}</p>
+      <div class="toolbar" style="margin:6px 0 0;gap:6px;flex-wrap:wrap">${exp?'<button class="small" id="ch-verr">🔒 Verrouiller maintenant</button><button class="small" id="ch-conv" title="Réécrit chiffrés les fichiers encore en clair (anciennes sauvegardes, autre ordinateur pas encore à jour…)">🔐 Chiffrer les fichiers encore en clair</button>':'<button class="primary small" id="ch-dev">🔓 Saisir la phrase secrète</button>'}<button class="small" id="ch-off">Désactiver</button></div>`
+    :`<p style="margin:4px 0">État : <b style="color:#e8590c">non activé</b> — les fichiers du Drive sont en clair.</p>
+      <div class="toolbar" style="margin:6px 0 0"><button class="primary small" id="ch-on">🔐 Activer le chiffrement…</button></div>`}
+  </div>`;
+}
+function bindChiffrement(fond, fermer){
+  const q=x=>fond.querySelector(x);
+  if(q('#ch-on')) q('#ch-on').onclick=()=>{ fermer(); chifActiver(); };
+  if(q('#ch-off')) q('#ch-off').onclick=()=>{ fermer(); chifDesactiver(); };
+  if(q('#ch-verr')) q('#ch-verr').onclick=async()=>{ await chifVerrouiller(); fermer(); toast('🔒 Drive verrouillé sur cet ordinateur'); };
+  if(q('#ch-dev')) q('#ch-dev').onclick=()=>{ fermer(); synchroniser(true); };
+  if(q('#ch-conv')) q('#ch-conv').onclick=()=>{ fermer(); chifConvertirDrive(true); };
 }
 /* ============ Synchronisation entre ordinateurs : FUSION, jamais de remplacement ============ */
 // Chaque ordinateur (« poste ») écrit SON fichier dans le dossier du Drive : suivi_sommeil_sauvegarde_AAAA-MM-JJ_<poste>.json
@@ -10962,8 +11421,8 @@ async function syFichiers(h){ const P={};
   for(const l of Object.values(P)) l.sort((a,b)=>b.n.localeCompare(a.n)); return P; }
 async function syEcrire(h){
   const p=syPoste(), nom=`suivi_sommeil_sauvegarde_${today()}_${p.id}.json`; syMeta(state).noms[p.id]=p.nom;
-  const contenu=JSON.stringify(state), fh=await h.getFileHandle(nom,{create:true}), w=await fh.createWritable(); await w.write(contenu); await w.close();
-  const f=await fh.getFile(), relu=JSON.parse(await f.text());
+  const contenu=await chifEmballer(JSON.stringify(state)), fh=await h.getFileHandle(nom,{create:true}), w=await fh.createWritable(); await w.write(contenu); await w.close();
+  const f=await fh.getFile(), relu=await lireJSON(await f.text());
   if(!Array.isArray(relu.consults) || relu.consults.length!==state.consults.length) throw new Error('fichier incomplet à la relecture');
   syVus[nom]=f.lastModified;
   const miens=((await syFichiers(h))[p.id]||[]); for(const x of miens.slice(NB_SAUVEGARDES)) await h.removeEntry(x.n);
@@ -10989,6 +11448,10 @@ async function synchroniser(parUtilisateur=false){
   if(syEnCours){ syRelance=true; return false; }
   syEnCours=true; sauvAttente=false; syEtat();
   try{
+    // chiffrement : clé de la semaine (phrase secrète demandée à l'ouverture ou sur clic ; sinon Drive « verrouillé »)
+    await chifPret; const demander=parUtilisateur || chifDemandeOuverture; chifDemandeOuverture=false;
+    if(chifActif()){ const CR=chifReglage(); try{ await chifCle(CR.sel, CR.verif, demander); }catch(e){ if(!e.verrou) throw e; syVerrou=true; return false; } }
+    let vuChiffre=false;
     const P=await syFichiers(h), moi=syPoste().id, ref=refSomnum(); let n=0, conflits=[];
     const autorite = ref && ref.id===moi ? extraireSomnum(state) : null; // ordinateur de référence : SA comptabilité Somnum fait foi
     const postes=Object.entries(P).sort((a,b)=>(ref&&a[0]===ref.id?1:0)-(ref&&b[0]===ref.id?1:0)); // la référence en dernier
@@ -10996,7 +11459,7 @@ async function synchroniser(parUtilisateur=false){
       if(p===moi && state.consults.length) continue; // son propre fichier : seulement si ce navigateur est vide
       const f=await l[0].e.getFile(), estRef=ref && p===ref.id && p!==moi;
       if(syVus[l[0].n]===f.lastModified && !(estRef && (!syRefCache || syRefCache.lm!==f.lastModified))) continue;
-      let R; try{ R=JSON.parse(await f.text()); }catch(e){ continue; } if(!R || !Array.isArray(R.consults)) continue;
+      let R; try{ const t=await f.text(); if(estChiffre(t)) vuChiffre=true; R=await lireJSON(t, demander); }catch(e){ if(e.verrou){ syVerrou=true; return false; } continue; } if(!R || !Array.isArray(R.consults)) continue;
       R=syNormaliser(R); if(estRef) syRefCache={lm:f.lastModified, X:extraireSomnum(R)};
       const r=syFusion(R); n+=r.n; conflits.push(...r.conflits); syVus[l[0].n]=f.lastModified;
     }
@@ -11004,9 +11467,16 @@ async function synchroniser(parUtilisateur=false){
     const X = autorite || (ref && ref.id!==moi && syRefCache ? syRefCache.X : null);
     if(X){ const c=imposerSomnum(X); if(c){ n+=c; } }
     try{ localStorage.setItem('suiviSommeil_syncVus', JSON.stringify(syVus)); }catch(e){}
-    if(n){ syPhoto=syEmpreintes(state); pasDeSync=true; save(); pasDeSync=false; syAEcrire(true); syRendre();
+    if(n){ syPhoto=syEmpreintes(state); trPhoto=new Map(state.consults.map(c=>[c.id, c.traitement||''])); // changements de traitement venus de l'autre ordinateur : déjà notés là-bas
+      anReinit(); // (et alertes « rendez-vous annulé » : déjà traitées là-bas)
+      pasDeSync=true; save(); pasDeSync=false; syAEcrire(true); syRendre();
       toast(`☁️ ${n} modification${n>1?'s':''} venue${n>1?'s':''} d’un autre ordinateur intégrée${n>1?'s':''}`); }
     if(conflits.length) syAjouterConflits(conflits);
+    // Drive déjà chiffré par un autre ordinateur mais réglage pas encore reçu ici : ne jamais y écrire en clair
+    if(vuChiffre && !chifActif()){ const E=[...Object.values(chifCles.cles)].length?Object.keys(chifCles.cles)[0]:'';
+      if(E){ state.reglages={...(state.reglages||{}), chiffrement:{actif:true, sel:E, le:today()}}; pasDeSync=true; save(); pasDeSync=false; }
+      else { syVerrou=true; return false; } }
+    syVerrou=false;
     if(syAEcrire() || !(P[moi]||[]).some(x=>x.d===today())) await syEcrire(h);
     await syPresence(h);
     if(!refSomnum() || estRefSomnum()){ try{ await sauverComptaSomnum(h); }catch(e){ console.error(e); toast('⚠️ Sauvegarde de la comptabilité Somnum : '+(e.message||e)); } }
@@ -11061,11 +11531,12 @@ function syEtat(){
   let b=document.getElementById('sync-etat');
   if(!dossierPossible()){ if(b) b.hidden=true; return; }
   if(!b){ b=document.createElement('button'); b.id='sync-etat'; document.body.appendChild(b);
-    b.onclick=()=>{ if(syConflits().length) return fenetreConflits(); if(sauvAttente) return synchroniser(true); fenetreSauvegarde(); }; }
+    b.onclick=()=>{ if(syConflits().length) return fenetreConflits(); if(sauvAttente || syVerrou) return synchroniser(true); fenetreSauvegarde(); }; }
   const s=sauvAuto(), nc=syConflits().length, h=syDerniere?new Date(syDerniere).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'';
   let t, cl='';
   if(!s.nom){ t='☁️ Pas de dossier de sauvegarde'; cl='att'; }
   else if(sauvAttente){ t='⚠️ Drive : cliquer pour autoriser'; cl='att'; }
+  else if(syVerrou && !syEnCours){ t='🔒 Drive verrouillé : phrase secrète'; cl='att'; }
   else if(syEnCours){ t='⏳ Synchronisation…'; }
   else if(syErreur){ t='⚠️ Synchronisation impossible'; cl='att'; }
   else if(syAEcrire()){ t='⏳ À enregistrer'; }
@@ -11074,7 +11545,7 @@ function syEtat(){
   if(nc){ t+=` · ⚠️ ${nc} à vérifier`; cl='att'; }
   b.textContent=t; b.className=cl; b.hidden=false;
   b.title=(syAutres.length?`Ouvert aussi sur : ${syAutres.map(a=>`${a.nom} (il y a ${Math.max(1,Math.round((Date.now()-a.t)/60000))} min)`).join(', ')}. Les modifications sont fusionnées ; évitez de modifier le même patient en même temps.\n`:'')
-    +(nc?'Cliquer pour voir les fiches modifiées sur deux ordinateurs.':sauvAttente?'Le navigateur demande d’autoriser l’accès au dossier du Drive.':`Cet ordinateur : ${syPoste().nom}. Cliquer pour les réglages de sauvegarde.`);
+    +(nc?'Cliquer pour voir les fiches modifiées sur deux ordinateurs.':syVerrou?'Les fichiers du Drive sont chiffrés : cliquer pour saisir la phrase secrète (redemandée chaque semaine). Vos saisies restent gardées sur cet ordinateur.':sauvAttente?'Le navigateur demande d’autoriser l’accès au dossier du Drive.':`Cet ordinateur : ${syPoste().nom}. Cliquer pour les réglages de sauvegarde.`);
 }
 var minuterieContinu=null, ecritureEnCours=false, pasDeSync=false;
 function sauvContinu(){
@@ -11175,10 +11646,10 @@ async function faireCopieSecours(parUtilisateur=false){
   if(perm!=='granted'){ secoursAttente=true; majBoutonAuto(); return false; }
   if(!state.consults.length){ if(parUtilisateur) toast('Aucune donnée : copie de secours non faite (les anciennes sont conservées)'); return false; }
   try{
-    const nom=`suivi_sommeil_SECOURS_${today()}.json`, contenu=JSON.stringify(state);
+    const nom=`suivi_sommeil_SECOURS_${today()}.json`, contenu=await chifEmballer(JSON.stringify(state), parUtilisateur);
     const fh=await h.getFileHandle(nom,{create:true}), w=await fh.createWritable(); await w.write(contenu); await w.close();
     // vérification : la copie est relue et doit contenir toutes les consultations
-    const relu=JSON.parse(await (await fh.getFile()).text());
+    const relu=await lireJSON(await (await fh.getFile()).text());
     if(!Array.isArray(relu.consults) || relu.consults.length!==state.consults.length) throw new Error('copie incomplète à la relecture');
     for(const [n] of (await listeSecours(h)).slice(NB_SECOURS)) await h.removeEntry(n);
     secoursAttente=false;
@@ -11301,6 +11772,7 @@ async function fenetreSauvegarde(){
   const der=s.derniere?new Date(s.derniere):null;
   fond.innerHTML=`<div class="cr-boite" style="width:min(560px,100%)">
     <div class="toolbar" style="margin:0 0 8px"><b>☁️ Sauvegarde automatique</b><div class="spacer"></div><button class="small" id="sv-fermer">✕ Fermer</button></div>
+    ${blocChiffrementHTML()}
     ${dossierAChanger()?`<p style="color:#e8590c"><b>⚠️ Les sauvegardes vont désormais dans le dossier « ${DOSSIER_SAUVEGARDE} »</b> (Mon Drive › Professionnel › Logiciels Pro (CLAUDE) › Suivi sommeil). Cliquez sur « Changer de dossier » et choisissez-le : l'ancien dossier n'est plus utilisé.</p>`:''}
     ${s.nom?`<p>Dossier : <b>📁 ${esc(s.nom)}</b><br><span class="hint">${der?`Dernière sauvegarde le ${der.toLocaleDateString('fr-FR')} à ${der.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`:'Aucune sauvegarde pour l\'instant'} · les ${NB_SAUVEGARDES} dernières sont gardées</span></p>
       <p class="hint" style="margin:6px 0">🔄 <b>Synchronisation entre ordinateurs</b> : chaque modification est enregistrée sur le Drive quelques secondes après, et les modifications des autres ordinateurs sont <b>fusionnées</b> fiche par fiche (jamais remplacées en bloc). Témoin en bas à gauche.</p>
@@ -11319,11 +11791,20 @@ async function fenetreSauvegarde(){
   if(q('#sv-choisir')) q('#sv-choisir').onclick=()=>{ fermer(); choisirDossierSauvegarde(); };
   if(q('#sv-changer')) q('#sv-changer').onclick=()=>{ fermer(); choisirDossierSauvegarde(); };
   if(q('#sv-maintenant')) q('#sv-maintenant').onclick=()=>{ fermer(); sauvegarderDansDossier(true); };
-  bindSecours(fond, fermer); bindLocal(fond, fermer); bindComptaSomnum(fond, fermer);
+  bindSecours(fond, fermer); bindLocal(fond, fermer); bindComptaSomnum(fond, fermer); bindChiffrement(fond, fermer);
   if(q('#sv-poste')) q('#sv-poste').onchange=e=>{ renommerPoste(e.target.value); toast('Nom de cet ordinateur enregistré'); };
   if(q('#sv-conflits')) q('#sv-conflits').onclick=()=>{ fermer(); fenetreConflits(); };
 }
 document.getElementById('btn-auto').onclick=fenetreSauvegarde;
+// Fenêtre dédiée au chiffrement (menu ⚙️ → 🔐 Chiffrement du Drive)
+async function fenetreChiffrement(){ await chifPret;
+  const fond=document.createElement('div'); fond.className='cr-modal';
+  fond.innerHTML=`<div class="cr-boite" style="width:min(560px,100%)"><div class="toolbar" style="margin:0 0 8px"><b>🔐 Chiffrement du Drive</b><div class="spacer"></div><button class="small" data-x>✕ Fermer</button></div>${blocChiffrementHTML()}</div>`;
+  document.body.appendChild(fond);
+  const fermer=()=>fond.remove(); fond.onclick=e=>{ if(e.target===fond) fermer(); }; fond.querySelector('[data-x]').onclick=fermer;
+  bindChiffrement(fond, fermer);
+}
+document.getElementById('btn-chiffre').onclick=fenetreChiffrement;
 function majBoutonAuto(){
   const b=document.getElementById('btn-auto'), s=sauvAuto();
   if(dossierAChanger()){ b.classList.add('primary'); b.textContent='☁️ Dossier de sauvegarde à changer';
@@ -11340,6 +11821,10 @@ function majBoutonAuto(){
   const n=remplirPSG(); state.reglages={...(state.reglages||{}), psgAmqpRemplies:today()};
   if(n){ save(); setTimeout(()=>toast(`💶 ${n} ancienne(s) PSG Somnum complétée(s) en comptabilité : AMQP014 · 254,79 € · 32 € · CB`), 800); }
 })();
+// Patients sans reste à charge (ALD / CMU / Exo) déjà notés : leurs lignes automatiques pas encore validées passent à 0 €
+(function exoAuDemarrage(){ try{ if(somnumLectureSeule()) return; let n=0;
+  for(const k of Object.keys(state.rdv||{})) if(exoPatient(k)) n+=appliquerExo(k);
+  if(n) save(); }catch(e){ console.error(e); } })();
 render();
 setTimeout(verifierDossierAuto, 1500);
 setTimeout(proposerDossierFinal, 2500);
@@ -11386,10 +11871,11 @@ setTimeout(secoursAuto, 4000); setInterval(secoursAuto, 6*3600*1000); // copie d
   document.getElementById('file-import').addEventListener('change', function(e){
     var f=e.target.files&&e.target.files[0]; if(!f) return;
     var avant=state.consults.length+'|'+state.modifie; // avant la restauration (faite en parallèle par Suivi sommeil)
-    f.text().then(function(t){ var s=JSON.parse(t); if(!s.consults) return;
-      // la mémoire n'est mise à jour qu'une fois la restauration acceptée (et faite) par la fenêtre de confirmation
-      setTimeout(function(){ if(state.consults.length+'|'+state.modifie!==avant){ try{ localStorage.setItem(SRC, JSON.stringify({nom:f.name, modifie:s.modifie||0})); }catch(x){} } maj(); }, 1200);
-    }).catch(function(){});
+    // sauvegarde éventuellement chiffrée (phrase secrète saisie dans Suivi sommeil) : on attend que la restauration
+    // soit faite (jusqu'à 3 min), puis on retient la date des données chargées
+    var essais=0, t=setInterval(function(){ essais++;
+      if(state.consults.length+'|'+state.modifie!==avant){ clearInterval(t); try{ localStorage.setItem(SRC, JSON.stringify({nom:f.name, modifie:(window.sauvegardeChargee||{}).modifie||state.modifie||0})); }catch(x){} maj(); }
+      else if(essais>180){ clearInterval(t); maj(); } }, 1000);
   });
 })();
 </script>
