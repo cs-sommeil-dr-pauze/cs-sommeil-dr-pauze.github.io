@@ -6363,6 +6363,7 @@ function discordances(){
   for(const ks of parMots.values()) if(ks.size>1){ const l=[...ks].sort();
     ajoute('fiches:'+l.join('#'), {type:'fiches', titre:'Plusieurs fiches pour le même patient', detail:'nom et prénom écrits différemment (inversés, tiret, apostrophe…)', rows:l.flatMap(k=>parK.get(k)), ecritures:l.map(k=>({k, nom:parK.get(k)[0].nom, prenom:parK.get(k)[0].prenom||''}))}); }
   for(const [k,cs] of parK){
+    const oD=(state.rdv||{})[k]; if(oD && oD.ddnAlerte && oD.ddnAlerte.txt) ajoute('ddn:'+k+':'+(oD.ddnAlerte.lue||'')+':'+(oD.ddnAlerte.date||''), {type:'ddn', titre:'Date de naissance à vérifier', detail:oD.ddnAlerte.txt, rows:cs, k, fiche:oD.ddn||'', lue:oD.ddnAlerte.lue||''});
     const pr=[...new Set(cs.filter(c=>c.traitement==='PPC'&&c.prestataire).map(c=>c.prestataire))].sort();
     if(pr.length>1) ajoute('presta:'+k+':'+pr.join('/'), {type:'presta', titre:'Prestataires différents', detail:pr.join(' · '), rows:cs});
     const tt=[...new Set(cs.map(c=>c.traitement).filter(Boolean))].sort();
@@ -6479,13 +6480,16 @@ function fusionnerGroupe(g, card){
 function renderDoublons(){
   const app=document.getElementById('app'), G=groupesDoublons(), prob=G.filter(g=>g.probable), autres=G.filter(g=>!g.probable), P=nomsProches(), D=discordances();
   const lab=v=>(STATUTS.find(s=>s.v===(v||'rien'))||{}).label;
-  const ICON_D={nonpatient:'⛔', fiches:'🪪', presta:'🏷️', ttt:'💊', iah:'📏', lieu:'📍', psgcompta:'💶'};
+  const ICON_D={ddn:'🎂', nonpatient:'⛔', fiches:'🪪', presta:'🏷️', ttt:'💊', iah:'📏', lieu:'📍', psgcompta:'💶'};
   const ligneD=c=>`<tr><td>${fmtDate(dateExamen(c))||'—'}</td><td><b>${esc(c.nom)}</b></td><td>${esc(c.prenom)}</td><td>${esc(c.iah)||'—'}</td><td>${c.analyse?esc(LIB_ANALYSE[c.analyse]||c.analyse):'—'}</td><td>${lab(c.statut)}</td>
       <td>${esc(c.traitement)||'—'}</td><td>${c.traitement==='PPC'?chipPresta(c.prestataire):'—'}</td><td><button class="small" data-fiche="${c.id}" title="Ouvrir la fiche du patient">Fiche</button></td></tr>`;
   const actionsD=d=>d.type==='fiches'
       ? (d.ecritures.length>2?`<span class="hint">Même patient :</span>${d.ecritures.map((e,j)=>`<label class="hint" title="Décocher : cette écriture est un autre patient (elle reste séparée)"><input type="checkbox" data-ecr="${j}" checked> ${esc(e.nom)} ${esc(e.prenom)}</label>`).join('')}<br>`:'')
         +d.ecritures.map((e,j)=>`<button class="primary small" data-reunir="${j}" title="Une seule fiche patient ; toutes ses consultations restent séparées">👤 Une seule fiche : garder « ${esc(e.nom)} ${esc(e.prenom)} » (consultations gardées)</button>`).join('')+'<button class="small" data-ok>Ce sont des patients différents</button>'
     : d.type==='nonpatient' ? `<span class="hint">« Fiche » : corriger le nom et le prénom du vrai patient · </span><button class="small" data-supp-np>🗑️ Supprimer ces ${d.rows.length} ligne${d.rows.length>1?'s':''}</button>`
+    : d.type==='ddn' ? (d.lue&&d.lue!==d.fiche?`<button class="primary small" data-ddn-prendre>Prendre celle du rapport : ${fmtDate(d.lue)}</button>`:'')
+        +(d.fiche?`<button class="small" data-ddn-garder>Garder celle de la fiche : ${fmtDate(d.fiche)}</button>`:`<button class="small" data-ddn-garder>Ne rien reprendre</button>`)
+        +'<span class="hint">« Fiche » pour saisir une autre date</span>'
     : d.type==='psgcompta' ? `<button class="primary small" data-remplir>Remplir les ${d.rows.length} : AMQP014 · 254,79 € · 32 € · CB</button><span class="hint">les cases déjà remplies ne sont pas modifiées</span>`
     : `<button class="small" data-ok>C'est normal (ne plus signaler)</button>${d.type==='iah'||d.type==='lieu'?'<span class="hint">même consultation en double ? fusionnez-la plus bas, dans « Doublons probables »</span>':''}`;
   const blocD=(d,i)=>`<div class="card card-disc" data-disc="${i}">
@@ -6542,6 +6546,9 @@ function renderDoublons(){
     const ok=card.querySelector('[data-ok]'); if(ok) ok.onclick=()=>{ if(d.cle){ state.distincts=(state.distincts||[]).concat(d.cle); save(); } renderDoublons(); };
     const snp=card.querySelector('[data-supp-np]'); if(snp) snp.onclick=()=>{ if(!confirm(`Supprimer définitivement ${d.rows.length} ligne(s) au nom du Dr PAUZE / secrétariat ?\n(Si c'était en réalité un patient mal nommé, annulez et corrigez plutôt le nom avec « Fiche ».)`)) return;
       const ids=new Set(d.rows.map(c=>c.id)); supprimerConsults(state.consults.filter(c=>ids.has(c.id))); save(); toast('Lignes supprimées ✔'); renderDoublons(); };
+    const dp=card.querySelector('[data-ddn-prendre]'), dg=card.querySelector('[data-ddn-garder]');
+    if(dp) dp.onclick=()=>{ const o=rdvInfo(d.k); o.ddn=d.lue; delete o.ddnAlerte; save(); toast(`🎂 Date de naissance : ${fmtDate(d.lue)} ✔`); renderDoublons(); };
+    if(dg) dg.onclick=()=>{ const o=rdvInfo(d.k); delete o.ddnAlerte; save(); toast('🎂 Date de naissance de la fiche conservée ✔'); renderDoublons(); };
     const rp=card.querySelector('[data-remplir]'); if(rp) rp.onclick=()=>{ const n=remplirPSG(); save(); toast(`💶 ${n} PSG Somnum complétée(s) en comptabilité ✔`); renderDoublons(); };
     card.querySelectorAll('[data-reunir]').forEach(b=>b.onclick=()=>{
       const vers=d.ecritures[+b.dataset.reunir], cbs=[...card.querySelectorAll('[data-ecr]')];
@@ -6880,7 +6887,7 @@ function lireEml(brut){
 function rangerDocument(text, nom, ctx){
   const cible=ctx.cible;
   const type=classify(text);
-  if(type==='poly'){ const r=parsePolygraphie(text); if(!r.nom&&cible) Object.assign(r,cible); return applyPoly(r, nom); }
+  if(type==='poly'){ const r=parsePolygraphie(text); if(!r.nom&&cible) Object.assign(r,cible); let m=applyPoly(r, nom); if(r.cid) m+=noterDdnExamen(state.consults.find(x=>x.id===r.cid), r); return m; }
   if(type==='ppcliste') return applyListePPC(parseListePPC(text), nom).join('<br>');
   if(type==='consultliste'){ const rows=lignesVersConsultations(text, imp.annee); ctx.consult.push(...rows); return `📋 ${esc(nom)} : liste de ${rows.length} consultation(s) → à vérifier dans l'aperçu d'import.`; }
   const ox=parseOxyCapno(text);
@@ -7497,7 +7504,28 @@ function parseCRMaison(text){
   const ins=t.match(/(?:matricule ins|n°\s*(?:de\s*)?s[ée]curit[ée] sociale)\s*:?\s*(\d[\d ]{12,20})/i); r.nir=ins?ins[1].replace(/\D/g,''):'';
   const nai=t.match(/n[ée]e?\s+le\s+(\d{2})\/(\d{2})\/(\d{4})|date de naissance\s*:\s*(\d{2})\/(\d{2})\/(\d{4})/i);
   r.ddn=nai?(nai[1]?`${nai[3]}-${nai[2]}-${nai[1]}`:`${nai[6]}-${nai[5]}-${nai[4]}`):'';
+  if(r.ddn && +r.ddn.slice(0,4)>DDN_ANNEE_MAX){ r.ddnAlerte=`date de naissance lue (${fmtDate(r.ddn)}) postérieure à ${DDN_ANNEE_MAX} : non reprise`; r.ddn=''; }
   return r;
+}
+
+/* ============ Date de naissance d'un rapport d'examen (ligne « Âge ») ============ */
+// Rapports de polygraphie / polysomnographie : « Âge  54 ans   12/03/1972 » ; la ligne suivante est la date de l'enregistrement
+// (année en cours) : seule la ligne « Âge » est lue. Une date après 2020 n'est JAMAIS une date de naissance.
+const DDN_ANNEE_MAX=2020;
+function ddnLigneAge(orig, dateExam){
+  const res={ddn:'', alerte:''};
+  const L=orig.split(/\r?\n/), i=L.findIndex(l=>/(^|[^\p{L}])[âaÂA]ge\s*(?:[:(]|\s|$)/u.test(l) && !/enregistrement|examen/i.test(l));
+  if(i<0) return res;
+  const ligne=L[i], dates=[...ligne.matchAll(/(?<!\d)(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4})(?!\d)/g)]
+    .map(m=>({iso:`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`, an:+m[3]})).filter(d=>estDate(d.iso));
+  const ok=dates.filter(d=>d.an>=1900 && d.an<=DDN_ANNEE_MAX), refus=dates.filter(d=>d.an>DDN_ANNEE_MAX);
+  if(!ok.length){ if(refus.length) res.alerte=`date lue à côté de « Âge » (${refus.map(d=>fmtDate(d.iso)).join(', ')}) postérieure à ${DDN_ANNEE_MAX} : ce n’est pas une date de naissance, non reprise`; return res; }
+  if(new Set(ok.map(d=>d.iso)).size>1){ res.alerte=`plusieurs dates à côté de « Âge » (${ok.map(d=>fmtDate(d.iso)).join(', ')}) : non reprise`; return res; }
+  res.ddn=ok[0].iso;
+  // âge écrit sur la même ligne (avant la date) : doit concorder avec l'âge calculé à la date de l'enregistrement
+  const sansDates=ligne.replace(/\d{1,2}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*\d{4}/g,' '), a=sansDates.match(/[âaÂA]ge\D{0,6}(\d{1,3})(?!\d)/u);
+  if(a && estDate(dateExam)){ const calc=ageEntre(res.ddn, dateExam); if(Math.abs(calc-(+a[1]))>1) res.alerte=`âge écrit ${a[1]} ans, mais ${calc} ans d’après la date de naissance lue (${fmtDate(res.ddn)}) à la date de l’examen`; }
+  return res;
 }
 
 /* ============ Polygraphie (Nox…) ============ */
@@ -7513,6 +7541,7 @@ function parsePolygraphie(text){
   r.iahNonDorsal=grab(n,[/iah non[\s-]*dorsalSEPNUM/]);
   r.t90=grab(n,[/spo2\s*<\s*90\s*%SEPNUM\s*%/]);
   r.spo2min=grab(n,[/spo2 minimaleSEPNUM/]);
+  const dn=ddnLigneAge(orig, r.date); r.ddn=dn.ddn; r.ddnAlerte=dn.alerte;
   return r;
 }
 
@@ -9582,7 +9611,7 @@ async function importerPoly(text, f, lien){
   if(r.cid && an){ const c=state.consults.find(x=>x.id===r.cid); if(c){ c.analyse=an; msg+=` · analyse : ${LIB_ANALYSE[an]}`;
     if(an==='PSG'){ comptaPSGAuto(c); msg+=' · 💶 comptabilité : PSG AMQP014'; } } }
   if(an==='PSG') msg=msg.replace(/Polygraphie de/,'Polysomnographie de');
-  if(r.cid && (r.nir||r.ddn)){ const c=state.consults.find(x=>x.id===r.cid), o=rdvInfo(patientKey(c)); if(r.nir && !o.nir) o.nir=r.nir; if(r.ddn && !o.ddn) o.ddn=r.ddn; }
+  if(r.cid){ const c=state.consults.find(x=>x.id===r.cid); if(c){ const o=rdvInfo(patientKey(c)); if(r.nir && !o.nir) o.nir=r.nir; msg+=noterDdnExamen(c, r); } }
   save();
   if(r.cid) noterInformerImport(state.consults.find(x=>x.id===r.cid)); // fin de lecture : proposer de prévenir le patient
   if(r.cid && isPdf(f)){
@@ -9590,6 +9619,17 @@ async function importerPoly(text, f, lien){
     if(c && await attacherCR(c, f, lien)) msg+=' 📄 compte rendu attaché';
   }
   return msg;
+}
+// Date de naissance lue dans un rapport d'examen : ajoutée à la fiche si elle manque ; toute discordance est notée (onglet « Vérifier »)
+function noterDdnExamen(c, r){
+  if(!c || (!r.ddn && !r.ddnAlerte)) return '';
+  const o=rdvInfo(patientKey(c)); let alerte=r.ddnAlerte||'', m='';
+  if(r.ddn){
+    if(!o.ddn){ o.ddn=r.ddn; m=` · 🎂 date de naissance ajoutée : ${fmtDate(r.ddn)}`; }
+    else if(o.ddn!==r.ddn) alerte=`date de naissance du rapport${r.date?' du '+fmtDate(r.date):''} : ${fmtDate(r.ddn)} ≠ fiche : ${fmtDate(o.ddn)}`+(alerte?' — '+alerte:'');
+  }
+  if(alerte){ o.ddnAlerte={txt:alerte, lue:r.ddn||'', date:r.date||'', le:today()}; m+=` · <b style="color:#c0392b">⚠️ date de naissance à vérifier</b> (${esc(alerte)})`; }
+  return m;
 }
 function applyPoly(r, fname){
   const who=`${esc(r.nom)} ${esc(r.prenom)}`;
