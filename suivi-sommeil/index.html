@@ -595,6 +595,19 @@ table.mini{flex:none}
 .fp-champ{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .fp-champ.fp-large{grid-column:1/-1}
 .fp-champ input,.fp-champ select,.fp-champ textarea{font-size:14px;color:var(--ink)}
+.fp-bloc.sp-bloc{display:block}.sp-bloc>summary{cursor:pointer}
+.sp-liste{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.sp-l{display:grid;grid-template-columns:28px 128px minmax(150px,1.1fr) minmax(160px,1.6fr) auto 28px;gap:6px;align-items:center;padding:5px 6px;border-radius:8px;background:color-mix(in srgb,var(--line) 30%,transparent)}
+.sp-l.sp-futur{opacity:.75;border:1px dashed var(--line);background:transparent}.sp-l.sp-lect{background:transparent;font-style:italic}
+.sp-n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--accent,#3f62b5);color:#fff;font-size:12px;font-weight:700}
+.sp-l input[type=date]{font-size:12.5px;padding:3px 4px}.sp-lib{font-weight:600;font-size:13px}.sp-tag{font-size:11px;font-weight:500;color:var(--muted)}
+.sp-note{width:100%;font-size:12.5px;padding:4px 6px}
+.sp-cp{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;white-space:nowrap}.sp-cp input{width:62px;font-size:12px;padding:2px 4px}.sp-cp input[data-sp-cf=code]{width:76px}.sp-cp select{font-size:12px;padding:2px}
+.sp-cp-vide{color:var(--muted)}.sp-fige input:disabled,.sp-fige select:disabled{background:transparent;border-color:transparent;color:var(--ink)}
+.sp-lieu{font-size:11px;padding:1px 6px;border-radius:9px;color:#fff;background:#1f3366}.sp-lieu.sp-PSG{background:#8a4f80}
+.sp-x{background:none;border:0;cursor:pointer;opacity:.45;font-size:14px}.sp-x:hover{opacity:1}
+.sp-ajout{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 4px;padding-top:6px;border-top:1px dashed var(--line)}.sp-ajout .sp-note{flex:1;min-width:200px;width:auto}
+@media (max-width:820px){.sp-l{grid-template-columns:28px 1fr 28px}.sp-l>*{grid-column:2}.sp-l>.sp-n{grid-column:1;grid-row:1}.sp-l>.sp-x{grid-column:3;grid-row:1}}
 .fp-bloc{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .fp-autre{font-size:12px}
 .fp-hist{margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}
@@ -3409,6 +3422,7 @@ function fichePatient(c){
       <span class="fp-sous">${[o.ddn?'né(e) le '+fmtDate(o.ddn)+(age!=null?` (${age} ans)`:''):'', !o.ddn&&o.age&&o.age.ans?`${o.age.ans} ans (au ${fmtDate(o.age.le)})`:'', o.ville&&o.ville!==o.adresse?esc(o.ville):'', o.tel?'📱 '+esc(o.tel):'', o.telFixe?'☎ '+esc(o.telFixe):''].filter(Boolean).join(' · ')}</span></div>
       <button class="fp-x fp-reg${ficheEditOuvert?' on':''}" id="fp-reglages" title="Modifier les informations du patient">⚙️</button><button class="fp-x" id="fp-fermer" title="Fermer (Échap)">✕</button></div>
     ${frisePatient(k)}
+    ${blocSuiviPasAPas(k)}
     ${vueFicheHTML(c, k, o, age, sev)}
     <details class="fp-edit" id="fp-edit"${ficheEditOuvert?' open':''}><summary>⚙️ Modifier les informations du patient <span class="hint">nom, prénom, dates, examen, statut, traitement, coordonnées…</span></summary>
     <div class="fp-grille">
@@ -3479,6 +3493,7 @@ function fichePatient(c){
   const nOuv=fond.querySelector('[data-note-ouvrir]'); if(nOuv) nOuv.onclick=()=>{ const f=fond.querySelector('.fp-notes-add'); f.hidden=!f.hidden; if(!f.hidden) f.querySelector('textarea').focus(); };
   const nAdd=fond.querySelector('[data-note-add]'); if(nAdd) nAdd.onclick=()=>{ const t=fond.querySelector('[data-note-t]').value.trim(), d=fond.querySelector('[data-note-d]').value; if(!t){ toast('Écrivez le commentaire'); return; }
     const r=rdvInfo(k); r.notes=[...(r.notes||[]), {id:uid(), date:estDate(d)?d:today(), src:fond.querySelector('[data-note-s]').value, txt:t}]; save(); toast('💬 Commentaire ajouté'); fichePatient(c); };
+  bindSuiviPasAPas(fond, k, ()=>{ render(); fichePatient(c); });
   fond.querySelectorAll('[data-hed]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); editerEvenementHist(k, b.dataset.hed, ()=>fichePatient(c)); });
   fond.querySelectorAll('[data-note-del]').forEach(b=>b.onclick=()=>{ if(!confirm('Supprimer ce commentaire ?')) return; const r=rdvInfo(k); r.notes=(r.notes||[]).filter(n=>n.id!==b.dataset.noteDel); save(); fichePatient(c); });
   const cbA=fond.querySelector('[data-alertes-pat]'); if(cbA) cbA.onchange=()=>{ rdvInfo(k).alertes=cbA.checked; save(); majBadgeAlertes(); toast(cbA.checked?'🔔 Alertes de suivi activées pour ce patient':'Alertes désactivées pour ce patient'); };
@@ -3658,6 +3673,101 @@ function traitementsActuels(){ const par=new Map(); for(const c of state.consult
   return new Map([...par].map(([k,c])=>[k,c.traitement])); }
 const trPPCouOAM = t => t==='PPC'||t==='OAM' ? t : '';
 // Fiche patient : historique des traitements (consultations datées + changements faits sur une consultation existante)
+// ===== Suivi pas à pas (fiche patient) : chaque venue du patient, ce qui a été fait ou changé, et sa ligne de comptabilité =====
+// Étapes = lignes de la comptabilité du patient (examen, annonce, 4 mois, annuelle, ponctuelles, actes ajoutés) + installation et
+// changements de traitement. Notes : state.rdv[k].etapes[id] ; date et compta écrites au même endroit que l'onglet Comptabilité.
+const ETAPES_AJOUT=[['ponct','🩺 Consultation ponctuelle'],['suivi4','⏱️ Consultation à 4 mois'],['suiviAn','📆 Consultation annuelle / renouvellement'],['annonce','📣 Annonce des résultats'],['install','🔧 Installation de l’appareil'],['consult','👤 Autre consultation'],['autre','➕ Autre acte']];
+function libEtape(a){
+  if(a.type==='PG' && a.id.startsWith('ex:')) return '🧪 Polygraphie ventilatoire';
+  if(a.type==='PSG' && a.id.startsWith('ex:')) return '🧪 Polysomnographie';
+  if(a.id==='annonce') return '📣 Annonce des résultats';
+  if(a.id==='suivi4') return '⏱️ Consultation à 4 mois';
+  if(a.id==='suiviAn') return '📆 Consultation annuelle';
+  if(a.id.startsWith('ponct:')) return '🩺 Consultation ponctuelle';
+  const arch={'suivi|Annuel':'📆 Consultation annuelle','suivi|4 mois':'⏱️ Consultation à 4 mois','annonce|Annonce':'📣 Annonce des résultats'}[a.type+'|'+a.sous]; if(arch) return arch;
+  return (a.type==='suivi'?'📆 ':a.type==='annonce'?'📣 ':a.type==='consult'?'👤 ':'➕ ')+(COMPTA_TYPES[a.type]||a.type)+(a.sous?' · '+a.sous:'');
+}
+const etapeFigee = a => !!(a.fige || moisClos(a.site, a.date) || (a.site==='PSG' && somnumLectureSeule()));
+function etapesPatient(k){
+  const o=(state.rdv||{})[k]||{}, N=o.etapes||{}, cs=state.consults.filter(x=>patientKey(x)===k);
+  const E=actesCompta().filter(a=>a.k===k).map(a=>({a, id:a.id, date:a.date, lib:libEtape(a), note:N[a.id]||''}));
+  const inst=estDate(o.installDate)?o.installDate:estDate(o.installation)?o.installation:'';
+  if(inst){ const p=(cs.find(x=>x.traitement==='PPC'&&x.prestataire)||{}).prestataire; E.push({id:'install', date:inst, lib:'🔧 Installation de l’appareil'+(p?' · '+p:''), note:N.install||'', sansCompta:true}); }
+  (o.trHist||[]).forEach((x,i)=>{ if(estDate(x.date)) E.push({id:'tr:'+i, date:x.date, lib:`🔄 Changement de traitement : ${x.de||'aucun'} → ${x.a||'aucun'}`, note:'', sansCompta:true, lecture:true}); });
+  return E.sort((x,y)=>x.date.localeCompare(y.date) || (x.a&&y.a?(x.a.d.rang??0)-(y.a.d.rang??0):0));
+}
+function blocSuiviPasAPas(k){
+  const E=etapesPatient(k); const T=today();
+  const cp=e=>{ if(e.sansCompta) return '<span class="sp-cp sp-cp-vide">—</span>';
+    const a=e.a; if(a.d.masque) return `<span class="sp-cp sp-cp-vide">retirée de la comptabilité <button class="small" data-sp-remettre title="Remettre cette ligne dans la comptabilité">↩️</button></span>`;
+    const fg=etapeFigee(a), dis=fg?' disabled':'', lieu=a.site==='PSG'?'Somnum':'PMB';
+    const mode=a.site==='PSG'?`<label>réglé <input data-sp-cf="regl" value="${esc(a.d.regl||'')}" placeholder="${esc(a.e.pRegl||'')}" inputmode="decimal"${dis}> €</label>
+      <select data-sp-cf="mode"${dis}><option value="">mode</option>${[...new Set([...modesPour(a.e.regl), a.e.mode].filter(Boolean))].map(m=>`<option${m===a.e.mode?' selected':''}>${esc(m)}</option>`).join('')}</select>`:'';
+    return `<span class="sp-cp${fg?' sp-fige':''}" title="${fg?(a.site==='PSG'&&somnumLectureSeule()?'Comptabilité Somnum : modifiable seulement sur l’ordinateur de référence':'Période clôturée : déverrouillez-la dans l’onglet Comptabilité pour modifier'):`Comptabilité ${lieu} — même donnée que l’onglet Comptabilité`}">💶 <b class="sp-lieu sp-${a.site}">${lieu}</b>${fg?'🔒':''}
+      <input data-sp-cf="code" value="${esc(a.d.code||'')}" placeholder="${esc(a.e.code||'code')}" size="7"${dis}>
+      <label>facturé <input data-sp-cf="fact" value="${esc(a.d.fact||'')}" placeholder="${esc(a.e.pFact||'')}" inputmode="decimal"${dis}> €</label>${mode}</span>`; };
+  const ligne=(e,i)=>{ const a=e.a, fg=a&&etapeFigee(a);
+    return `<div class="sp-l${e.date>T?' sp-futur':''}${e.lecture?' sp-lect':''}" data-sp="${esc(e.id)}">
+      <span class="sp-n" title="${a?esc(detailPassage(a)):''}">${a&&!a.d.masque?a.visite:'·'}</span>
+      <input type="date" data-sp-d value="${esc(e.date)}"${e.lecture||fg?' disabled':''} title="${fg?'Période clôturée':'Date de l’étape'}">
+      <span class="sp-lib">${esc(e.lib)}${e.date>T?' <span class="sp-tag">à venir</span>':''}</span>
+      ${e.lecture?'<span></span>':`<input class="sp-note" data-sp-note value="${esc(e.note)}" placeholder="Ce qui a été fait ou changé : réglages, masque, renouvellement, traitement…">`}
+      ${cp(e)}
+      ${e.lecture||(a&&a.id.startsWith('ex:'))||fg?'<span></span>':'<button class="sp-x" data-sp-suppr title="Supprimer cette étape (et sa ligne de comptabilité)">🗑️</button>'}
+    </div>`; };
+  return `<details class="fp-bloc sp-bloc" open><summary><b>📒 Suivi pas à pas</b> <span class="hint">${E.length} étape${E.length>1?'s':''} — chaque venue, ce qui a été décidé, et sa comptabilité</span></summary>
+    <div class="sp-liste">${E.length?E.map(ligne).join(''):'<p class="muted" style="margin:4px 0">Aucune étape datée pour l’instant.</p>'}</div>
+    <div class="sp-ajout"><b>➕ Ajouter une étape</b>
+      <input type="date" data-spa-d value="${T}"><select data-spa-t>${ETAPES_AJOUT.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>
+      <input class="sp-note" data-spa-n placeholder="Ce qui a été fait ou changé (facultatif)"><button class="primary small" data-spa-ok>Ajouter</button></div>
+    <div class="hint">La date et les cases 💶 sont les mêmes que dans l’onglet Comptabilité (une valeur grisée = proposition). L’examen se modifie dans « ⚙️ Modifier les informations ».</div></details>`;
+}
+// garde une ancienne annonce / 4 mois / annuelle comme étape à part (avec sa compta et sa note) avant d'en noter une nouvelle
+function archiverEtape(k, id){
+  const o=rdvInfo(k); if(!estDate(o[id])) return;
+  const ac={id:uid(), date:o[id], type:id==='annonce'?'annonce':'suivi', lib:id==='annonce'?'Annonce':id==='suivi4'?'4 mois':'Annuel'};
+  o.actes=[...(o.actes||[]), ac];
+  if(o.compta&&o.compta[id]){ o.compta['acte:'+ac.id]={...o.compta[id]}; delete o.compta[id]; }
+  if(o.etapes&&o.etapes[id]){ o.etapes['acte:'+ac.id]=o.etapes[id]; delete o.etapes[id]; }
+}
+function bindSuiviPasAPas(racine, k, apres){
+  const bloc=racine.querySelector('.sp-bloc'); if(!bloc) return;
+  const E=new Map(etapesPatient(k).map(e=>[e.id,e])), o=()=>rdvInfo(k);
+  const note=(id,v)=>{ const x=o(); x.etapes={...(x.etapes||{})}; if(v) x.etapes[id]=v; else delete x.etapes[id]; if(!Object.keys(x.etapes).length) delete x.etapes; };
+  bloc.querySelectorAll('[data-sp]').forEach(l=>{ const e=E.get(l.dataset.sp); if(!e) return; const a=e.a;
+    const n=l.querySelector('[data-sp-note]'); if(n) n.onchange=()=>{ note(e.id, n.value.trim()); save(); toast('Note enregistrée ✔'); };
+    const d=l.querySelector('[data-sp-d]'); if(d) d.onchange=()=>{ const v=d.value; if(!estDate(v)){ d.value=e.date; return; }
+      if(e.id==='install'){ o().installDate=v; save(); apres(); return; }
+      if(a){ if(!ecrireSourceActe(a,'date',v)) majActe(k, a.id, {date:v});
+        const nid=a.id.startsWith('ponct:')?'ponct:'+v:a.id;
+        if(nid!==a.id && o().etapes && o().etapes[a.id]){ note(nid, o().etapes[a.id]); note(a.id,''); }
+        save(); resignerActe(k, nid); apres(); } };
+    l.querySelectorAll('[data-sp-cf]').forEach(el=>el.onchange=()=>{ if(!a || etapeFigee(a)) return; const cf=el.dataset.spCf, v=el.value.trim();
+      const ch={...(cf==='code'?valeursCode(v, ((o().compta||{})[a.id])||{}):{[cf]:v}), aValider:false};
+      if('regl' in ch && reglNul(ch.regl)){ const m=ch.mode??a.e.mode; if(m && !MODES_SANS_REGL.includes(m)){ ch.mode=''; toast('Règlement à 0 € : choisissez ALD, CMU ou Exo'); } }
+      majActe(k, a.id, ch); apres(); });
+    const rm=l.querySelector('[data-sp-remettre]'); if(rm) rm.onclick=()=>{ majActe(k, a.id, {masque:false}); apres(); };
+    const x=l.querySelector('[data-sp-suppr]'); if(x) x.onclick=()=>{
+      if(!confirm(`Supprimer l’étape « ${e.lib.replace(/^\S+\s/,'')} » du ${fmtDate(e.date)}${a?' et sa ligne de comptabilité':''} ?`)) return;
+      const r=o();
+      if(e.id==='install'){ delete r.installDate; if(estDate(r.installation)) delete r.installation; }
+      else if(['annonce','suivi4','suiviAn'].includes(e.id)) r[e.id]='';
+      else if(e.id.startsWith('ponct:')) r.ponctuels=(r.ponctuels||[]).filter(y=>y!==e.id.slice(6));
+      else if(a && a.manuel) r.actes=(r.actes||[]).filter(y=>y.id!==a.manuel);
+      else return;
+      if(r.compta) delete r.compta[e.id]; note(e.id,''); save(); toast('Étape supprimée ✔'); apres(); };
+  });
+  const ok=bloc.querySelector('[data-spa-ok]'); if(ok) ok.onclick=()=>{
+    const d=bloc.querySelector('[data-spa-d]').value, t=bloc.querySelector('[data-spa-t]').value, nt=bloc.querySelector('[data-spa-n]').value.trim();
+    if(!estDate(d)){ toast('Indiquez la date de l’étape'); return; }
+    const r=o(); let id;
+    if(t==='ponct'){ if(!(r.ponctuels||[]).includes(d)) r.ponctuels=[...(r.ponctuels||[]), d].sort(); id='ponct:'+d; }
+    else if(['annonce','suivi4','suiviAn'].includes(t)){ if(estDate(r[t]) && r[t]!==d) archiverEtape(k, t); r[t]=d; id=t; }
+    else if(t==='install'){ r.installDate=d; id='install'; }
+    else { const ac={id:uid(), date:d, type:t, lib:''}; r.actes=[...(r.actes||[]), ac]; id='acte:'+ac.id; }
+    if(nt) note(id, nt);
+    save(); toast('Étape ajoutée ✔'+(t==='install'?'':' — sa ligne apparaît dans la comptabilité')); apres(); };
+}
 function blocTraitementsPatient(k){
   const cs=state.consults.filter(c=>patientKey(c)===k), o=(state.rdv||{})[k]||{}, parId=new Map(cs.map(c=>[c.id,c]));
   const E=[];
@@ -5377,7 +5487,7 @@ function ecrireSourceActe(a, cf, v){
   if(cf==='date'){ if(!estDate(v)) return false;
     if(cons){ cons.date=v; if(cons.poly&&cons.poly.date) cons.poly.date=v; }
     else if(['annonce','suivi4','suiviAn'].includes(a.id)) o[a.id]=v;
-    else if(a.id.startsWith('ponct:')){ const old=a.id.slice(6); o.ponctuels=(o.ponctuels||[]).map(x=>x===old?v:x); o.compta['ponct:'+v]={...d}; delete o.compta[a.id]; return true; }
+    else if(a.id.startsWith('ponct:')){ const old=a.id.slice(6); o.ponctuels=(o.ponctuels||[]).map(x=>x===old?v:x); o.compta['ponct:'+v]={...d}; delete o.compta[a.id]; if(o.etapes&&o.etapes[a.id]){ o.etapes['ponct:'+v]=o.etapes[a.id]; delete o.etapes[a.id]; } return true; }
     else if(a.manuel){ const x=(o.actes||[]).find(y=>y.id===a.manuel); if(x) x.date=v; }
     else return false;
     delete d.date; return true; }
