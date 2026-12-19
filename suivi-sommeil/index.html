@@ -410,6 +410,16 @@ select.sel-an.an-PSG{background:color-mix(in srgb,#d63384 14%,var(--card));color
 .opt-ajout>.btn,.opt-ajout>button{text-align:left;width:100%;box-sizing:border-box;display:block}
 .opt-ajout .sous{display:block;font-size:11px;font-weight:400;opacity:.75}
 .dossier-cr{border:1px dashed var(--line);border-radius:8px;padding:6px 8px;font-size:13px}
+.st-h2{margin:22px 0 8px;font-size:18px}.st-filtres{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:6px 0 10px}.st-filtres label{font-size:13px;display:flex;gap:6px;align-items:center}
+.st-compl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:6px 0 10px}.st-cp{position:relative;display:flex;justify-content:space-between;gap:6px;padding:6px 10px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:12.5px;overflow:hidden}
+.st-cp i{position:absolute;left:0;bottom:0;height:3px;width:var(--p);background:var(--accent,#3f62b5);border-radius:0 2px 2px 0}
+.st-sexe{margin:6px 0 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}.st-sexe summary{cursor:pointer}.st-sexe-l{display:flex;flex-wrap:wrap;gap:6px}
+.st-sx{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:2px 4px 2px 8px;font-size:12.5px}.st-sx button{padding:1px 7px}.st-sx button.on{outline:2px solid var(--accent,#3f62b5)}
+.st-croise td,.st-croise th{white-space:nowrap}.st-croise .st-bc{width:28%;min-width:120px}.st-croise .st-piste{display:block}.st-tot th,.st-tot td{border-top:2px solid var(--line);font-weight:600}
+.st-sig{font-weight:700;color:var(--ink)}.st-scroll{overflow-x:auto}.st-mat td{text-align:center}
+.st-svg{width:100%;max-width:760px;height:auto;display:block}.st-grid{stroke:var(--line);stroke-width:1}.st-ax{font-size:10.5px;fill:var(--muted)}.st-axl{font-weight:600;fill:var(--ink)}
+.st-reg{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 4;opacity:.6}.st-pt{stroke:var(--card);stroke-width:1.5;opacity:.85}.st-pt:hover{opacity:1;r:6}
+.st-leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;margin-top:4px}.st-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .st-tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}
 .st-tuile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .st-v{font-size:26px;font-weight:700;line-height:1.1}.st-l{font-weight:600;margin-top:2px}.st-s{font-size:12px;color:var(--muted,#6b7280);margin-top:4px}
@@ -2144,8 +2154,194 @@ function statsPatients(lieu, annee){
     const diag=tri.find(c=>num(c.iah)!=null)||tri[0], d=dateExamen(diag)||'';
     if(annee && d.slice(0,4)!==annee) continue;
     const o=(state.rdv||{})[k]||{}, age=estDate(o.ddn)&&estDate(d)?ageEntre(o.ddn,d):null;
-    L.push({k, iah:num(diag.iah), age, d, tr:trActuelDe(cs)||''}); }
+    const sx=sexePatient(k, diag.prenom||''), P=diag.poly||{}, S=suivis(k), der=f=>{ for(let i=S.length-1;i>=0;i--){ const v=f(S[i]); if(v!=null&&isFinite(v)) return v; } return null; };
+    const nv=v=>{ const x=num(v); return x==null||!isFinite(x)?null:x; };
+    L.push({k, nom:diag.nom, prenom:diag.prenom||'', iah:num(diag.iah), ido:nv(P.ido), age, d, tr:trActuelDe(cs)||'', sexe:sx.s, sexeSrc:sx.src,
+      imc:nv(o.imc)??nv(P.imc)??(nv(o.poids)&&nv(o.taille)?Math.round(nv(o.poids)/((nv(o.taille)/100)**2)*10)/10:null), poids:nv(o.poids)??nv(P.poids), cou:nv(o.cou)??nv(P.cou),
+      obs:der(x=>parseObs(x.obs)), iahRes:der(x=>nv(x.iahRes)), fuites:der(x=>nv(x.fuites)), lieu:diag.analyse==='PSG'?'PSG':'PG',
+      presta:(cs.find(c=>c.traitement==='PPC'&&c.prestataire)||{}).prestataire||'', adr:diag.adresseur||(cs.find(c=>c.adresseur)||{}).adresseur||''}); }
   return L;
+}
+/* ============ Sexe du patient : fiche (choisi à la main ou lu dans un compte rendu), sinon déduit du prénom ============ */
+const PRENOMS_F=new Set(`aaliyah abigail ada adele adelaide adeline adrienne agathe agnes aicha aida aimee aisha alba albane alexandra alexia alice alicia aline alisson alix_f allison amandine amel amelia amelie amina aminata amira amandine anabelle anais anastasia andrea_f andree angela angele angelina angelique anissa anita anna annabelle anne annette annick annie antoinette apolline ariane arielle armelle arlette assia astrid aude audrey augustine aurelia aurelie aurore ava axelle aya azilis barbara beatrice belinda benedicte berangere bernadette berthe betty blanche brigitte bruna capucine carine carla carmen carole caroline cassandra catherine cecile celeste celia celine chantal charlene charline charlotte chiara chloe christelle christiane christine cindy claire clara clarisse claudette claudine clemence clementine cloe colette coline colombe constance coralie corinne cynthia cyrielle dalila danielle daphne deborah delphine denise diana diane djamila dominique_f dora doriane dorothee edith eleonore elena eliane elisa elisabeth elise elodie eloise elsa emeline emilie emma emmanuelle estelle esther eugenie eva evelyne fabienne fadila farida fatima fatiha fatoumata fanny faustine florence floriane francine francoise frederique gabrielle gaelle genevieve georgette geraldine germaine ghislaine gilberte ginette gisele gwenaelle gwendoline habiba hafsa hajar halima hanane hawa helene heloise henriette hortense ines ingrid irene iris isabelle jacqueline jade jeanne jeannine jennifer jessica joelle johanna josephine josette josiane judith julia julie juliette justine karima karine katia kelly khadija lea leila lena leonie liliane lina linda lisa lise lola lorraine louane louisa louise luce lucie lucienne lucille ludivine lydia lydie madeleine maelle magali maggy malika manon marcelle margaux margot marguerite maria marianne marie marielle marina marine marion marjorie marlene marthe martine maryse maryline mathilde maud melanie melissa meryem micheline michele mireille monique morgane muriel myriam nadege nadia nadine naima nathalie nelly nicole nina noemie noelle nora oceane odette odile olivia ophelie paola pascale patricia paule paulette pauline penelope perrine pierrette rachel rebecca regine renee rita rolande rose roseline rosine roxane sabine sabrina salima salome samia samira sandra sandrine sara sarah segolene severine sihem simone sofia solange solene sonia sophie stephanie suzanne sylvie tatiana thais therese valentine valerie vanessa veronique victoire victoria violette virginie viviane wendy yasmina yasmine yolande yvette yvonne zahra zineb zoe zohra zora`.split(/\s+/).map(x=>x.replace(/_f$/,'')));
+const PRENOMS_M=new Set(`aaron abdel abdallah abdelkader abdellah abderrahmane abdou abdoulaye adam adel adrien ahmed alain alban albert alexandre alexis alfred ali alphonse amine anatole andre andy anis anthony antoine antonin armand arnaud arthur augustin aurelien axel aymeric baptiste basile bastien benjamin benoit bernard bertrand bilal boris brahim bruno brice bryan cedric charles christian christophe clement corentin cyril cyrille damien daniel david denis didier dimitri djamel driss dylan edgar edmond edouard eliott elie emile emilien emmanuel enzo eric erwan etienne eugene fabien fabrice farid fernand florent florian francis franck francois frederic gabriel gael gaetan gaston gauthier georges gerald gerard gilbert gilles gregoire gregory guillaume gustave guy hamid hassan henri herve hicham hippolyte hugo hugues ibrahim idriss ilyes ismael jacky jacques jean jeremie jeremy jerome joel johan johann jonathan jordan joseph julien jules justin karim kader kamel kevin khaled lahcen lambert laurent leo leon leonard lionel loic louis luc lucas lucien ludovic marc marcel marius martin mathieu mathis matthieu mattheo maurice maxime maximilien medhi mehdi michel mickael mohamed mohammed morgan mourad moussa mustapha nabil nicolas noel nordine norbert octave olivier omar oscar pascal patrice patrick paul philippe pierre quentin rachid rafael raphael raymond regis remi renaud rene richard robert robin rodolphe roger romain romuald ronan said salah sami samir samuel sebastien serge simon stephane sylvain tarek theo theodore thibault thibaut thierry thomas timothee tony tristan valentin victor vincent walid william xavier yacine yann yannick yassine yohan youcef youssef yves zakaria`.split(/\s+/));
+// prénoms portés par les deux sexes : jamais devinés
+const PRENOMS_MIXTES=new Set('alix camille claude dominique sacha lou charlie maxence ange andrea eden noa noam sasha yael yaelle morgan'.split(' '));
+const FIN_A_MASC=new Set('luca nicola joshua mustapha moussa issa yahya garcia sacha mattia andrea elia jonatha kosta'.split(' '));
+function sexeDuPrenom(prenom){
+  const p=normText(prenom||'').replace(/[^a-z\s-]/g,'').trim(); if(!p) return {s:'', sur:false};
+  const prem=p.split(/[\s-]+/)[0];
+  // prénom composé : le premier prénom décide (Jean-Marie → H, Marie-Laure → F)
+  if(PRENOMS_MIXTES.has(prem)) return {s:'', sur:false};
+  if(PRENOMS_F.has(prem)) return {s:'F', sur:true};
+  if(PRENOMS_M.has(prem)) return {s:'H', sur:true};
+  if(FIN_A_MASC.has(prem)) return {s:'H', sur:false};
+  if(/(ette|elle|ine|ienne|enne|anne|ia|a|ie|ee|ise|ence|ance|ude|ille|ylle)$/.test(prem)) return {s:'F', sur:false};
+  if(/(ien|ard|ert|ic|ick|ck|ain|aud|and|ent|on|el|il|im|id|ir|or|ur|us|os|o|ou|ois|as|is|in|an|en)$/.test(prem)) return {s:'H', sur:false};
+  return {s:'', sur:false};
+}
+// sexe retenu : fiche (à la main ou compte rendu) d'abord, sinon prénom
+function sexePatient(k, prenom){
+  const o=(state.rdv||{})[k]||{};
+  if(o.sexe==='F'||o.sexe==='H') return {s:o.sexe, src:o.sexeSrc==='rapport'?'compte rendu':'fiche'};
+  const d=sexeDuPrenom(prenom); return {s:d.s, src:d.s?(d.sur?'prénom':'prénom (deviné)'):''};
+}
+const LIB_SEXE={F:'Femme', H:'Homme'};
+// Poids, taille, IMC, tour de cou, sexe lus dans un compte rendu d'examen
+function mesuresDuRapport(text){
+  const n=normText(text||''), r={}, nb=x=>x?+String(x).replace(',','.'):null;
+  let m=n.match(/\bpoids\s*(?:\(kg\))?\s*:?\s*(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:kg)?/); if(m){ const v=nb(m[1]); if(v>=25&&v<=300) r.poids=v; }
+  m=n.match(/\btaille\s*(?:\(cm\))?\s*:?\s*(1[.,]\d{1,2}|\d{3})\s*(m\b|cm)?/); if(m){ let v=nb(m[1]); if(v<3) v=Math.round(v*100); if(v>=120&&v<=220) r.taille=v; }
+  m=n.match(/\b(?:imc|bmi|indice de masse corporelle)\s*(?:\(kg\/m2?\))?\s*:?\s*(\d{2}(?:[.,]\d{1,2})?)/); if(m){ const v=nb(m[1]); if(v>=12&&v<=80) r.imc=v; }
+  if(!r.imc && r.poids && r.taille) r.imc=Math.round(r.poids/((r.taille/100)**2)*10)/10;
+  m=n.match(/tour de cou\s*(?:\(cm\))?\s*:?\s*(\d{2}(?:[.,]\d)?)/); if(m){ const v=nb(m[1]); if(v>=25&&v<=70) r.cou=v; }
+  m=n.match(/\bsexe\s*:?\s*(homme|femme|masculin|feminin|m|f|h)\b/); if(m) r.sexe=/^(f|femme|feminin)$/.test(m[1])?'F':'H';
+  return r;
+}
+// Mesures d'un examen → consultation (c.poly) et dossier (valeurs les plus récentes) ; sexe repris s'il n'est pas déjà noté à la main
+function noterMesuresExamen(c, text, dateEx){
+  if(!c) return ''; const m=mesuresDuRapport(text); if(!Object.keys(m).length) return '';
+  const o=rdvInfo(patientKey(c)), d=dateEx||dateExamen(c)||c.date||today(), lu=[];
+  const {sexe, ...mes}=m;
+  if(Object.keys(mes).length){ c.poly={...(c.poly||{}), ...mes};
+    if(!o.mesuresLe || o.mesuresLe<=d){ Object.assign(o, mes); o.mesuresLe=d; } }
+  if(mes.poids) lu.push(`${String(mes.poids).replace('.',',')} kg`); if(mes.taille) lu.push(`${mes.taille} cm`); if(mes.imc) lu.push(`IMC ${String(mes.imc).replace('.',',')}`); if(mes.cou) lu.push(`cou ${mes.cou} cm`);
+  if(sexe && !(o.sexe && o.sexeSrc!=='rapport')){ o.sexe=sexe; o.sexeSrc='rapport'; lu.push(LIB_SEXE[sexe].toLowerCase()); }
+  return lu.length?` · ⚖️ ${lu.join(', ')}`:'';
+}
+const CLASSES_IMC=[['< 25 (normal)',0,25],['25–30 (surpoids)',25,30],['30–35 (obésité I)',30,35],['35–40 (obésité II)',35,40],['≥ 40 (obésité III)',40,200]];
+/* ============ Statistiques avancées : comparaisons, tableau croisé, nuage de points, tests ============ */
+// Test t de Student / Welch et corrélation : p-valeur par la fonction bêta incomplète régularisée
+function lnGamma(x){ const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5]; let y=x, t=x+5.5; t-=(x+.5)*Math.log(t); let s=1.000000000190015; for(const v of c) s+=v/++y; return -t+Math.log(2.5066282746310005*s/x); }
+function betaCF(a,b,x){ let qab=a+b, qap=a+1, qam=a-1, c=1, d=1-qab*x/qap; if(Math.abs(d)<1e-30) d=1e-30; d=1/d; let h=d;
+  for(let m=1;m<=200;m++){ const m2=2*m; let aa=m*(b-m)*x/((qam+m2)*(a+m2)); d=1+aa*d; if(Math.abs(d)<1e-30) d=1e-30; c=1+aa/c; if(Math.abs(c)<1e-30) c=1e-30; d=1/d; h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2)); d=1+aa*d; if(Math.abs(d)<1e-30) d=1e-30; c=1+aa/c; if(Math.abs(c)<1e-30) c=1e-30; d=1/d; const del=d*c; h*=del; if(Math.abs(del-1)<3e-7) break; } return h; }
+function betaInc(a,b,x){ if(x<=0) return 0; if(x>=1) return 1; const bt=Math.exp(lnGamma(a+b)-lnGamma(a)-lnGamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2)?bt*betaCF(a,b,x)/a:1-bt*betaCF(b,a,1-x)/b; }
+const pStudent = (t, df) => df>0 && isFinite(t) ? betaInc(df/2, .5, df/(df+t*t)) : null; // bilatéral
+function testWelch(a, b){ if(a.length<2||b.length<2) return null; const m=x=>x.reduce((s,v)=>s+v,0)/x.length, v=x=>{ const mm=m(x); return x.reduce((s,y)=>s+(y-mm)**2,0)/(x.length-1); };
+  const va=v(a)/a.length, vb=v(b)/b.length; if(va+vb===0) return null; const t=(m(a)-m(b))/Math.sqrt(va+vb), df=(va+vb)**2/(va*va/(a.length-1)+vb*vb/(b.length-1)); return pStudent(t, df); }
+const pChi1 = chi => { const x=Math.sqrt(chi)/Math.SQRT2, t=1/(1+0.3275911*x); return t*(0.254829592+t*(-0.284496736+t*(1.421413741+t*(-1.453152027+t*1.061405429))))*Math.exp(-x*x); }; // χ² à 1 ddl : p = erfc(z/√2)
+const fmtP = p => p==null?'':p<0.001?'p < 0,001':'p = '+String(Math.round(p*1000)/1000).replace('.',',');
+const sigP = p => p!=null && p<0.05;
+const fmtN = (x, d=1) => x==null||!isFinite(x)?'—':String(Math.round(x*10**d)/10**d).replace('.',',');
+function resume(vals){ const a=vals.filter(v=>v!=null&&isFinite(v)); if(!a.length) return {n:0}; const s=a.slice().sort((x,y)=>x-y), n=a.length, moy=a.reduce((t,v)=>t+v,0)/n;
+  const q=p=>{ const i=(n-1)*p, lo=Math.floor(i), hi=Math.ceil(i); return s[lo]+(s[hi]-s[lo])*(i-lo); };
+  return {n, moy, med:q(.5), q1:q(.25), q3:q(.75), min:s[0], max:s[n-1], et:n>1?Math.sqrt(a.reduce((t,v)=>t+(v-moy)**2,0)/(n-1)):0, vals:a}; }
+function pearson(P){ const n=P.length; if(n<3) return null; const mx=P.reduce((s,p)=>s+p[0],0)/n, my=P.reduce((s,p)=>s+p[1],0)/n;
+  let sxy=0,sxx=0,syy=0; for(const [x,y] of P){ sxy+=(x-mx)*(y-my); sxx+=(x-mx)**2; syy+=(y-my)**2; } if(!sxx||!syy) return null;
+  const r=sxy/Math.sqrt(sxx*syy), t=r*Math.sqrt((n-2)/Math.max(1e-12,1-r*r)); return {r, n, p:pStudent(t, n-2), pente:sxy/sxx, orig:my-sxy/sxx*mx}; }
+
+const trancheDe = (T, v) => { if(v==null) return null; const t=T.find(x=>v>=x[x.length-2]&&v<x[x.length-1]); return t?t[t.length===4?1:0]:null; };
+const STAT_VARS={
+  sexe:{lib:'Sexe', g:p=>p.sexe?LIB_SEXE[p.sexe]:null, ordre:['Femme','Homme']},
+  age:{lib:'Tranche d’âge', g:p=>trancheDe(TRANCHES_AGE,p.age), ordre:TRANCHES_AGE.map(x=>x[0])},
+  imc:{lib:'Classe d’IMC', g:p=>trancheDe(CLASSES_IMC,p.imc), ordre:CLASSES_IMC.map(x=>x[0])},
+  sev:{lib:'Sévérité au dépistage (IAH)', g:p=>trancheDe(TRANCHES_IAH,p.iah), ordre:TRANCHES_IAH.map(x=>x[1])},
+  tr:{lib:'Traitement actuel', g:p=>p.tr==='PPC'||p.tr==='OAM'?p.tr:p.tr?'Autre traitement':'Aucun', ordre:['PPC','OAM','Autre traitement','Aucun']},
+  presta:{lib:'Prestataire (patients sous PPC)', g:p=>p.tr==='PPC'?(p.presta||'Non renseigné'):null, ordre:[...PRESTATAIRES,'Non renseigné']},
+  obs:{lib:'Observance PPC', g:p=>p.obs==null?null:p.obs<2?'< 2 h':p.obs<4?'2 à 4 h':p.obs<6?'4 à 6 h':'≥ 6 h', ordre:['< 2 h','2 à 4 h','4 à 6 h','≥ 6 h']},
+  res:{lib:'IAH résiduel sous PPC', g:p=>p.iahRes==null?null:p.iahRes<5?'< 5 (contrôlé)':p.iahRes<10?'5 à 10':'≥ 10', ordre:['< 5 (contrôlé)','5 à 10','≥ 10']},
+  lieu:{lib:'Lieu de l’examen', g:p=>p.lieu==='PSG'?'Somnum (PSG)':'PMB (polygraphie)', ordre:['PMB (polygraphie)','Somnum (PSG)']},
+  annee:{lib:'Année du dépistage', g:p=>/^\d{4}$/.test(p.d.slice(0,4))?p.d.slice(0,4):null},
+  adr:{lib:'Médecin adresseur (12 premiers)', g:p=>p.adr||null, top:12},
+};
+const STAT_MES={
+  n:{lib:'Nombre de patients', type:'n'},
+  iah:{lib:'IAH au dépistage (/h)', v:p=>p.iah}, age:{lib:'Âge au dépistage (ans)', v:p=>p.age}, imc:{lib:'IMC (kg/m²)', v:p=>p.imc},
+  poids:{lib:'Poids (kg)', v:p=>p.poids}, cou:{lib:'Tour de cou (cm)', v:p=>p.cou}, ido:{lib:'IDO au dépistage (/h)', v:p=>p.ido},
+  obs:{lib:'Observance PPC (h/nuit)', v:p=>p.obs}, res:{lib:'IAH résiduel sous PPC (/h)', v:p=>p.iahRes}, fuites:{lib:'Fuites PPC (L/min)', v:p=>p.fuites},
+  obs4:{lib:'% observants PPC (≥ 4 h/nuit)', b:p=>p.obs==null?null:p.obs>=4}, res5:{lib:'% IAH résiduel < 5 sous PPC', b:p=>p.iahRes==null?null:p.iahRes<5},
+  ppc:{lib:'% sous PPC', b:p=>p.tr==='PPC'}, oam:{lib:'% sous OAM', b:p=>p.tr==='OAM'}, sev:{lib:'% IAH ≥ 30 (sévère)', b:p=>p.iah==null?null:p.iah>=30},
+  femmes:{lib:'% de femmes', b:p=>p.sexe?p.sexe==='F':null}, obese:{lib:'% IMC ≥ 30', b:p=>p.imc==null?null:p.imc>=30},
+};
+const STAT_NUM=['age','imc','poids','cou','iah','ido','obs','res','fuites'];
+Object.assign(viewStats, {v1:'sexe', v2:'', mes:'obs', fs:'', ftr:'', x:'imc', y:'iah', sexeVoir:false});
+function grouper(L, vk){ const V=STAT_VARS[vk], m=new Map(); for(const p of L){ const g=V.g(p); if(g==null) continue; (m.get(g)||m.set(g,[]).get(g)).push(p); }
+  let cles=[...m.keys()]; if(V.ordre) cles.sort((a,b)=>(V.ordre.indexOf(a)+1||99)-(V.ordre.indexOf(b)+1||99)||String(a).localeCompare(b)); else cles.sort((a,b)=>vk==='annee'?b.localeCompare(a):m.get(b).length-m.get(a).length);
+  if(V.top && cles.length>V.top){ const aut=cles.slice(V.top).flatMap(c=>m.get(c)); cles=cles.slice(0,V.top); m.set('Autres', aut); cles.push('Autres'); }
+  return cles.map(c=>[c, m.get(c)]); }
+function mesurer(G, mk){ const M=STAT_MES[mk];
+  if(M.type==='n') return {txt:String(G.length), val:G.length, n:G.length};
+  if(M.b){ const l=G.map(M.b).filter(x=>x!=null), k=l.filter(Boolean).length; return {txt:l.length?fmtN(k/l.length*100)+' %':'—', val:l.length?k/l.length*100:null, n:l.length, k}; }
+  const r=resume(G.map(M.v)); return {txt:r.n?fmtN(r.moy):'—', val:r.n?r.moy:null, n:r.n, r}; }
+function statsAvancees(L){
+  const V=viewStats; let F=L.filter(p=>(!V.fs||p.sexe===V.fs) && (!V.ftr||(V.ftr==='aucun'?!(p.tr==='PPC'||p.tr==='OAM'):p.tr===V.ftr)));
+  const opt=(o,v,vide)=>(vide?`<option value="">${vide}</option>`:'')+Object.entries(o).map(([k,x])=>`<option value="${k}"${k===v?' selected':''}>${esc(x.lib)}</option>`).join('');
+  // --- complétude des données
+  const nS=L.filter(p=>p.sexe).length, nImc=L.filter(p=>p.imc!=null).length, nObs=L.filter(p=>p.obs!=null).length, nRes=L.filter(p=>p.iahRes!=null).length, nPPC=L.filter(p=>p.tr==='PPC').length;
+  const pc=(a,b)=>b?fmtN(a/b*100,0)+' %':'—';
+  const compl=`<div class="st-compl">${[['⚧ Sexe connu',nS,L.length],['🎂 Âge',L.filter(p=>p.age!=null).length,L.length],['⚖️ IMC',nImc,L.length],['😴 Observance (patients PPC)',nObs,nPPC],['📉 IAH résiduel (patients PPC)',nRes,nPPC]].map(([l,a,b])=>`<span class="st-cp" title="${a} sur ${b}"><span>${l}</span><b>${pc(a,b)}</b><i style="--p:${b?a/b*100:0}%"></i></span>`).join('')}</div>`;
+  // --- comparaison femmes / hommes
+  const fem=L.filter(p=>p.sexe==='F'), hom=L.filter(p=>p.sexe==='H');
+  const ligneFH=mk=>{ const M=STAT_MES[mk], a=mesurer(fem,mk), b=mesurer(hom,mk); let p=null;
+    if(M.v) p=testWelch(fem.map(M.v).filter(x=>x!=null), hom.map(M.v).filter(x=>x!=null)); else if(M.b && a.n && b.n) p=pChi2x2(a.k, a.n-a.k, b.k, b.n-b.k);
+    return `<tr><th scope="row">${esc(M.lib)}</th><td>${a.txt}${M.type==='n'?'':` <span class="hint">(n=${a.n})</span>`}</td><td>${b.txt}${M.type==='n'?'':` <span class="hint">(n=${b.n})</span>`}</td><td class="${sigP(p)?'st-sig':'hint'}">${fmtP(p)}</td></tr>`; };
+  const tabFH=`<table class="st-t"><thead><tr><th></th><th scope="col">♀ Femmes</th><th scope="col">♂ Hommes</th><th scope="col" title="Test t de Welch (moyennes) ou χ² (pourcentages) ; en gras si p < 0,05">Différence</th></tr></thead><tbody>${['n','age','imc','iah','sev','ppc','oam','obs','obs4','res','res5','fuites'].map(ligneFH).join('')}</tbody></table>`;
+  // --- tableau croisé
+  const G1=grouper(F, V.v1), M=STAT_MES[V.mes];
+  let croise;
+  if(!V.v2){ const tot=mesurer(F, V.mes), mx=Math.max(1,...G1.map(([,g])=>mesurer(g,V.mes).val||0));
+    // test entre 2 groupes (ou chaque groupe contre le reste)
+    const pv=g=>{ const reste=F.filter(p=>!g.includes(p)); if(M.v) return testWelch(g.map(M.v).filter(x=>x!=null), reste.map(M.v).filter(x=>x!=null)); if(M.b){ const a=mesurer(g,V.mes), b=mesurer(reste,V.mes); return a.n&&b.n?pChi2x2(a.k,a.n-a.k,b.k,b.n-b.k):null; } return null; };
+    croise=`<table class="st-t st-croise"><thead><tr><th scope="col">${esc(STAT_VARS[V.v1].lib)}</th><th scope="col">Patients</th><th scope="col">${esc(M.lib)}</th>${M.v?'<th scope="col">Médiane [Q1–Q3]</th><th scope="col">Écart-type</th><th scope="col">Min–max</th>':''}<th scope="col" class="st-bc"></th><th scope="col" title="Comparaison de ce groupe avec tous les autres (Welch ou χ²)">vs autres</th></tr></thead><tbody>
+      ${G1.map(([c,g])=>{ const m=mesurer(g,V.mes), p=G1.length>1?pv(g):null; return `<tr><th scope="row">${esc(c)}</th><td>${g.length}${M.type==='n'?'':` <span class="hint">(${m.n} mesuré${m.n>1?'s':''})</span>`}</td><td><b>${m.txt}</b></td>${M.v?`<td>${m.r&&m.r.n?`${fmtN(m.r.med)} [${fmtN(m.r.q1)}–${fmtN(m.r.q3)}]`:'—'}</td><td>${m.r&&m.r.n>1?fmtN(m.r.et):'—'}</td><td>${m.r&&m.r.n?`${fmtN(m.r.min)}–${fmtN(m.r.max)}`:'—'}</td>`:''}
+        <td class="st-bc"><span class="st-piste"><span class="st-barre" style="width:${m.val!=null?Math.max(0,m.val)/mx*100:0}%"></span></span></td><td class="${sigP(p)?'st-sig':'hint'}">${fmtP(p)}</td></tr>`; }).join('')}
+      <tr class="st-tot"><th scope="row">Ensemble</th><td>${F.length}</td><td><b>${tot.txt}</b></td>${M.v?`<td>${tot.r&&tot.r.n?`${fmtN(tot.r.med)} [${fmtN(tot.r.q1)}–${fmtN(tot.r.q3)}]`:'—'}</td><td>${tot.r&&tot.r.n>1?fmtN(tot.r.et):'—'}</td><td>${tot.r&&tot.r.n?`${fmtN(tot.r.min)}–${fmtN(tot.r.max)}`:'—'}</td>`:''}<td></td><td></td></tr></tbody></table>`;
+  } else {
+    const G2=grouper(F, V.v2), cell=g=>{ const m=mesurer(g,V.mes); return m; };
+    const vals=G1.flatMap(([,a])=>G2.map(([,b])=>cell(a.filter(p=>b.includes(p))).val)).filter(v=>v!=null), mn=Math.min(...vals), mx=Math.max(...vals);
+    const fond=v=>v==null||mx===mn?'':`background:color-mix(in srgb,var(--accent,#3f62b5) ${Math.round(8+(v-mn)/(mx-mn)*42)}%,transparent)`;
+    croise=`<div class="st-scroll"><table class="st-t st-croise st-mat"><thead><tr><th scope="col">${esc(STAT_VARS[V.v1].lib)} ╲ ${esc(STAT_VARS[V.v2].lib)}</th>${G2.map(([c])=>`<th scope="col">${esc(c)}</th>`).join('')}<th scope="col">Ensemble</th></tr></thead><tbody>
+      ${G1.map(([c,a])=>`<tr><th scope="row">${esc(c)}</th>${G2.map(([c2,b])=>{ const g=a.filter(p=>b.includes(p)), m=cell(g); return `<td style="${fond(m.val)}" title="${esc(c)} × ${esc(c2)} : ${g.length} patient(s)${M.type==='n'?'':', '+m.n+' mesuré(s)'}"><b>${m.n||M.type==='n'?m.txt:'—'}</b>${M.type==='n'?'':` <span class="hint">n=${m.n}</span>`}</td>`; }).join('')}<td><b>${cell(a).txt}</b></td></tr>`).join('')}
+      <tr class="st-tot"><th scope="row">Ensemble</th>${G2.map(([,b])=>`<td><b>${cell(b).txt}</b></td>`).join('')}<td><b>${cell(F).txt}</b></td></tr></tbody></table></div>`;
+  }
+  // --- nuage de points
+  const nuage=(()=>{ const X=STAT_MES[V.x], Y=STAT_MES[V.y], P=F.map(p=>[X.v(p),Y.v(p),p]).filter(([x,y])=>x!=null&&y!=null&&isFinite(x)&&isFinite(y));
+    if(P.length<3) return `<p class="muted">Pas assez de patients avec ces deux valeurs (${P.length}).</p>`;
+    const W=560, H=300, g=44, xs=P.map(p=>p[0]), ys=P.map(p=>p[1]); let x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(0,...ys), y1=Math.max(...ys); if(x1===x0) x1=x0+1; if(y1===y0) y1=y0+1;
+    const pad=(x1-x0)*.05; x0-=pad; x1+=pad; y1+=(y1-y0)*.05;
+    const sx=v=>g+(v-x0)/(x1-x0)*(W-g-10), sy=v=>H-28-(v-y0)/(y1-y0)*(H-38), tk=(a,b)=>[...Array(5)].map((_,i)=>a+(b-a)*i/4);
+    const coul={F:'#c2417a', H:'#2f6fbf'}, st=pearson(P.map(p=>[p[0],p[1]]));
+    return `<svg viewBox="0 0 ${W} ${H}" class="st-svg" role="img" aria-label="Nuage de points ${esc(X.lib)} / ${esc(Y.lib)}">
+      ${tk(y0,y1).map(v=>`<line x1="${g}" x2="${W-10}" y1="${sy(v)}" y2="${sy(v)}" class="st-grid"/><text x="${g-6}" y="${sy(v)+4}" text-anchor="end" class="st-ax">${fmtN(v,v<10?1:0)}</text>`).join('')}
+      ${tk(x0,x1).map(v=>`<text x="${sx(v)}" y="${H-12}" text-anchor="middle" class="st-ax">${fmtN(v,v<10?1:0)}</text>`).join('')}
+      <text x="${W-10}" y="${H-1}" text-anchor="end" class="st-ax st-axl">${esc(X.lib)}</text><text x="${g}" y="10" class="st-ax st-axl">${esc(Y.lib)}</text>
+      ${st?`<line x1="${sx(x0)}" x2="${sx(x1)}" y1="${sy(st.orig+st.pente*x0)}" y2="${sy(st.orig+st.pente*x1)}" class="st-reg"/>`:''}
+      ${P.map(([x,y,p])=>`<circle cx="${sx(x)}" cy="${sy(y)}" r="4.5" fill="${coul[p.sexe]||'#8a8f99'}" class="st-pt"><title>${esc(p.nom)} ${esc(p.prenom)} — ${esc(X.lib)} : ${fmtN(x)} · ${esc(Y.lib)} : ${fmtN(y)}</title></circle>`).join('')}</svg>
+      <div class="st-leg"><span><i style="background:${coul.F}"></i>Femme</span><span><i style="background:${coul.H}"></i>Homme</span><span><i style="background:#8a8f99"></i>Sexe inconnu</span>
+      ${st?`<span class="${sigP(st.p)?'st-sig':''}">Corrélation r = ${fmtN(st.r,2)} (n = ${st.n}, ${fmtP(st.p)}) — ${Math.abs(st.r)<.1?'aucun lien':Math.abs(st.r)<.3?'lien faible':Math.abs(st.r)<.5?'lien modéré':'lien fort'}${Math.abs(st.r)<.1?'':st.r>0?' (les deux augmentent ensemble)':' (l’un baisse quand l’autre augmente)'}</span>`:''}</div>`; })();
+  // --- sexe à confirmer
+  const aVoir=L.filter(p=>!p.sexe||/deviné/.test(p.sexeSrc));
+  const sexeBloc=`<details class="st-sexe"${V.sexeVoir?' open':''}><summary>⚧ Sexe : <b>${fem.length}</b> femmes, <b>${hom.length}</b> hommes${L.length-nS?`, <b>${L.length-nS}</b> inconnu${L.length-nS>1?'s':''}`:''} <span class="hint">— ${aVoir.length} à confirmer (prénom inconnu ou deviné)</span></summary>
+    <p class="hint">Le sexe vient de la fiche (choisi à la main), du compte rendu (« Sexe : … »), sinon du prénom. Cliquez pour corriger : c’est enregistré dans la fiche.</p>
+    <div class="st-sexe-l">${aVoir.slice(0,80).map(p=>`<span class="st-sx" data-k="${esc(p.k)}"><b>${esc(p.nom)}</b> ${esc(p.prenom)} ${p.sexe?`<span class="hint">(${LIB_SEXE[p.sexe]} ?)</span>`:''}<button class="small${p.sexe==='F'?' on':''}" data-sx="F">♀</button><button class="small${p.sexe==='H'?' on':''}" data-sx="H">♂</button></span>`).join('')}${aVoir.length>80?`<span class="hint">… et ${aVoir.length-80} autres</span>`:''}</div></details>`;
+  const numOpt=v=>STAT_NUM.map(k=>`<option value="${k}"${k===v?' selected':''}>${esc(STAT_MES[k].lib)}</option>`).join('');
+  return `<h2 class="st-h2">🔬 Analyses détaillées</h2>
+    <div class="st-filtres"><label>Sexe <select data-stv="fs"><option value="">Tous</option><option value="F"${V.fs==='F'?' selected':''}>Femmes</option><option value="H"${V.fs==='H'?' selected':''}>Hommes</option></select></label>
+      <label>Traitement <select data-stv="ftr"><option value="">Tous</option>${['PPC','OAM'].map(t=>`<option${V.ftr===t?' selected':''}>${t}</option>`).join('')}<option value="aucun"${V.ftr==='aucun'?' selected':''}>Ni PPC ni OAM</option></select></label>
+      <span class="hint">${F.length} patient${F.length>1?'s':''} retenu${F.length>1?'s':''} (avec le lieu et l’année choisis en haut)</span></div>
+    ${compl}
+    ${sexeBloc}
+    <div class="st-grille">
+      <section class="st-carte st-large"><h3>🔀 Tableau croisé <span class="hint">— choisissez ce qu’on mesure et comment on regroupe</span></h3>
+        <div class="st-filtres"><label>Mesurer <select data-stv="mes">${opt(STAT_MES,V.mes)}</select></label><label>selon <select data-stv="v1">${opt(STAT_VARS,V.v1)}</select></label><label>croisé avec <select data-stv="v2">${opt(STAT_VARS,V.v2,'— rien —')}</select></label></div>
+        ${G1.length?croise:'<p class="muted">Aucune donnée pour ce regroupement.</p>'}
+        <p class="hint">Moyenne (ou pourcentage) par groupe ; « n » = patients pour qui la valeur est connue. Observance et IAH résiduel : dernier relevé PPC du patient. Écart en gras quand p &lt; 0,05.</p></section>
+      <section class="st-carte st-large"><h3>📈 Lien entre deux valeurs</h3>
+        <div class="st-filtres"><label>Horizontal <select data-stv="x">${numOpt(V.x)}</select></label><label>Vertical <select data-stv="y">${numOpt(V.y)}</select></label>
+          ${[['imc','iah','IMC → IAH'],['age','iah','Âge → IAH'],['iah','obs','IAH → observance'],['age','obs','Âge → observance'],['imc','res','IMC → IAH résiduel'],['obs','res','Observance → IAH résiduel']].map(([x,y,l])=>`<button class="chip${V.x===x&&V.y===y?' on':''}" data-stxy="${x}|${y}">${l}</button>`).join('')}</div>
+        ${nuage}</section>
+      <section class="st-carte st-large"><h3>♀ / ♂ Femmes et hommes</h3>${fem.length||hom.length?tabFH:'<p class="muted">Sexe inconnu pour tous les patients.</p>'}
+        <p class="hint">Sur les patients du lieu et de l’année choisis (sans les filtres ci-dessus).</p></section>
+    </div>`;
+}
+const pChi2x2 = (a,b,c,d) => { const n=a+b+c+d, r1=a+b, r2=c+d, c1=a+c, c2=b+d; if(!r1||!r2||!c1||!c2) return null; return pChi1(n*(a*d-b*c)**2/(r1*r2*c1*c2)); };
+function bindStatsAvancees(app){
+  app.querySelectorAll('[data-stv]').forEach(s=>s.onchange=()=>{ viewStats[s.dataset.stv]=s.value; renderStats(); });
+  app.querySelectorAll('[data-stxy]').forEach(b=>b.onclick=()=>{ const [x,y]=b.dataset.stxy.split('|'); viewStats.x=x; viewStats.y=y; renderStats(); });
+  const sx=app.querySelector('.st-sexe'); if(sx) sx.ontoggle=()=>{ viewStats.sexeVoir=sx.open; };
+  app.querySelectorAll('.st-sx [data-sx]').forEach(b=>b.onclick=()=>{ const o=rdvInfo(b.closest('.st-sx').dataset.k); o.sexe=b.dataset.sx; o.sexeSrc='main'; save(); viewStats.sexeVoir=true; renderStats(); });
 }
 function renderStats(){
   const app=document.getElementById('app');
@@ -2195,9 +2391,10 @@ function renderStats(){
         <table class="st-t"><thead><tr><th scope="col"></th><th scope="col">Patients</th><th scope="col">Âge moyen</th><th scope="col">Médiane</th></tr></thead><tbody>${ageTr}</tbody></table></section>
       <section class="st-carte st-large"><h3>Examens par mois (12 derniers mois)</h3>
         <div class="st-mois">${mois.map(m=>`<div class="st-col" title="${nomMois(m)} : ${exM[m]} examen${exM[m]>1?'s':''}"><span class="st-cn">${exM[m]||''}</span><span class="st-cb" style="height:${exM[m]/maxM*100}%"></span><span class="st-cl">${nomMois(m).slice(0,3)}<br>${m.slice(2,4)}</span></div>`).join('')}</div></section>
-    </div>`:'<p class="muted" style="margin-top:20px">Aucun patient pour ce lieu et cette période.</p>'}`;
+    </div>${statsAvancees(L)}`:'<p class="muted" style="margin-top:20px">Aucun patient pour ce lieu et cette période.</p>'}`;
   app.querySelectorAll('[data-st-lieu]').forEach(b=>b.onclick=()=>{ viewStats.lieu=b.dataset.stLieu; renderStats(); });
   app.querySelector('#st-annee').onchange=e=>{ viewStats.annee=e.target.value; renderStats(); };
+  bindStatsAvancees(app);
 }
 /* ============ Calendrier mensuel des examens ============ */
 // Lundi → dimanche ; chaque jour : patients (NOM Prénom) et IAH ; jours ouvrés incomplets (< 2 polygraphies) signalés comme sur « À faire »
@@ -3398,6 +3595,8 @@ function vueFicheHTML(c, k, o, age, sev){
     ${it('🩺','Médecin adresseur', c.adresseur?`<button class="lien-adr" data-adr="${esc(c.adresseur)}" title="Voir tous les patients adressés par ce médecin">${esc(c.adresseur)}</button>`:'')}
     ${it('📣','Annonce des résultats', estDate(o.annonce)?fmtDate(o.annonce):(c.traitement==='PPC'||c.traitement==='OAM'||o.annonce==='fait')?'faite <span class="muted">(date non notée)</span>':'')}
     ${it('📱','Téléphone', [o.tel&&tel(o.tel), o.telFixe&&'☎ '+tel(o.telFixe)].filter(Boolean).join(' · '))}
+    ${(()=>{ const sx=sexePatient(k, c.prenom); return it('⚧','Sexe', sx.s?LIB_SEXE[sx.s]+(sx.src&&sx.src!=='fiche'?` <span class="muted">(${esc(sx.src)})</span>`:''):''); })()}
+    ${it('⚖️','Poids · taille · IMC', [o.poids?String(o.poids).replace('.',',')+' kg':'', o.taille?o.taille+' cm':'', o.imc?'IMC '+String(o.imc).replace('.',','):'', o.cou?'cou '+o.cou+' cm':''].filter(Boolean).join(' · ')+(o.mesuresLe&&(o.poids||o.imc)?` <span class="muted">(${fmtDate(o.mesuresLe)})</span>`:''))}
     ${it('🎂','Date de naissance', o.ddn?fmtDate(o.ddn)+(age!=null?` <span class="muted">(${age} ans)</span>`:''):'')}
     ${it('✉️','E-mail', o.email?`<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>`:'')}
     ${it('🪪','N° de sécurité sociale', o.nir?esc(fmtNir(o.nir)):'')}
@@ -3441,6 +3640,11 @@ function fichePatient(c){
       ${champ('Téléphone fixe',`<input data-fr="telFixe" value="${esc(o.telFixe||'')}">`)}
       ${champ('E-mail',`<input type="email" data-fr="email" value="${esc(o.email||'')}" placeholder="pour lui écrire">`)}
       ${champ('Date de naissance',`<input type="date" data-fr="ddn" value="${esc(o.ddn||'')}">`)}
+      ${(()=>{ const d=sexeDuPrenom(c.prenom); return champ('Sexe',`<select data-fsexe><option value="">Automatique${d.s?' : '+LIB_SEXE[d.s]+(d.sur?'':' (deviné)'):' (prénom inconnu)'}</option><option value="F"${o.sexe==='F'?' selected':''}>Femme</option><option value="H"${o.sexe==='H'?' selected':''}>Homme</option></select>`); })()}
+      ${champ('Poids (kg)',`<input data-fr="poids" value="${esc(o.poids||'')}" inputmode="decimal">`)}
+      ${champ('Taille (cm)',`<input data-fr="taille" value="${esc(o.taille||'')}" inputmode="numeric">`)}
+      ${champ('IMC',`<input data-fr="imc" value="${esc(o.imc||'')}" inputmode="decimal" placeholder="calculé si poids et taille">`)}
+      ${champ('Tour de cou (cm)',`<input data-fr="cou" value="${esc(o.cou||'')}" inputmode="decimal">`)}
       ${champ('Annonce des résultats',`<input type="date" data-fr="annonce" value="${esc(estDate(o.annonce)?o.annonce:'')}">`)}
       ${champ('N° de sécurité sociale',`<input data-fr="nir" value="${esc(o.nir?fmtNir(o.nir):'')}" inputmode="numeric">`)}
       ${champ('Adresse',`<input data-fr="adresse" value="${esc(o.adresse||'')}" placeholder="N°, rue, code postal, ville">`,true)}
@@ -3480,7 +3684,9 @@ function fichePatient(c){
     c[f]=v; if(f==='commentaire') c.comDate=today(); save(); modifie=true;
     if(['statut','traitement','iah','info','nom','prenom'].includes(f)){ render(); modifie=false; fichePatient(c); }
   });
-  fond.querySelectorAll('[data-fr]').forEach(el=>el.onchange=()=>{ const f=el.dataset.fr; rdvInfo(k)[f]=f==='nir'?el.value.replace(/\D/g,''):el.value.trim(); save(); if(f==='nir') el.value=fmtNir(rdvInfo(k).nir); });
+  fond.querySelectorAll('[data-fr]').forEach(el=>el.onchange=()=>{ const f=el.dataset.fr, r=rdvInfo(k); r[f]=f==='nir'?el.value.replace(/\D/g,''):['poids','taille','imc','cou'].includes(f)?el.value.trim().replace(',','.'):el.value.trim(); save(); if(f==='nir') el.value=fmtNir(r.nir);
+    if(['poids','taille','imc','cou'].includes(f)){ r.mesuresLe=today(); if((f==='poids'||f==='taille') && num(r.poids) && num(r.taille)){ r.imc=String(Math.round(num(r.poids)/((num(r.taille)/100)**2)*10)/10); const i=fond.querySelector('[data-fr="imc"]'); if(i) i.value=r.imc; } } });
+  const fsx=fond.querySelector('[data-fsexe]'); if(fsx) fsx.onchange=()=>{ const r=rdvInfo(k); if(fsx.value){ r.sexe=fsx.value; r.sexeSrc='main'; } else { delete r.sexe; delete r.sexeSrc; } save(); };
   fond.querySelectorAll('[data-lieu]').forEach(b=>b.onclick=e=>{ e.preventDefault(); const a=b.dataset.lieu; if(lieuxExamens(k).includes(a)){ toast('Examen fait à '+LIB_ANALYSE[a]+' : ce lieu est noté d’office'); return; }
     const r=rdvInfo(k), l=new Set(r.lieux||[]); l.has(a)?l.delete(a):l.add(a); r.lieux=[...l]; if(!r.lieux.length) delete r.lieux; save(); modifie=true; render(); modifie=false; fichePatient(c); });
   bindIconesDocs(fond); bindTelesuivi(fond); bindPastillesPoly(fond, ()=>{ render(); fichePatient(c); });
@@ -6997,7 +7203,7 @@ function lireEml(brut){
 function rangerDocument(text, nom, ctx){
   const cible=ctx.cible;
   const type=classify(text);
-  if(type==='poly'){ const r=parsePolygraphie(text); if(!r.nom&&cible) Object.assign(r,cible); let m=applyPoly(r, nom); if(r.cid) m+=noterDdnExamen(state.consults.find(x=>x.id===r.cid), r); return m; }
+  if(type==='poly'){ const r=parsePolygraphie(text); if(!r.nom&&cible) Object.assign(r,cible); let m=applyPoly(r, nom); if(r.cid){ const cc=state.consults.find(x=>x.id===r.cid); m+=noterDdnExamen(cc, r)+noterMesuresExamen(cc, text, r.date); } return m; }
   if(type==='ppcliste') return applyListePPC(parseListePPC(text), nom).join('<br>');
   if(type==='consultliste'){ const rows=lignesVersConsultations(text, imp.annee); ctx.consult.push(...rows); return `📋 ${esc(nom)} : liste de ${rows.length} consultation(s) → à vérifier dans l'aperçu d'import.`; }
   const ox=parseOxyCapno(text);
@@ -7633,7 +7839,7 @@ function ddnLigneAge(orig, dateExam){
   if(new Set(ok.map(d=>d.iso)).size>1){ res.alerte=`plusieurs dates à côté de « Âge » (${ok.map(d=>fmtDate(d.iso)).join(', ')}) : non reprise`; return res; }
   res.ddn=ok[0].iso;
   // âge écrit sur la même ligne (avant la date) : doit concorder avec l'âge calculé à la date de l'enregistrement
-  const sansDates=ligne.replace(/\d{1,2}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*\d{4}/g,' '), a=sansDates.match(/[âaÂA]ge\D{0,6}(\d{1,3})(?!\d)/u);
+  const sansDates=ligne.replace(/\d{1,2}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*\d{4}/g,' '), a=sansDates.match(/(?<!\d)(\d{1,3})\s*ans\b/i)||sansDates.match(/[âaÂA]ge\D{0,12}(\d{1,3})(?!\d)(?!\s*(?:cm|kg))/u);
   if(a && estDate(dateExam)){ const calc=ageEntre(res.ddn, dateExam); if(Math.abs(calc-(+a[1]))>1) res.alerte=`âge écrit ${a[1]} ans, mais ${calc} ans d’après la date de naissance lue (${fmtDate(res.ddn)}) à la date de l’examen`; }
   return res;
 }
@@ -9721,7 +9927,7 @@ async function importerPoly(text, f, lien){
   if(r.cid && an){ const c=state.consults.find(x=>x.id===r.cid); if(c){ c.analyse=an; msg+=` · analyse : ${LIB_ANALYSE[an]}`;
     if(an==='PSG'){ comptaPSGAuto(c); msg+=' · 💶 comptabilité : PSG AMQP014'; } } }
   if(an==='PSG') msg=msg.replace(/Polygraphie de/,'Polysomnographie de');
-  if(r.cid){ const c=state.consults.find(x=>x.id===r.cid); if(c){ const o=rdvInfo(patientKey(c)); if(r.nir && !o.nir) o.nir=r.nir; msg+=noterDdnExamen(c, r); } }
+  if(r.cid){ const c=state.consults.find(x=>x.id===r.cid); if(c){ const o=rdvInfo(patientKey(c)); if(r.nir && !o.nir) o.nir=r.nir; msg+=noterDdnExamen(c, r)+noterMesuresExamen(c, text, r.date); } }
   save();
   if(r.cid) noterInformerImport(state.consults.find(x=>x.id===r.cid)); // fin de lecture : proposer de prévenir le patient
   if(r.cid && isPdf(f)){
