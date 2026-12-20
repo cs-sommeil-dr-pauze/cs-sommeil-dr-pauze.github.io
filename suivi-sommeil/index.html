@@ -411,6 +411,7 @@ select.sel-an.an-PSG{background:color-mix(in srgb,#d63384 14%,var(--card));color
 .opt-ajout .sous{display:block;font-size:11px;font-weight:400;opacity:.75}
 .dossier-cr{border:1px dashed var(--line);border-radius:8px;padding:6px 8px;font-size:13px}
 .nav-renouv{background:#e8590c!important;color:#fff!important;margin-left:6px}
+.imp-presta-tous{margin:6px 0;padding:6px 10px;border-radius:9px;background:color-mix(in srgb,var(--accent,#3b82f6) 8%,var(--card))}.imp-presta-tous select{margin-left:4px}
 .rn-bandeau{margin:8px 0 12px;padding:8px 12px;border:1px solid color-mix(in srgb,#e8590c 45%,var(--line));border-radius:12px;background:color-mix(in srgb,#e8590c 8%,var(--card))}.rn-bandeau summary{cursor:pointer}
 .rn-echue{color:var(--bad,#c0392b);font-weight:600}.rn-liste{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rn-p{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);cursor:pointer}.rn-p span{font-size:12px;color:var(--muted)}.rn-p.echue span{color:var(--bad,#c0392b);font-weight:600}
 .pm-choix{display:flex;flex-wrap:wrap;gap:8px}.pm-carte{display:flex;flex-direction:column;align-items:center;gap:2px;width:118px;padding:6px;border:2px solid var(--line);border-radius:10px;background:#fff;color:#222;cursor:pointer}
@@ -9623,6 +9624,9 @@ function renderImport(){
     <div class="card">
       <div class="toolbar" style="margin-top:0"><b>Aperçu — ${esc(imp.source)}</b><span class="muted">${R.length} ligne(s) lue(s) : ${nouvelles.length} nouvelle(s)${majs.length?`, ${majs.length} déjà dans le tableau (${aMaj.filter(r=>r.changes.length&&r.dupImp<0).length} à mettre à jour, ${aJour.length} déjà à jour)`:''}, ${doublons.length} doublon(s) potentiel(s)</span>
         <div class="spacer"></div><button id="imp-vider" title="Effacer l'aperçu pour recommencer">🗑 Vider l'aperçu</button><button id="imp-all">Tout cocher / décocher</button>${nAVerif?`<button class="primary imp-surs" id="imp-surs" ${nSur?'':'disabled'} title="Importe les lignes cochées qui ne demandent aucune vérification ; les ${nAVerif} ligne(s) marquée(s) ⚠️ restent dans l’aperçu pour être vérifiées">✅ Importer les ${nSur} ligne(s) sûre(s)</button>`:''}<button class="${nAVerif?'':'primary'}" id="imp-go">Importer les ${nSel} ligne(s) cochée(s)</button></div>
+      ${R.some(r=>r._presta)?(()=>{ const ps=[...new Set(R.filter(r=>r._presta).map(r=>r.prestataire||r._presta.source))], cur=ps.length===1?ps[0]:'';
+        return `<p class="imp-presta-tous">🏥 Prestataire identifié : <b>${ps.map(esc).join(', ')}</b> — si ce n'est pas le bon, changez-le pour toute la liste :
+          <select id="imp-presta-tous">${cur?'':'<option value="">— plusieurs —</option>'}${[...new Set([...PRESTATAIRES,...ps])].map(p=>`<option${p===cur?' selected':''}>${esc(p)}</option>`).join('')}</select></p>`; })():''}
       ${nAVerif?`<p class="imp-bandeau-av">⚠️ <b>${nAVerif} ligne(s) à vérifier</b> (marquées ⚠️ : patient qui ressemble à un autre, doublon, nom ou date non lus…). <b>✅ Importer les lignes sûres</b> importe tout le reste et garde ces lignes ici pour les vérifier ensuite.</p>`:''}<p class="hint">Vérifiez et corrigez si besoin avant d'importer (surtout après lecture d'une capture : les IAH surlignés en jaune ont peut-être perdu leur virgule). Seules les lignes cochées sont importées.</p>
     </div>
     ${aMaj.length?`
@@ -9667,6 +9671,7 @@ function renderImport(){
   });
   app.querySelectorAll('tbody').forEach(tb=>selectionRapide(tb, 'import', i=>R[+i].sel, (i,on)=>R[+i].sel=on, renderImport));
   app.querySelectorAll('[data-col]').forEach(cb=>cb.onchange=()=>{ imp.majCols[cb.dataset.col]=cb.checked; renderImport(); });
+  const pt=document.getElementById('imp-presta-tous'); if(pt) pt.onchange=()=>{ if(!pt.value) return; R.forEach(r=>{ if(r._presta){ r.prestataire=pt.value; r._presta.source=pt.value; } }); renderImport(); };
   const lt=document.getElementById('imp-lieu-tous'); if(lt) lt.onchange=()=>{ if(!lt.value) return; R.forEach(r=>{ if(r._presta) r.lieu=lt.value; }); renderImport(); };
   document.getElementById('imp-vider').onclick=()=>{ if(confirm('Vider l\'aperçu ? (rien n\'a encore été importé)')){ imp={rows:null, source:'', annee:imp.annee, msg:'', majCols:imp.majCols}; renderImport(); } };
   document.getElementById('imp-all').onclick=()=>{ const v=!R.every(r=>r.sel); R.forEach(r=>r.sel=v); renderImport(); };
