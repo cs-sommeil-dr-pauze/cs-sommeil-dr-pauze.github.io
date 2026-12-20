@@ -9564,13 +9564,11 @@ function renderImport(){
     else if(c){ const ch=[];
       if(c.traitement!=='PPC'||c.prestataire!==p.source) ch.push(`PPC ${esc(p.source)}`);
       if((c.statut||'rien')!=='termine') ch.push('Terminé');
-      if(r.iah && c.iah!==r.iah) ch.push(c.iah?`IAH initial ${esc(c.iah)} → <b>${esc(r.iah)}</b>`:`IAH initial ${esc(r.iah)}`);
-      if(!c.date && r.date) ch.push(`date ${fmtDate(r.date)}`);
-      quoi=`patient trouvé (${fmtDate(c.date)||'sans date'})${ch.length?' → '+ch.join(', '):''}`; }
-    else quoi=r.proche?'patient qui ressemble à un patient connu':'nouveau patient → ajouté (consultations + Patients PPC)';
+      if(r.iah && !c.iah) ch.push(`IAH initial ${esc(r.iah)} (manquait)`);
+      quoi=`patient trouvé → <b>fiche actualisée</b>${ch.length?' ('+ch.join(', ')+')':''} <span class="muted">· aucune consultation, aucune facturation</span>`; }
+    else quoi=r.proche?'patient qui ressemble à un patient connu : si c\'est le même, sa fiche sera actualisée':'<b>patient inconnu → ignoré</b> <span class="muted">(aucune ligne créée)</span>';
     quoi+=selChoix(r);
-    const lieuSel=`<label class="hint imp-lieu" title="Lieu de l’examen du patient : laissez « Je ne sais pas » si vous l’ignorez (rien n’est alors noté)">Examen : <select data-f="lieu">${[['?','Je ne sais pas'],['PG','PMB'],['PSG','Somnum']].map(([v,l])=>`<option value="${v}"${(r.lieu||'?')===v?' selected':''}>${l}</option>`).join('')}</select></label>`;
-    return `<span class="badge" style="background:color-mix(in srgb,${couleurPresta(p.source)} 18%,transparent);color:var(--ink)">${logoPresta(p.source)}${esc(p.source)}</span> ${quoi} ${lieuSel}<br><span class="muted">${bits.join(' · ')}</span>`;
+    return `<span class="badge" style="background:color-mix(in srgb,${couleurPresta(p.source)} 18%,transparent);color:var(--ink)">${logoPresta(p.source)}${esc(p.source)}</span> ${quoi}<br><span class="muted">${bits.join(' · ')}</span>`;
   };
   const actionAdr=r=>{ const c=r.maj?cMaj(r):null;
     return `<span class="badge" style="background:var(--info-soft);color:var(--info)">🩺 adresseur</span> ${!r.nom?'<b style="color:var(--warn)">indiquez le nom du patient (à gauche)</b>':c?`patient trouvé (${fmtDate(c.date)||'sans date'})${c.adresseur&&c.adresseur!==formaterAdresseur(r.adresseur)?` : ${esc(c.adresseur)} → <b>${esc(formaterAdresseur(r.adresseur))}</b>`:` → <b>${esc(formaterAdresseur(r.adresseur))}</b>`}`:r._adr.lecture?`nouveau patient → <b>ajouté</b> en « ${r._adr.couleur==='bleu'?'Terminé (annonce, contact Doctolib)':'Rien de fait (test du sommeil)'} » avec son médecin adresseur`:'patient absent du tableau → ajouté'}${r._adr.detail?`<br><span class="muted">${esc(r._adr.detail)}</span>`:''}`; };
@@ -9648,8 +9646,8 @@ function renderImport(){
     </div>`:''}
     ${nouvelles.length?`
     <div class="card">
-      <div class="toolbar" style="margin-top:0"><b>${agenda?'Nouvelles consultations et mises à jour':'Nouvelles consultations'} (${nouvelles.length})</b>${agenda?'<span class="hint">la colonne de droite indique ce qui sera fait pour chaque patient</span>':''}
-        ${R.some(r=>r._presta)?`<label class="hint" title="Lieu de l’examen pour tous les patients de la liste du prestataire (modifiable ensuite ligne par ligne)">Lieu de l’examen pour toute la liste : <select id="imp-lieu-tous"><option value="">— choisir —</option><option value="?">Je ne sais pas</option><option value="PG">PMB</option><option value="PSG">Somnum</option></select></label>`:''}</div>
+      <div class="toolbar" style="margin-top:0"><b>${nouvelles.every(r=>r._presta)?'🏥 Fiches patients à actualiser':agenda?'Nouvelles consultations et mises à jour':'Nouvelles consultations'} (${nouvelles.length})</b>${nouvelles.every(r=>r._presta)?'<span class="hint">capture d\'un portail de prestataire : seuls les paramètres de la fiche patient sont actualisés — <b>aucune consultation, aucune ligne de comptabilité</b>, patients inconnus ignorés</span>':agenda?'<span class="hint">la colonne de droite indique ce qui sera fait pour chaque patient</span>':''}
+        ${R.some(r=>r._presta)&&!nouvelles.every(r=>r._presta)?`<label class="hint" title="Lieu de l’examen pour tous les patients de la liste du prestataire (modifiable ensuite ligne par ligne)">Lieu de l’examen pour toute la liste : <select id="imp-lieu-tous"><option value="">— choisir —</option><option value="?">Je ne sais pas</option><option value="PG">PMB</option><option value="PSG">Somnum</option></select></label>`:''}</div>
       ${tableApercu(nouvelles,false)}
     </div>`:''}`:''}`;
   const drop=document.getElementById('imp-drop'), file=document.getElementById('imp-file');
@@ -9679,7 +9677,7 @@ function renderImport(){
   if(ex) ex.onclick=()=>{ doublons.forEach(r=>r.sel=false); renderImport(); };
   if(inc) inc.onclick=()=>{ doublons.forEach(r=>r.sel=true); renderImport(); };
   const lancerImport=async sures=>{
-    if(!imp.analyse){ const a=await demanderLieu('Ces consultations ont eu lieu à :'); if(!a) return; imp.analyse=a; }
+    if(!imp.analyse && !R.every(r=>r._presta)){ const a=await demanderLieu('Ces consultations ont eu lieu à :'); if(!a) return; imp.analyse=a; }
     let nN=0,nM=0;
     let nU=0, nC=0, nS=0, nP=0, nA=0, nSo=0; const ksSomnum=[], nPx=[];
     const an=imp.analyse||''; // import « PMB » ou « Somnum » : analyse notée sur les consultations ajoutées ou complétées
