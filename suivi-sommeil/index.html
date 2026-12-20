@@ -410,6 +410,9 @@ select.sel-an.an-PSG{background:color-mix(in srgb,#d63384 14%,var(--card));color
 .opt-ajout>.btn,.opt-ajout>button{text-align:left;width:100%;box-sizing:border-box;display:block}
 .opt-ajout .sous{display:block;font-size:11px;font-weight:400;opacity:.75}
 .dossier-cr{border:1px dashed var(--line);border-radius:8px;padding:6px 8px;font-size:13px}
+.nav-renouv{background:#e8590c!important;color:#fff!important;margin-left:6px}
+.rn-bandeau{margin:8px 0 12px;padding:8px 12px;border:1px solid color-mix(in srgb,#e8590c 45%,var(--line));border-radius:12px;background:color-mix(in srgb,#e8590c 8%,var(--card))}.rn-bandeau summary{cursor:pointer}
+.rn-echue{color:var(--bad,#c0392b);font-weight:600}.rn-liste{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rn-p{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);cursor:pointer}.rn-p span{font-size:12px;color:var(--muted)}.rn-p.echue span{color:var(--bad,#c0392b);font-weight:600}
 .pm-choix{display:flex;flex-wrap:wrap;gap:8px}.pm-carte{display:flex;flex-direction:column;align-items:center;gap:2px;width:118px;padding:6px;border:2px solid var(--line);border-radius:10px;background:#fff;color:#222;cursor:pointer}
 .pm-carte img{height:58px;max-width:104px;object-fit:contain}.pm-carte b{font-size:12.5px}.pm-carte span{font-size:11px;color:#666;white-space:normal;text-align:center;line-height:1.2}.pm-carte.on{border-color:var(--accent,#3f62b5);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent,#3f62b5) 35%,transparent)}
 .pm-autre{justify-content:center}.pm-autre input{width:100%;font-size:11.5px}.pm-masque{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.pm-masque input[data-mq=modele]{width:170px}.pm-avant{margin-top:6px}
@@ -1655,7 +1658,7 @@ body[data-page="compta"] #app > .toolbar:first-child,body[data-page="calendrier"
     <a href="#consultations" id="rub-patients" data-rub="patients" title="Consultations et calendrier des examens">👥 Patients</a>
     <a href="#ppc" id="rub-ttt" data-rub="ttt" title="Patients sous PPC, sous OAM et patients compliqués">🩺 Patients traités</a>
     <a href="#compta" id="nav-compta" title="Actes, facturation et règlements (PMB ou Somnum)">💶 Comptabilité</a>
-    <a href="#suivi" id="nav-suivi" title="Organisation du suivi : rappels à 4 mois et annuels, préparation des poses, parcours des patients">📞 Organisation du suivi</a>
+    <a href="#suivi" id="nav-suivi" title="Organisation du suivi : rappels à 4 mois et annuels, préparation des poses, parcours des patients">📞 Organisation du suivi<span class="nav-n nav-renouv" id="nav-renouv-n" hidden></span></a>
   </nav>
   <div class="spacer"></div>
   <div class="actions-entete">
@@ -1818,6 +1821,7 @@ function save(){
   // sauvegarde « en continu » dans le dossier (Drive) : écrite ~30 s après la dernière modification
   if(typeof sauvContinu==='function') sauvContinu();
   if(typeof majBadgeVerif==='function') majBadgeVerif(); // badge du bouton « 🔍 Vérifier »
+  if(typeof majBadgeRenouv==='function') majBadgeRenouv(); // fins de prescription PPC dans les 2 semaines
 }
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today = () => new Date().toISOString().slice(0,10);
@@ -4732,7 +4736,7 @@ function cellObs(v){ const h=parseObs(v); if(h==null) return '—'; return `<spa
 // Seuil de 24 L/min appliqué aux fuites du 95e centile (seuil ResMed)
 // Certains appareils (Philips, Sefam) donnent le 90e centile au lieu du 95e : il est alors signalé
 function cellFuites(v,seuil,pct){ const n=num(v); if(n==null) return '—'; const s=pct==90?' <span class="muted">(90e)</span>':''; return seuil?`<span class="${n<24?'val-ok':'val-warn'}">${esc(v)} L/min</span>${s}`:`${esc(v)} L/min`; }
-function cellP(v,pct){ return v!=null&&v!=='' ? `${esc(v)} cmH₂O${pct==90?' <span class="muted">(P90)</span>':''}` : '—'; }
+function cellP(v,pct){ return v!=null&&v!=='' ? `${esc(v)} cmH₂O${pct==90?' <span class="muted">(P90)</span>':pct==='moy'?' <span class="muted">(moy.)</span>':''}` : '—'; }
 
 /* ============ Vue 3 : fiche PPC d'un patient ============ */
 let viewHist = {sortKey:'date', sortDir:-1};
@@ -5242,7 +5246,26 @@ function bindVuesSuivi(app){
   app.querySelectorAll('[data-rappel]').forEach(sl=>sl.onchange=()=>{ state.reglages={...(state.reglages||{}), [sl.dataset.rappel==='suivi4'?'rappel4Jours':'rappelAnJours']:+sl.value}; save(); majBadgeAlertes(); renderSuivi(); });
 }
 const reglagesRappelHTML = () => `<span class="sv-regl" title="Quand le rappel apparaît, par rapport à la date de la visite">🔔 Rappel ${[['suivi4','4 mois'],['suiviAn','annuel']].map(([t,l])=>`${l} <select data-rappel="${t}">${[0,7,10,14,21,30,45,60].map(n=>`<option value="${n}"${n===delaiRappel(t)?' selected':''}>${n?n+' j avant':'le jour même'}</option>`).join('')}</select>`).join(' · ')}</span>`;
-function renderSuivi(){ return (viewSuivi.vue||'semaine')==='tableau' ? renderSuiviTableau() : renderSuiviVue(viewSuivi.vue||'semaine'); }
+function renderSuivi(){ const r=(viewSuivi.vue||'semaine')==='tableau' ? renderSuiviTableau() : renderSuiviVue(viewSuivi.vue||'semaine'); bandeauRenouv(); return r; }
+// Prescriptions de PPC à renouveler : fin dans les 14 prochains jours (ou déjà dépassée)
+const JOURS_RENOUV=14;
+function aRenouveler(){
+  const auj=today(), lim=plusJours(auj, JOURS_RENOUV), vus=new Set(), L=[];
+  for(const p of ppcPatients()){ if(vus.has(p.key)) continue; vus.add(p.key); const o=(state.rdv||{})[p.key]||{};
+    if(estDate(o.finPrescr) && o.finPrescr<=lim) L.push({k:p.key, nom:p.nom, prenom:p.prenom||'', presta:p.prestataire||'', fin:o.finPrescr, echue:o.finPrescr<auj}); }
+  return L.sort((a,b)=>a.fin.localeCompare(b.fin));
+}
+function majBadgeRenouv(){ const b=document.getElementById('nav-renouv-n'); if(!b) return; let L=[]; try{ L=aRenouveler(); }catch(e){ console.error(e); }
+  b.hidden=!L.length; b.textContent=L.length?'🔁 '+L.length:''; b.title=L.length?`${L.length} prescription(s) de PPC à renouveler dans les ${JOURS_RENOUV} jours${L.some(x=>x.echue)?' (dont des échues)':''}`:''; }
+function bandeauRenouv(){
+  const app=document.getElementById('app'); if(!app) return; app.querySelector('.rn-bandeau')?.remove(); const L=aRenouveler(); if(!L.length) return;
+  const d=document.createElement('details'); d.className='rn-bandeau'; d.open=!!viewSuivi.rnOuvert;
+  d.innerHTML=`<summary>🔁 <b>${L.length} prescription${L.length>1?'s':''} de PPC à renouveler</b> dans les ${JOURS_RENOUV} prochains jours${L.filter(x=>x.echue).length?` <span class="rn-echue">dont ${L.filter(x=>x.echue).length} déjà échue${L.filter(x=>x.echue).length>1?'s':''}</span>`:''}</summary>
+    <div class="rn-liste">${L.map(x=>`<button class="rn-p${x.echue?' echue':''}" data-rn="${esc(x.k)}" title="Ouvrir la fiche"><b>${esc(x.nom)}</b> ${esc(x.prenom)} <span>${x.echue?'échue le':'fin le'} ${fmtDate(x.fin)}</span>${x.presta?logoPresta(x.presta):''}</button>`).join('')}</div>`;
+  const ref=app.querySelector(':scope > .toolbar'); ref?ref.after(d):app.prepend(d);
+  d.ontoggle=()=>{ viewSuivi.rnOuvert=d.open; };
+  d.querySelectorAll('[data-rn]').forEach(b=>b.onclick=()=>{ const c=state.consults.filter(x=>patientKey(x)===b.dataset.rn).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0]; if(c) fichePatient(c); });
+}
 const jourCourt = d => { const x=new Date(d+'T12:00'); return x.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.',''); };
 const URL_QUESTIONNAIRE={PSG:'https://cs-sommeil-dr-pauze.github.io/', PG:'https://cs-sommeil-dr-pauze.github.io/questionnaire-polygraphie/'};
 function mailPatient(k, c){
@@ -7845,6 +7868,7 @@ const estRapportExamen = t => { const n=normText(t||'');
 function classify(text){
   const n=normText(text);
   if(estListeASD(text)) return 'asd';
+  if(estListeOdalys(text)) return 'odalys';
   if((n.match(/\bne\s*\(e\)\W{0,4}le\b|\bnee?\s+le\b/g)||[]).length>=2 && (n.match(/nb[a-z]{0,2}\s*\/?\s*h\b|\/\s*min/g)||[]).length>=2) return 'ppcliste';
   if(estListeBastide(text)) return 'bastide';
   // Rapport d'examen d'un patient (Noxturnal…) : ses lignes de valeurs (« MPJS 195 », « REM 123 ») ne sont pas des consultations
@@ -8109,6 +8133,23 @@ function parseListeBastide(text){
 // Une ligne par patient : PATIENT (NOM Prénom · « 49 ans · Ville » · téléphone fixe · portable) · SÉCU · TRAITEMENT (non repris)
 // · DERNIÈRE VISITE (visite du prestataire) · PRESCRIPTION (« Fin de prescription 02/03/2027 » ou « À renouveler »)
 // · TÉLÉSUIVI : moyennes d'observance (« 3h57 »), de fuites (l/min) et d'IAH (/h) dans des anneaux
+// Liste Odalys : NOM PRÉNOM · IMC · TRAITEMENT · INSTALLATION · DERNIÈRE INTER. · OBS · IAH (résiduel en gras, initial entre parenthèses) · PRESSION · FUITES · FIN DE PRESCR.
+function estListeOdalys(text){ const n=normText(text||''); return /derniere\s*inter/.test(n) && /fin\s*de\s*prescr/.test(n) && /installation/.test(n) && /\bobs\b/.test(n); }
+function parseListeOdalys(text){
+  const D='(\\d{2}\\s*[\\/.]\\s*\\d{2}\\s*[\\/.]\\s*\\d{4})', iso=x=>{ const m=(x||'').replace(/\s/g,'').match(/(\d{2})[\/.](\d{2})[\/.](\d{4})/); return m?`${m[3]}-${m[2]}-${m[1]}`:''; };
+  const RX=new RegExp(`^(.*?)\\s+(\\d{2}[.,]\\d{1,2})\\s+P\\s*P\\s*C\\b\\D*?${D}\\D*?${D}\\D*?(\\d{1,2}\\s*h\\s*\\d{2})(.*?)${D}`, 'i');
+  const L=(text||'').split(/\n/), out=[];
+  L.forEach((l,i)=>{ const m=l.replace(/\t/g,' ').match(RX); if(!m) return;
+    const nomTxt=m[1].replace(/n[ée]\.?e?\s*le\s*\d{2}\/\d{2}\/\d{4}/i,'').replace(/[^\p{L}' -]/gu,' ').replace(/\s+/g,' ').trim(); if(!nomTxt) return;
+    const {nom, prenom}=splitNomComplet(nomTxt); if(!nom || estNonPatient(nom, prenom)) return;
+    const reste=m[6]+' '+((L[i+1]||'').match(/^\s*\(([^)]*)\)\s*$/)?L[i+1]:''), nums=[], par=[];
+    for(const t of reste.matchAll(/\(\s*([^)]*)\)|(?<![\d.,])(-|\d+(?:[.,]\d+)?)(?![\d.,])/g)){ if(t[1]!=null) par.push(t[1]); else nums.push(t[2]); }
+    const v=x=>x&&x!=='-'?x.replace('.',','):'', imc=+m[2].replace(',','.');
+    out.push({nom, prenom, imc:imc>=12&&imc<=80?m[2].replace(',','.'):'', installation:iso(m[3]), derInter:iso(m[4]), obs:m[5].replace(/\s/g,'').toLowerCase(),
+      iahRes:v(nums[0]), iahIni:'', pression:v(nums[1]), fuites:v(nums[2]), finPrescr:iso(m[7]), presMoy:true});
+  });
+  return out;
+}
 function estListeASD(text){
   const n=normText(text||'');
   return (n.match(/derniere\s*visite/g)||[]).length>=2 && /moy\.?\s*(observance|fuite|iah)|telesuivi|fin de prescription|renouveler/.test(n);
@@ -8168,7 +8209,7 @@ function parseListeASD(mots){
 // Patients d'un portail prestataire -> lignes d'import (PPC, prestataire, « Terminé »)
 function lignesPresta(liste, presta){
   return liste.map(p=>({nom:p.nom, prenom:p.prenom, iah:p.iahIni||'', date:presta==='Bastide'?(p.installation||''):'', statut:'termine', traitement:'PPC', prestataire:presta, lieu:'?',
-    info:'', commentaire:'', _ocr:true, _presta:{source:presta, iahRes:p.iahRes||'', obs:p.obs||'', fuites:p.fuites||'', pression:p.pression||'', imc:p.imc||'', installation:p.installation||'', finPrescr:p.finPrescr||'', derInter:p.derInter||'', absent:!!p.absent, nir:p.nir||'', tel:p.tel||'', ddn:p.ddn||'', telFixe:p.telFixe||'', ville:p.ville||'', age:p.age||''}}));
+    info:'', commentaire:'', _ocr:true, _presta:{source:presta, iahRes:p.iahRes||'', obs:p.obs||'', fuites:p.fuites||'', pression:p.pression||'', imc:p.imc||'', installation:p.installation||'', finPrescr:p.finPrescr||'', derInter:p.derInter||'', presMoy:!!p.presMoy, absent:!!p.absent, nir:p.nir||'', tel:p.tel||'', ddn:p.ddn||'', telFixe:p.telFixe||'', ville:p.ville||'', age:p.age||''}}));
 }
 
 // Import d'une ligne de portail prestataire : consultation (créée ou complétée) + suivi PPC + fin de prescription / n° SS
@@ -8193,21 +8234,22 @@ function appliquerPresta(r){
   if(p.age && !o.ddn) o.age={ans:+p.age, le:today()};       // âge seul (sans date de naissance) : noté avec sa date
   if(p.derInter) o.derVisitePresta=p.derInter;              // dernière visite / intervention du prestataire
   if(p.ddn) o.ddn=p.ddn;
-  if(p.imc) o.imc=p.imc;
-  if(p.installation && !o.installation) o.installation=p.installation;
+  const dV=estDate(p.derInter)?p.derInter:today(); // les valeurs du portail datent de la dernière intervention du technicien
+  if(p.imc){ o.imc=String(p.imc).replace(',','.'); if(!o.mesuresLe || o.mesuresLe<=dV) o.mesuresLe=dV; }
+  if(estDate(p.installation)){ o.installation=p.installation; if(estDate(o.installDate)) o.installDate=p.installation; }
   if(p.iahRes || p.obs || p.fuites || p.pression || p.absent){
-    const list=state.ppc[key]=state.ppc[key]||[], d=today();
+    const list=state.ppc[key]=state.ppc[key]||[], d=dV;
     const com=`Portail ${presta}`+(presta==='ASD'?' — moyennes du télésuivi':'')+(p.absent?' — IAH sous PPC absent (pas de télésuivi)':'')+(p.derInter?` — dernière ${presta==='ASD'?'visite du prestataire':'intervention'} le ${fmtDate(p.derInter)}`:'');
     const ex=list.find(x=>x.date===d && (x.commentaire||'').startsWith('Portail'));
-    const v={iahRes:p.iahRes||'', obs:p.obs||'', fuites:p.fuites||'', ...(p.pression?{p95:p.pression}:{}), commentaire:com+(p.pression?' — pression affichée par le portail':'')};
+    const v={iahRes:p.iahRes||'', obs:p.obs||'', fuites:p.fuites||'', ...(p.pression?{p95:p.pression, ...(p.presMoy?{pPct:'moy'}:{})}:{}), commentaire:com+(p.pression?(p.presMoy?' — pression et fuites moyennes':' — pression affichée par le portail'):'')};
     if(ex) Object.assign(ex, v); else list.push({id:uid(), date:d, obsPct:'', p95:'', pPct:95, fuitesP95:'', fPct:95, ...v});
   }
   // état des lieux rangé avec les mails du prestataire (fiche : « Échanges avec le prestataire » et historique)
   const fp=p.finPrescr?(estDate(p.finPrescr)?'fin de prescription le '+fmtDate(p.finPrescr):'prescription : '+p.finPrescr):'';
   const det=[p.derInter?`Dernière visite du prestataire : ${fmtDate(p.derInter)}`:'', p.installation?`Installation : ${fmtDate(p.installation)}`:'',
-    p.obs?`Observance moyenne : ${p.obs}`:'', p.fuites?`Fuites moyennes : ${p.fuites} L/min`:'', p.iahRes?`IAH moyen sous PPC : ${p.iahRes} /h`:'', p.absent?'IAH sous PPC absent (pas de télésuivi)':'',
-    p.pression?`Pression : ${p.pression}`:'', fp?fp.charAt(0).toUpperCase()+fp.slice(1):''].filter(Boolean);
-  if(det.length){ const d=today(), etat={date:d, presta, objet:'État des lieux du portail (capture)', msg:det.join('\n'), etat:true};
+    p.obs?`Observance moyenne : ${p.obs}`:'', p.fuites?`Fuites moyennes : ${p.fuites} L/min`:'', p.iahRes?`IAH résiduel sous PPC : ${p.iahRes} /h`:'', p.absent?'IAH sous PPC absent (pas de télésuivi)':'',
+    p.pression?`Pression${p.presMoy?' moyenne':''} : ${p.pression} cmH₂O`:'', p.imc?`IMC : ${String(p.imc).replace('.',',')}`:'', fp?fp.charAt(0).toUpperCase()+fp.slice(1):''].filter(Boolean);
+  if(det.length){ const d=dV, etat={date:d, presta, objet:'État des lieux du portail (capture)', msg:det.join('\n'), etat:true};
     const i=(o.mails||[]).findIndex(m=>m.etat && m.date===d && m.presta===presta);
     o.mails=[...(o.mails||[])]; if(i>=0) o.mails[i]=etat; else o.mails.push(etat); }
   return true;
@@ -9297,6 +9339,12 @@ async function lireSourceImport(src, setP){
         for(const k of Object.keys(q)) if(!p[k] && q[k]) p[k]=q[k]; }
       return {rows:lignesPresta(liste,'ASD'), msg:`🏥 liste ASD : ${liste.length} patient(s) → état des lieux (dernière visite, moyennes du télésuivi) rangé avec les échanges du prestataire ; aucune consultation créée, patients inconnus ignorés`};
     }
+    if(typeP==='odalys'){
+      setP('Relecture agrandie de la liste…',0.5);
+      const liste=parseListeOdalys((await ocrDetail(src,setP,false,2)).texte), autre=parseListeOdalys(det.texte);
+      for(const q of autre){ const p=liste.find(x=>samePatient(x,q)); if(!p){ liste.push(q); continue; } for(const k of Object.keys(q)) if(!p[k] && q[k]) p[k]=q[k]; }
+      return {rows:lignesPresta(liste,'Odalys'), msg:`🏥 liste Odalys : ${liste.length} patient(s) → état des lieux à la date de la dernière intervention (IMC, installation, observance, IAH résiduel, pression et fuites moyennes, fin de prescription) ; aucune consultation créée`};
+    }
     if(typeP==='bastide' || typeP==='ppcliste'){
       setP('Relecture agrandie de la liste…',0.5);
       const t2=(await ocrDetail(src,setP,false,typeP==='bastide'?3:2)).texte; // Bastide : caractères plus petits
@@ -9717,7 +9765,7 @@ async function importFiles(files, opts={}){
       // listes Bastide / Helli Santé en capture : aperçu de la page d'import (ajout des patients + IAH sous PPC)
       // capture d'un tableau de consultations : lue par la page d'import (relecture des IAH et des cases colorées)
       else if(type==='consultliste' && isImage(f)){ listesPresta.push(f); importLog.lines.push(`📋 ${esc(f.name||'capture')} : tableau de consultations → vérifiez l'aperçu puis validez.`); }
-      else if((type==='ppcliste'||type==='bastide'||type==='asd') && isImage(f)){ listesPresta.push(f); importLog.lines.push(`🏥 ${esc(f.name||'capture')} : liste ${type==='bastide'?'Bastide':type==='asd'?'ASD':'Helli Santé'} → vérifiez l'aperçu puis validez.`); }
+      else if((type==='ppcliste'||type==='bastide'||type==='asd'||type==='odalys') && isImage(f)){ listesPresta.push(f); importLog.lines.push(`🏥 ${esc(f.name||'capture')} : liste ${type==='bastide'?'Bastide':type==='asd'?'ASD':type==='odalys'?'Odalys':'Helli Santé'} → vérifiez l'aperçu puis validez.`); }
       else if(type==='ppcliste') importLog.lines.push(...applyListePPC(parseListePPC(text), f.name||'capture'));
       else if(type==='consultliste'){ listeConsult={text, name:f.name||'capture d\'écran'}; importLog.lines.push(`📋 ${esc(listeConsult.name)} : liste de consultations → vérifiez l'aperçu puis validez.`); }
       else { // rapport PPC : valeurs dans la fiche PPC + fichier rangé dans les documents du patient
