@@ -2192,7 +2192,7 @@ function sexeDuPrenom(prenom){
 // sexe retenu : fiche (à la main ou compte rendu) d'abord, sinon prénom
 function sexePatient(k, prenom){
   const o=(state.rdv||{})[k]||{};
-  if(o.sexe==='F'||o.sexe==='H') return {s:o.sexe, src:o.sexeSrc==='rapport'?'compte rendu':'fiche'};
+  if(o.sexe==='F'||o.sexe==='H') return {s:o.sexe, src:o.sexeSrc==='rapport'?'compte rendu':o.sexeSrc==='nir'?'n° de sécu':'fiche'};
   const d=sexeDuPrenom(prenom); return {s:d.s, src:d.s?(d.sur?'prénom':'prénom (deviné)'):''};
 }
 const LIB_SEXE={F:'Femme', H:'Homme'};
@@ -2215,7 +2215,7 @@ function noterMesuresExamen(c, text, dateEx){
   if(Object.keys(mes).length){ c.poly={...(c.poly||{}), ...mes};
     if(!o.mesuresLe || o.mesuresLe<=d){ Object.assign(o, mes); o.mesuresLe=d; } }
   if(mes.poids) lu.push(`${String(mes.poids).replace('.',',')} kg`); if(mes.taille) lu.push(`${mes.taille} cm`); if(mes.imc) lu.push(`IMC ${String(mes.imc).replace('.',',')}`); if(mes.cou) lu.push(`cou ${mes.cou} cm`);
-  if(sexe && !(o.sexe && o.sexeSrc!=='rapport')){ o.sexe=sexe; o.sexeSrc='rapport'; lu.push(LIB_SEXE[sexe].toLowerCase()); }
+  if(sexe && !(o.sexe && !['rapport'].includes(o.sexeSrc))){ o.sexe=sexe; o.sexeSrc='rapport'; lu.push(LIB_SEXE[sexe].toLowerCase()); }
   return lu.length?` · ⚖️ ${lu.join(', ')}`:'';
 }
 const CLASSES_IMC=[['< 25 (normal)',0,25],['25–30 (surpoids)',25,30],['30–35 (obésité I)',30,35],['35–40 (obésité II)',35,40],['≥ 40 (obésité III)',40,200]];
@@ -3682,7 +3682,7 @@ function fichePatient(c){
       <div class="fp-av" aria-hidden="true">${esc(((c.nom||'?')[0]+((c.prenom||'')[0]||'')).toUpperCase())}</div>
       <div class="fp-hero-t"><div class="fp-nom">${esc(c.nom)} <span>${esc(c.prenom||'')}</span></div>
       <div class="fp-chips">${(()=>{ const ad=c.adresseur||(autres.find(x=>x.adresseur)||{}).adresseur; return ad?`<button class="fp-chip fp-chip-adr" data-adr="${esc(ad)}" title="Voir tous les patients adressés par ce médecin">🩺 ${esc(ad)} · ${patientsAdresseur(ad).length} patient${patientsAdresseur(ad).length>1?'s':''}</button>`:''; })()}${lieuxPatient(k).map(a=>`<span class="fp-chip fp-chip-lieu">${logoAnalyse(a)}${esc(LIB_ANALYSE[a])}</span>`).join('')}${c.iah?`<span class="fp-chip fp-chip-iah ${sev?sev.cls:''}">IAH <b>${esc(c.iah)}</b>${sev?' · '+esc(sev.label):''}</span>`:''}<span class="fp-chip fp-chip-st st-${st}">${esc((STATUTS.find(y=>y.v===st)||{}).label||'')}</span>${c.traitement?`<span class="fp-chip fp-chip-tt">${c.traitement==='PPC'?ICONE_PPC:c.traitement==='OAM'?ICONE_OAM:'💊'} ${esc(c.traitement)}</span>${c.prestataire&&c.traitement==='PPC'?`<span class="fp-chip fp-chip-presta">${logoPresta(c.prestataire)}${esc(c.prestataire)}</span>`:''}`:''}${aInformer(c)?'<span class="fp-chip fp-chip-inf">⚠ À informer</span>':''}</div>
-      <span class="fp-sous">${[o.ddn?'né(e) le '+fmtDate(o.ddn)+(age!=null?` (${age} ans)`:''):'', !o.ddn&&o.age&&o.age.ans?`${o.age.ans} ans (au ${fmtDate(o.age.le)})`:'', o.ville&&o.ville!==o.adresse?esc(o.ville):'', o.tel?'📱 '+esc(o.tel):'', o.telFixe?'☎ '+esc(o.telFixe):''].filter(Boolean).join(' · ')}</span></div>
+      <span class="fp-sous">${[o.ddn?'né(e) le '+fmtDate(o.ddn)+(age!=null?` (${age} ans)`:''):'', !o.ddn&&o.naisMois?`né(e) en ${o.naisMois.slice(5)}/${o.naisMois.slice(0,4)}`:'', !o.ddn&&o.age&&o.age.ans?`${o.age.ans} ans (au ${fmtDate(o.age.le)})`:'', o.ville&&o.ville!==o.adresse?esc(o.ville):'', o.tel?'📱 '+esc(o.tel):'', o.telFixe?'☎ '+esc(o.telFixe):''].filter(Boolean).join(' · ')}</span></div>
       <button class="fp-x fp-reg${ficheEditOuvert?' on':''}" id="fp-reglages" title="Modifier les informations du patient">⚙️</button><button class="fp-x" id="fp-fermer" title="Fermer (Échap)">✕</button></div>
     ${frisePatient(k)}
     ${blocSuiviPasAPas(k)}
@@ -8129,12 +8129,19 @@ function parseListeBastide(text){
   }
   return out;
 }
-/* ============ Liste de patients du portail ASD (capture d'écran) ============ */
-// Une ligne par patient : PATIENT (NOM Prénom · « 49 ans · Ville » · téléphone fixe · portable) · SÉCU · TRAITEMENT (non repris)
-// · DERNIÈRE VISITE (visite du prestataire) · PRESCRIPTION (« Fin de prescription 02/03/2027 » ou « À renouveler »)
-// · TÉLÉSUIVI : moyennes d'observance (« 3h57 »), de fuites (l/min) et d'IAH (/h) dans des anneaux
 // Liste Odalys : NOM PRÉNOM · IMC · TRAITEMENT · INSTALLATION · DERNIÈRE INTER. · OBS · IAH (résiduel en gras, initial entre parenthèses) · PRESSION · FUITES · FIN DE PRESCR.
-function estListeOdalys(text){ const n=normText(text||''); return /derniere\s*inter/.test(n) && /fin\s*de\s*prescr/.test(n) && /installation/.test(n) && /\bobs\b/.test(n); }
+function estListeOdalys(text){ const n=normText(text||''); return /derniere\s*inter/.test(n) && /fin\s*de\s*prescr/.test(n) && /installation/.test(n) && /\bobs\b/.test(n) && /\bimc\b/.test(n) && /pression/.test(n) && !/patient\s*tl|renou/.test(n); }
+function demanderPrestaListe(choix){
+  return new Promise(ok=>{
+    const fond=document.createElement('div'); fond.className='cr-modal';
+    fond.innerHTML=`<div class="cr-boite" style="width:min(440px,100%);text-align:center"><b style="font-size:16px">Cette liste vient de quel prestataire ?</b>
+      <div class="lieu-choix">${choix.map(p=>`<button class="lieu-b" data-p="${esc(p)}">${typeof logoPresta==='function'?logoPresta(p):''}<span>${esc(p)}</span></button>`).join('')}</div>
+      <button class="small" data-x>Annuler</button></div>`;
+    document.body.appendChild(fond);
+    const fin=v=>{ fond.remove(); ok(v); };
+    fond.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>fin(b.dataset.p)); fond.querySelector('[data-x]').onclick=()=>fin(null);
+  });
+}
 function parseListeOdalys(text){
   const D='(\\d{2}\\s*[\\/.]\\s*\\d{2}\\s*[\\/.]\\s*\\d{4})', iso=x=>{ const m=(x||'').replace(/\s/g,'').match(/(\d{2})[\/.](\d{2})[\/.](\d{4})/); return m?`${m[3]}-${m[2]}-${m[1]}`:''; };
   const RX=new RegExp(`^(.*?)\\s+(\\d{2}[.,]\\d{1,2})\\s+P\\s*P\\s*C\\b\\D*?${D}\\D*?${D}\\D*?(\\d{1,2}\\s*h\\s*\\d{2})(.*?)${D}`, 'i');
@@ -8149,6 +8156,19 @@ function parseListeOdalys(text){
       iahRes:v(nums[0]), iahIni:'', pression:v(nums[1]), fuites:v(nums[2]), finPrescr:iso(m[7]), presMoy:true});
   });
   return out;
+}
+/* ============ Liste de patients du portail ASD (capture d'écran) ============ */
+// Une ligne par patient : PATIENT (NOM Prénom · « 49 ans · Ville » · téléphone fixe · portable) · SÉCU · TRAITEMENT (non repris)
+// · DERNIÈRE VISITE (visite du prestataire) · PRESCRIPTION (« Fin de prescription 02/03/2027 » ou « À renouveler »)
+// · TÉLÉSUIVI : moyennes d'observance (« 3h57 »), de fuites (l/min) et d'IAH (/h) dans des anneaux
+// N° de sécurité sociale : sexe (1 = homme, 2 = femme), année et mois de naissance ; clé contrôlée (97 − n mod 97)
+function infoNIR(nir, age){
+  const v=String(nir||'').toUpperCase().replace(/\s/g,''); if(!/^[12]\d{5}[\dAB]\d{6}(\d{2})?$/.test(v)) return null;
+  if(v.length===15){ const n=BigInt(v.slice(0,13).replace('2A','19').replace('2B','18')); if(97n-(n%97n)!==BigInt(+v.slice(13))) return null; }
+  const yy=+v.slice(1,3), mm=+v.slice(3,5), an=new Date().getFullYear();
+  let annee=2000+yy; if(annee>an) annee-=100;
+  if(age && Math.abs((an-annee)-(+age))>1){ const a2=annee-100; if(Math.abs((an-a2)-(+age))<=1) annee=a2; else return {nir:v, sexe:v[0]==='1'?'H':'F', incoherent:true}; }
+  return {nir:v, sexe:v[0]==='1'?'H':'F', naisMois:mm>=1&&mm<=12?`${annee}-${String(mm).padStart(2,'0')}`:''};
 }
 function estListeASD(text){
   const n=normText(text||'');
@@ -8188,19 +8208,30 @@ function parseListeASD(mots){
     for(const m of G){ const l=lignes[lignes.length-1]; if(l && Math.abs(m.cy-l.cy)<hm*0.6) l.m.push(m); else lignes.push({cy:m.cy, m:[m]}); }
     lignes.forEach(l=>l.m.sort((x,y)=>x.x-y.x));
     const txt=l=>l.m.map(m=>m.s).join(' ');
-    const lnom=lignes.find(l=>l.m.some(m=>/^[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ'’-]{1,}$/u.test(m.s) && !/^(PATIENT|SÉCU|SECU)$/.test(m.s)));
+    const lage=lignes.find(l=>/\d{1,3}\s*ans\b/i.test(txt(l)));
+    const xG=lage?lage.m[0].x-hm*0.8:-Infinity; // bord gauche du texte du patient (l'avatar est à gauche)
+    // OCR : « CAR0L » → CAROL, « 1 » isolé dans un mot en lettres → I ; mots parasites (PATIENT, SÉCU, une seule lettre) ignorés
+    const motNom=w=>{ w=w.replace(/’/g,"'").replace(/^[^\p{L}]+|[^\p{L}]+$/gu,''); if(/\p{L}/u.test(w) && (w.match(/\d/g)||[]).length<=1) w=w.replace(/0/g,'O').replace(/1/g,'I'); return w; };
+    const estMotNom=w=>/^[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ'-]+$/u.test(w) && !/^(PATIENT|PATIENTS|SÉCU|SECU|PPC|TRAITEMENT|EN|COURS)$/.test(w);
+    const cand=lignes.filter(l=>(!lage || l.cy<lage.cy) && l.m.some(m=>m.x>=xG && estMotNom(motNom(m.s))));
+    const lnom=lage?cand[cand.length-1]:cand[0];
     if(!lnom) return;
-    const motsNom=lnom.m.map(m=>m.s.replace(/’/g,"'")).filter(w=>/^[\p{L}'-]{2,}$/u.test(w));
-    if(!motsNom.length) return;
+    let motsNom=lnom.m.filter(m=>m.x>=xG).map(m=>motNom(m.s)).filter(w=>/^[\p{L}'-]{2,}$/u.test(w));
+    const i0=motsNom.findIndex(estMotNom); if(i0<0) return; motsNom=motsNom.slice(i0);
     const {nom, prenom}=splitNomComplet(motsNom.join(' '));
     if(!nom || estNonPatient(nom, prenom)) return;
     let age='', ville='';
-    const lage=lignes.find(l=>/\d{1,3}\s*ans\b/i.test(txt(l)));
     if(lage){ const m=txt(lage).match(/(\d{1,3})\s*ans\b(.*)$/i); if(m){ age=m[1]; ville=m[2].replace(/^[^\p{L}]+/u,'').replace(/[^\p{L})]+$/u,'').trim(); } }
-    const tout=G.map(m=>m.s).join(' '), tels=[...tout.matchAll(/\+\s?33\s?(?:\(0\)\s?)?0?\s?([1-9](?:[\s.]?\d{2}){4})/g)].map(m=>('0'+m[1].replace(/\D/g,'')).replace(/(\d{2})(?=\d)/g,'$1 '));
+    const tout=G.map(m=>m.s).join(' ');
+    let tels=[...tout.matchAll(/\+\s?33\s?(?:\(0\)\s?)?0?\s?([1-9](?:[\s.]?\d{2}){4})(?!\d)/g)].map(m=>'0'+m[1].replace(/\D/g,''));
+    if(!tels.length) tels=[...tout.matchAll(/(?<![\d+])0([1-9](?:[\s.]?\d{2}){4})(?![\d])/g)].map(m=>'0'+m[1].replace(/\D/g,''));
+    tels=[...new Set(tels)].map(t=>t.replace(/(\d{2})(?=\d)/g,'$1 '));
     const telPortable=tels.find(t=>/^0[67]/.test(t))||'', telFixe=tels.find(t=>!/^0[67]/.test(t))||'';
-    const nir=G.map(m=>m.s).find(s=>/^\d{13}(\d{2})?$/.test(s))||'';
-    out.push({nom, prenom, age, ville, tel:telPortable||telFixe, telFixe:telPortable?telFixe:'', nir,
+    // n° de sécu : colonne entre le patient et la dernière visite ; parfois lu en plusieurs morceaux
+    const zs=B.filter(m=>m.x<a.d.x-hm && /^[\dAB ]+$/i.test(m.s) && m.cy<a.v.cy+hm*4).sort((x,y)=>x.cy-y.cy||x.x-y.x).map(m=>m.s).join(' ');
+    let ni=null; for(const c of zs.match(/[12][\dAB ]{12,22}/gi)||[]){ const v=c.replace(/\s/g,'').slice(0,15); ni=infoNIR(v,age)||infoNIR(v.slice(0,13),age); if(ni) break; }
+    const nir=ni&&!ni.incoherent?ni.nir:'';
+    out.push({nom, prenom, age, ville, tel:telPortable||telFixe, telFixe:telPortable?telFixe:'', nir, sexe:nir?ni.sexe:'', naisMois:nir?ni.naisMois:'',
       derInter:dv?iso(dv.s):'', finPrescr:df?iso(df.s):renouv?'à renouveler':'', obs:ob?ob.s.toLowerCase().replace(/^0(\d)/,'$1'):'', fuites:fu, iahRes:ia, iahIni:''});
   });
   return out;
@@ -8209,7 +8240,7 @@ function parseListeASD(mots){
 // Patients d'un portail prestataire -> lignes d'import (PPC, prestataire, « Terminé »)
 function lignesPresta(liste, presta){
   return liste.map(p=>({nom:p.nom, prenom:p.prenom, iah:p.iahIni||'', date:presta==='Bastide'?(p.installation||''):'', statut:'termine', traitement:'PPC', prestataire:presta, lieu:'?',
-    info:'', commentaire:'', _ocr:true, _presta:{source:presta, iahRes:p.iahRes||'', obs:p.obs||'', fuites:p.fuites||'', pression:p.pression||'', imc:p.imc||'', installation:p.installation||'', finPrescr:p.finPrescr||'', derInter:p.derInter||'', presMoy:!!p.presMoy, absent:!!p.absent, nir:p.nir||'', tel:p.tel||'', ddn:p.ddn||'', telFixe:p.telFixe||'', ville:p.ville||'', age:p.age||''}}));
+    info:'', commentaire:'', _ocr:true, _presta:{source:presta, iahRes:p.iahRes||'', obs:p.obs||'', fuites:p.fuites||'', pression:p.pression||'', imc:p.imc||'', installation:p.installation||'', finPrescr:p.finPrescr||'', derInter:p.derInter||'', presMoy:!!p.presMoy, absent:!!p.absent, nir:p.nir||'', tel:p.tel||'', ddn:p.ddn||'', telFixe:p.telFixe||'', ville:p.ville||'', age:p.age||'', sexe:p.sexe||'', naisMois:p.naisMois||''}}));
 }
 
 // Import d'une ligne de portail prestataire : consultation (créée ou complétée) + suivi PPC + fin de prescription / n° SS
@@ -8234,6 +8265,8 @@ function appliquerPresta(r){
   if(p.age && !o.ddn) o.age={ans:+p.age, le:today()};       // âge seul (sans date de naissance) : noté avec sa date
   if(p.derInter) o.derVisitePresta=p.derInter;              // dernière visite / intervention du prestataire
   if(p.ddn) o.ddn=p.ddn;
+  if((p.sexe==='F'||p.sexe==='H') && o.sexeSrc!=='main'){ o.sexe=p.sexe; o.sexeSrc='nir'; } // le n° de sécu fait foi (sauf choix manuel)
+  if(p.naisMois) o.naisMois=p.naisMois;                    // mois et année de naissance (n° de sécu)
   const dV=estDate(p.derInter)?p.derInter:today(); // les valeurs du portail datent de la dernière intervention du technicien
   if(p.imc){ o.imc=String(p.imc).replace(',','.'); if(!o.mesuresLe || o.mesuresLe<=dV) o.mesuresLe=dV; }
   if(estDate(p.installation)){ o.installation=p.installation; if(estDate(o.installDate)) o.installDate=p.installation; }
@@ -9343,7 +9376,9 @@ async function lireSourceImport(src, setP){
       setP('Relecture agrandie de la liste…',0.5);
       const liste=parseListeOdalys((await ocrDetail(src,setP,false,2)).texte), autre=parseListeOdalys(det.texte);
       for(const q of autre){ const p=liste.find(x=>samePatient(x,q)); if(!p){ liste.push(q); continue; } for(const k of Object.keys(q)) if(!p[k] && q[k]) p[k]=q[k]; }
-      return {rows:lignesPresta(liste,'Odalys'), msg:`🏥 liste Odalys : ${liste.length} patient(s) → état des lieux à la date de la dernière intervention (IMC, installation, observance, IAH résiduel, pression et fuites moyennes, fin de prescription) ; aucune consultation créée`};
+      const nb=normText(det.texte), presta=/odalys/.test(nb)?'Odalys':/bastide/.test(nb)?'Bastide':await demanderPrestaListe(['Odalys','Bastide']);
+      if(!presta) return {rows:[], msg:'Import de la liste annulé'};
+      return {rows:lignesPresta(liste,presta), msg:`🏥 liste ${presta} : ${liste.length} patient(s) → état des lieux à la date de la dernière intervention (IMC, installation, observance, IAH résiduel, pression et fuites moyennes, fin de prescription) ; aucune consultation créée`};
     }
     if(typeP==='bastide' || typeP==='ppcliste'){
       setP('Relecture agrandie de la liste…',0.5);
@@ -9765,7 +9800,7 @@ async function importFiles(files, opts={}){
       // listes Bastide / Helli Santé en capture : aperçu de la page d'import (ajout des patients + IAH sous PPC)
       // capture d'un tableau de consultations : lue par la page d'import (relecture des IAH et des cases colorées)
       else if(type==='consultliste' && isImage(f)){ listesPresta.push(f); importLog.lines.push(`📋 ${esc(f.name||'capture')} : tableau de consultations → vérifiez l'aperçu puis validez.`); }
-      else if((type==='ppcliste'||type==='bastide'||type==='asd'||type==='odalys') && isImage(f)){ listesPresta.push(f); importLog.lines.push(`🏥 ${esc(f.name||'capture')} : liste ${type==='bastide'?'Bastide':type==='asd'?'ASD':type==='odalys'?'Odalys':'Helli Santé'} → vérifiez l'aperçu puis validez.`); }
+      else if((type==='ppcliste'||type==='bastide'||type==='asd'||type==='odalys') && isImage(f)){ listesPresta.push(f); importLog.lines.push(`🏥 ${esc(f.name||'capture')} : liste ${type==='bastide'?'Bastide':type==='asd'?'ASD':type==='odalys'?'Bastide / Odalys':'Helli Santé'} → vérifiez l'aperçu puis validez.`); }
       else if(type==='ppcliste') importLog.lines.push(...applyListePPC(parseListePPC(text), f.name||'capture'));
       else if(type==='consultliste'){ listeConsult={text, name:f.name||'capture d\'écran'}; importLog.lines.push(`📋 ${esc(listeConsult.name)} : liste de consultations → vérifiez l'aperçu puis validez.`); }
       else { // rapport PPC : valeurs dans la fiche PPC + fichier rangé dans les documents du patient
