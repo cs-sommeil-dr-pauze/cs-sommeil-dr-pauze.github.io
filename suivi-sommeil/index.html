@@ -8178,17 +8178,12 @@ function appliquerPresta(r){
   if(r.choix==='nouveau') noterDistincts(r);
   const base=r.proche&&r.choix!=='nouveau'?state.consults.find(x=>x.id===r.proche):null;
   const lst=(base?rowsOf(base):rowsOf(r)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  let c=r.choix==='ligne'?null:lst[0];
-  const ident=lst[0]||{nom:r.nom.toUpperCase(), prenom:r.prenom};
-  // lieu de l'examen : PMB / Somnum si on le sait ; sinon « ? » (nouveau patient) ou inchangé (patient déjà connu)
-  const lieu=r.lieu==='PG'||r.lieu==='PSG'?r.lieu:'?';
-  if(!c){ c={id:uid(), date:r.date||'', nom:ident.nom, prenom:ident.prenom||'', iah:r.iah||'', analyse:lieu, info:'', statut:'termine', traitement:'PPC', prestataire:presta, commentaire:r.commentaire||''}; state.consults.push(c); }
-  else {
-    if(lieu!=='?') c.analyse=lieu;
-    if(!c.date && r.date) c.date=r.date;           // date d'installation seulement si la consultation n'a pas de date
-    if(r.iah) c.iah=r.iah;                           // IAH initial du prestataire
-    c.traitement='PPC'; c.prestataire=presta; c.statut='termine';
-  }
+  // Capture d'un portail prestataire = état des lieux à un instant T : jamais de nouvelle ligne de consultation,
+  // ni de lieu (PMB / Somnum), ni de date de consultation. Patient inconnu : non intégré (signalé à la fin de l'import).
+  const c=r.choix==='nouveau'?null:lst[0];
+  if(!c) return false;
+  if(r.iah && !c.iah) c.iah=r.iah;                   // IAH initial du prestataire, seulement s'il manque
+  c.traitement='PPC'; c.prestataire=presta; if((c.statut||'rien')==='rien') c.statut='termine';
   const key=patientKey(c), o=rdvInfo(key);
   if(p.finPrescr) o.finPrescr=p.finPrescr;
   if(p.nir) o.nir=p.nir;
@@ -8207,6 +8202,15 @@ function appliquerPresta(r){
     const v={iahRes:p.iahRes||'', obs:p.obs||'', fuites:p.fuites||'', ...(p.pression?{p95:p.pression}:{}), commentaire:com+(p.pression?' — pression affichée par le portail':'')};
     if(ex) Object.assign(ex, v); else list.push({id:uid(), date:d, obsPct:'', p95:'', pPct:95, fuitesP95:'', fPct:95, ...v});
   }
+  // état des lieux rangé avec les mails du prestataire (fiche : « Échanges avec le prestataire » et historique)
+  const fp=p.finPrescr?(estDate(p.finPrescr)?'fin de prescription le '+fmtDate(p.finPrescr):'prescription : '+p.finPrescr):'';
+  const det=[p.derInter?`Dernière visite du prestataire : ${fmtDate(p.derInter)}`:'', p.installation?`Installation : ${fmtDate(p.installation)}`:'',
+    p.obs?`Observance moyenne : ${p.obs}`:'', p.fuites?`Fuites moyennes : ${p.fuites} L/min`:'', p.iahRes?`IAH moyen sous PPC : ${p.iahRes} /h`:'', p.absent?'IAH sous PPC absent (pas de télésuivi)':'',
+    p.pression?`Pression : ${p.pression}`:'', fp?fp.charAt(0).toUpperCase()+fp.slice(1):''].filter(Boolean);
+  if(det.length){ const d=today(), etat={date:d, presta, objet:'État des lieux du portail (capture)', msg:det.join('\n'), etat:true};
+    const i=(o.mails||[]).findIndex(m=>m.etat && m.date===d && m.presta===presta);
+    o.mails=[...(o.mails||[])]; if(i>=0) o.mails[i]=etat; else o.mails.push(etat); }
+  return true;
 }
 
 /* ============ Consultations : lignes de tableau (capture d'écran, PDF, texte collé) ============ */
@@ -9291,7 +9295,7 @@ async function lireSourceImport(src, setP){
       const liste=parseListeASD(det.mots), autre=parseListeASD((await ocrDetail(src,setP,false,2)).mots);
       for(const q of autre){ const p=liste.find(x=>samePatient(x,q)); if(!p){ liste.push(q); continue; }
         for(const k of Object.keys(q)) if(!p[k] && q[k]) p[k]=q[k]; }
-      return {rows:lignesPresta(liste,'ASD'), msg:`🏥 liste ASD : ${liste.length} patient(s) sous PPC → ajoutés ou complétés (PPC, ASD, Terminé ; PMB / Somnum non renseigné), moyennes du télésuivi dans Patients PPC`};
+      return {rows:lignesPresta(liste,'ASD'), msg:`🏥 liste ASD : ${liste.length} patient(s) → état des lieux (dernière visite, moyennes du télésuivi) rangé avec les échanges du prestataire ; aucune consultation créée, patients inconnus ignorés`};
     }
     if(typeP==='bastide' || typeP==='ppcliste'){
       setP('Relecture agrandie de la liste…',0.5);
@@ -9302,7 +9306,7 @@ async function lireSourceImport(src, setP){
       const autre=typeP==='bastide'?parseListeBastide(det.texte):parseListePPC(det.texte);
       for(const p of liste){ const q=autre.find(x=>samePatient(x,p)); if(!q) continue;
         for(const k of ['iahIni','iahRes','installation','finPrescr','nir','obs']) if(!p[k] && q[k]) p[k]=q[k]; }
-      return {rows:lignesPresta(liste,presta), msg:`🏥 liste ${presta} : ${liste.length} patient(s) sous PPC → ajoutés ou complétés (PPC, ${presta}, Terminé), IAH sous PPC dans la page Patients PPC`};
+      return {rows:lignesPresta(liste,presta), msg:`🏥 liste ${presta} : ${liste.length} patient(s) → état des lieux rangé avec les échanges du prestataire ; aucune consultation créée, patients inconnus ignorés`};
     }
     if(ag.estAgenda){
       // 2e lecture sur le texte foncé seulement (les rayures colorées gênent la 1re), puis fusion sans doublon
@@ -9589,7 +9593,7 @@ function renderImport(){
   const lancerImport=async sures=>{
     if(!imp.analyse){ const a=await demanderLieu('Ces consultations ont eu lieu à :'); if(!a) return; imp.analyse=a; }
     let nN=0,nM=0;
-    let nU=0, nC=0, nS=0, nP=0, nA=0, nSo=0; const ksSomnum=[];
+    let nU=0, nC=0, nS=0, nP=0, nA=0, nSo=0; const ksSomnum=[], nPx=[];
     const an=imp.analyse||''; // import « PMB » ou « Somnum » : analyse notée sur les consultations ajoutées ou complétées
     // Lignes NON cochées mais correspondant à une consultation déjà présente : on complète quand même ses cases vides
     // « lignes sûres » : les lignes à vérifier sont mises de côté (rien n'est écrit pour elles) et restent dans l'aperçu
@@ -9609,7 +9613,7 @@ function renderImport(){
         if(an && !c.analyse){ c.analyse=an; fait=true; }
         if(fait) nU++; continue;
       }
-      if(r._presta){ nP++; appliquerPresta(r); continue; }
+      if(r._presta){ if(appliquerPresta(r)) nP++; else nPx.push(`${r.nom} ${r.prenom||''}`.trim()); continue; }
       if(r._somnum){ nSo++; const c=appliquerSomnum(r); if(c && (r._nouveau || r._somnum==='psg') && sansContactSomnum(patientKey(c))) ksSomnum.push(patientKey(c)); continue; }
       // fiche de rendez-vous Doctolib : médecin adresseur noté sur la consultation du patient (celle du jour si possible)
       if(r._adr){
@@ -9651,7 +9655,7 @@ function renderImport(){
       }
     }
     save();
-    importLog={done:true, lines:[`✅ ${nN} consultation(s) ajoutée(s), ${nM} complétée(s)${nU?`, ${nU} mise(s) à jour`:''}${nS?`, ${nS} date(s) de suivi notée(s) (page Patients PPC)`:''}${nSo?`, ${nSo} rendez-vous Somnum intégré(s) (lignes de comptabilité à valider)`:''}${nP?`, ${nP} patient(s) PPC du prestataire ajouté(s) ou mis à jour`:''}${nA?`, ${nA} médecin(s) adresseur(s) noté(s)`:''}${nC?`, ${nC} doublon(s) non importé(s) mais complété(s) (date, IAH… manquants)`:''} depuis « ${esc(imp.source)} ».`]};
+    importLog={done:true, lines:[`✅ ${nN} consultation(s) ajoutée(s), ${nM} complétée(s)${nU?`, ${nU} mise(s) à jour`:''}${nS?`, ${nS} date(s) de suivi notée(s) (page Patients PPC)`:''}${nSo?`, ${nSo} rendez-vous Somnum intégré(s) (lignes de comptabilité à valider)`:''}${nP?`, ${nP} état(s) des lieux du prestataire rangé(s) dans les fiches (aucune consultation créée)`:''}${nPx.length?`, ${nPx.length} patient(s) du portail non trouvé(s) et non intégré(s) : ${nPx.slice(0,8).join(', ')}${nPx.length>8?'…':''}`:''}${nA?`, ${nA} médecin(s) adresseur(s) noté(s)`:''}${nC?`, ${nC} doublon(s) non importé(s) mais complété(s) (date, IAH… manquants)`:''} depuis « ${esc(imp.source)} ».`]};
     if(garde.length){ garde.forEach(r=>{ r.sel=r._selAvant; delete r._selAvant; delete r._garde; }); imp.rows=garde; marquerDoublons(imp.rows);
       imp.msg=`✅ Lignes sûres importées. Il reste ${garde.length} ligne(s) à vérifier ci-dessous : corrigez-les, puis importez-les (ou videz l'aperçu).`; renderImport(); window.scrollTo(0,0); }
     else { imp={rows:null, source:'', annee:imp.annee, msg:'', analyse:''}; location.hash='consultations'; }
