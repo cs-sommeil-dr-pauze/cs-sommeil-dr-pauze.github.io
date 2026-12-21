@@ -412,6 +412,7 @@ select.sel-an.an-PSG{background:color-mix(in srgb,#d63384 14%,var(--card));color
 .dossier-cr{border:1px dashed var(--line);border-radius:8px;padding:6px 8px;font-size:13px}
 .nav-renouv{background:#e8590c!important;color:#fff!important;margin-left:6px}
 .imp-presta-tous{margin:6px 0;padding:6px 10px;border-radius:9px;background:color-mix(in srgb,var(--accent,#3b82f6) 8%,var(--card))}.imp-presta-tous select{margin-left:4px}
+.imp-memo{font-size:11px;color:var(--muted);margin-top:2px;max-width:260px}.imp-memo-bilan{margin-top:14px}
 .rn-bandeau{margin:8px 0 12px;padding:8px 12px;border:1px solid color-mix(in srgb,#e8590c 45%,var(--line));border-radius:12px;background:color-mix(in srgb,#e8590c 8%,var(--card))}.rn-bandeau summary{cursor:pointer}
 .rn-echue{color:var(--bad,#c0392b);font-weight:600}.rn-liste{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rn-p{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);cursor:pointer}.rn-p span{font-size:12px;color:var(--muted)}.rn-p.echue span{color:var(--bad,#c0392b);font-weight:600}
 .pm-choix{display:flex;flex-wrap:wrap;gap:8px}.pm-carte{display:flex;flex-direction:column;align-items:center;gap:2px;width:118px;padding:6px;border:2px solid var(--line);border-radius:10px;background:#fff;color:#222;cursor:pointer}
@@ -5568,7 +5569,7 @@ function comptaAutoActe(k, id, code, nature){
 // Rendez-vous lu dans l'agenda Doctolib de Somnum → fiche du patient + comptabilité (à valider)
 function appliquerSomnum(r){
   if(r.choix==='nouveau') noterDistincts(r);
-  const base=r.proche&&r.choix!=='nouveau'?state.consults.find(x=>x.id===r.proche):null;
+  const base=r.proche&&r.choix!=='nouveau'?state.consults.find(x=>x.id===r.proche):null; if(base) retenirAlias(r, base);
   const lst=(base?rowsOf(base):rowsOf(r)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   r._nouveau=!lst.length; // nom ajouté au tableau par cet import
   const ident=lst[0]||{nom:r.nom.toUpperCase(), prenom:r.prenom||''};
@@ -6740,7 +6741,7 @@ function groupesDoublons(){
     // Doublon probable : même date, date manquante, ou même IAH
     const probable=g.some((a,i)=>g.some((b,j)=>j>i && (a.date===b.date || !a.date || !b.date || (num(a.iah)!=null && num(a.iah)===num(b.iah)))));
     return {rows:g.slice().sort((a,b)=>nbInfos(b)-nbInfos(a)), probable, cle:g.map(c=>c.id).sort().join('+')};
-  }).filter(g=>!(state.distincts||[]).includes(g.cle));
+  }).filter(g=>!(state.distincts||[]).includes(g.cle) && !memoire().sig.has(sigGroupe(g.rows)));
 }
 const nbDoublons = () => groupesDoublons().filter(g=>g.probable).length;
 // PSG Somnum dont la ligne de comptabilité n'a pas de code
@@ -6793,7 +6794,7 @@ function majBadgeVerif(){
 function patientProche(r){
   if(!r.nom) return null;
   const dist=state.distincts||[], kr=motsTries(r.nom+' '+r.prenom), vus=new Set(); let best=null, sc=0;
-  for(const c of state.consults){ if(!c.nom) continue; const k=motsTries(c.nom+' '+c.prenom); if(k===kr || vus.has(k)) continue; vus.add(k);
+  for(const c of state.consults){ if(!c.nom) continue; const k=motsTries(c.nom+' '+c.prenom); if(k===kr || aliasMots(k)===aliasMots(kr) || vus.has(k)) continue; vus.add(k);
     if(dist.includes('proche:'+[kr,k].sort().join('#'))) continue;
     const memeNom=norm(c.nom)===norm(r.nom), memePrenom=!!r.prenom && norm(c.prenom)===norm(r.prenom);
     let v=0;
@@ -6816,7 +6817,7 @@ function noterDistincts(r){
 }
 function fusionner(rows, baseId){
   const base=rows.find(c=>c.id===baseId), autres=rows.filter(c=>c!==base), kb=patientKey(base);
-  for(const o of autres){
+  for(const o of autres){ if(sigLigne(o)!==sigLigne(base)) retenir('fus:'+sigLigne(o));
     for(const f of ['date','iah','info','traitement','prestataire','analyse','adresseur','adresseurDetail']) if(!base[f] && o[f]) base[f]=o[f];
     if((RANG[o.statut||'rien']||0)>(RANG[base.statut||'rien']||0)) base.statut=o.statut;
     if(o.commentaire && !(base.commentaire||'').includes(o.commentaire)) base.commentaire=[base.commentaire,o.commentaire].filter(Boolean).join(' · ');
@@ -6863,7 +6864,7 @@ function nomsProches(){
 }
 // « Même patient » : les lignes de l'un prennent l'écriture de l'autre
 function renommerPatient(de, vers){
-  const ko=patientKey(de.rows[0]);
+  const ko=patientKey(de.rows[0]); retenirAlias(de.rows[0], vers.rows[0]);
   de.rows.forEach(c=>{ c.nom=vers.nom; c.prenom=vers.prenom; });
   deplacerCles(ko, patientKey(vers.rows[0]));
 }
@@ -6876,7 +6877,7 @@ function fusionnerGroupe(g, card){
   const r=card.querySelector('input[type=radio]:checked'), base=rows.find(c=>r && c.id===r.value)||rows[0];
   fusionner(rows, base.id);
   const reste=g.rows.filter(c=>c===base || !rows.includes(c));
-  if(reste.length>1){ const cle=reste.map(c=>c.id).sort().join('+'); if(!(state.distincts||[]).includes(cle)) state.distincts=(state.distincts||[]).concat(cle); }
+  if(reste.length>1){ const cle=reste.map(c=>c.id).sort().join('+'); if(!(state.distincts||[]).includes(cle)) state.distincts=(state.distincts||[]).concat(cle); retenir('sig:'+sigGroupe(reste)); }
 }
 function renderDoublons(){
   const app=document.getElementById('app'), G=groupesDoublons(), prob=G.filter(g=>g.probable), autres=G.filter(g=>!g.probable), P=nomsProches(), D=discordances();
@@ -6949,7 +6950,7 @@ function renderDoublons(){
       const ids=new Set(d.rows.map(c=>c.id)); supprimerConsults(state.consults.filter(c=>ids.has(c.id))); save(); toast('Lignes supprimées ✔'); renderDoublons(); };
     const dp=card.querySelector('[data-ddn-prendre]'), dg=card.querySelector('[data-ddn-garder]');
     if(dp) dp.onclick=()=>{ const o=rdvInfo(d.k); o.ddn=d.lue; delete o.ddnAlerte; save(); toast(`🎂 Date de naissance : ${fmtDate(d.lue)} ✔`); renderDoublons(); };
-    if(dg) dg.onclick=()=>{ const o=rdvInfo(d.k); delete o.ddnAlerte; save(); toast('🎂 Date de naissance de la fiche conservée ✔'); renderDoublons(); };
+    if(dg) dg.onclick=()=>{ const o=rdvInfo(d.k); o.ddnVus=[...new Set([...(o.ddnVus||[]), o.ddnAlerte?.txt||'', d.lue?'ddn:'+d.lue:''].filter(Boolean))]; delete o.ddnAlerte; save(); toast('🎂 Date de naissance de la fiche conservée ✔'); renderDoublons(); };
     const rp=card.querySelector('[data-remplir]'); if(rp) rp.onclick=()=>{ const n=remplirPSG(); save(); toast(`💶 ${n} PSG Somnum complétée(s) en comptabilité ✔`); renderDoublons(); };
     card.querySelectorAll('[data-reunir]').forEach(b=>b.onclick=()=>{
       const vers=d.ecritures[+b.dataset.reunir], cbs=[...card.querySelectorAll('[data-ecr]')];
@@ -6957,11 +6958,17 @@ function renderDoublons(){
       if(avec.length<2){ toast('Cochez au moins deux écritures du même patient'); return; }
       const reste=d.ecritures.filter(e=>e===vers || !avec.includes(e)); // écritures décochées : autre patient, plus proposé avec celle-ci
       if(reste.length>1) state.distincts=(state.distincts||[]).concat('disc:fiches:'+reste.map(e=>e.k).sort().join('#'));
-      for(const e of avec){ if(e.k===vers.k) continue;
+      for(const e of avec){ if(e.k===vers.k) continue; retenirAlias(e, vers);
         state.consults.filter(c=>c.nom && patientKey(c)===e.k).forEach(c=>{ c.nom=vers.nom; c.prenom=vers.prenom; });
         deplacerCles(e.k, vers.k); }
       save(); toast(`Une seule fiche : ${vers.nom} ${vers.prenom} ✔`); renderDoublons(); });
   });
+  { const m=memoire(), n=m.alias.size+m.corr.size+m.dec.size+m.fus.size+m.sig.size+(state.distincts||[]).filter(x=>typeof x==='string'&&/^(proche:|disc:)/.test(x)).length;
+    if(n){ const p=document.createElement('p'); p.className='hint imp-memo-bilan';
+      p.innerHTML=`🧠 <b>${n} choix mémorisé${n>1?'s':''}</b> (même patient écrit autrement, patients différents, doublons fusionnés ou gardés, corrections et lignes décochées à l'import, discordances tranchées) : ils ne vous sont plus redemandés quand vous réimportez le même document. <button class="small" id="memo-oublier">Oublier ces choix</button>`;
+      app.appendChild(p);
+      p.querySelector('#memo-oublier').onclick=()=>{ if(!confirm('Oublier tous les choix mémorisés ? Les doublons, ressemblances et discordances déjà tranchés pourront être reproposés.')) return;
+        state.distincts=(state.distincts||[]).filter(x=>typeof x==='string' && !/^(alias:|corr:|decoche:|fus:|sig:|proche:|disc:)/.test(x)); save(); renderDoublons(); }; } }
   app.querySelector('#tous-prenoms').onchange=e=>{ viewDbl.tousPrenoms=e.target.checked; renderDoublons(); };
   const parProche=Object.fromEntries(P.map(p=>[p.cle,p]));
   app.querySelectorAll('[data-proche]').forEach(card=>{
@@ -6974,7 +6981,7 @@ function renderDoublons(){
         save(); toast(`Même consultation : fusionnée dans la fiche ${vers.nom} ${vers.prenom} ✔`); }
       else { // consultations différentes : la fiche est unique, et ses lignes ne sont plus proposées comme doublons entre elles
         const g=groupesDoublons().find(x=>x.rows.some(c=>ids.includes(c.id)));
-        if(g && g.rows.every(c=>ids.includes(c.id)) && !(state.distincts||[]).includes(g.cle)) state.distincts=(state.distincts||[]).concat(g.cle);
+        if(g && g.rows.every(c=>ids.includes(c.id)) && !(state.distincts||[]).includes(g.cle)){ state.distincts=(state.distincts||[]).concat(g.cle); retenir('sig:'+sigGroupe(g.rows)); }
         save(); toast(`Une seule fiche ${vers.nom} ${vers.prenom} — ${ids.length} consultations gardées ✔`); }
       renderDoublons();
     });
@@ -6987,7 +6994,7 @@ function renderDoublons(){
       const r=tr.querySelector('input[type=radio]'); if(!cb.checked && r.checked){ const autre=[...card.querySelectorAll('[data-inc]')].find(x=>x.checked); if(autre) autre.closest('tr').querySelector('input[type=radio]').checked=true; } r.disabled=!cb.checked;
       card.querySelector('[data-act=fus]').textContent=`🔀 Même consultation : fusionner les ${[...card.querySelectorAll('[data-inc]')].filter(x=>x.checked).length} lignes cochées`; });
     card.querySelector('[data-act=fus]').onclick=()=>{ if(fusionnerGroupe(g, card)===false) return; save(); toast('Lignes fusionnées ✔'); renderDoublons(); };
-    card.querySelector('[data-act=dist]').onclick=()=>{ state.distincts=(state.distincts||[]).concat(g.cle); save(); toast(`${g.rows.length} consultations distinctes gardées ✔`); renderDoublons(); };
+    card.querySelector('[data-act=dist]').onclick=()=>{ state.distincts=(state.distincts||[]).concat(g.cle); retenir('sig:'+sigGroupe(g.rows)); save(); toast(`${g.rows.length} consultations distinctes gardées ✔`); renderDoublons(); };
   });
   const ft=document.getElementById('fus-tout');
   if(ft) ft.onclick=()=>{
@@ -7792,7 +7799,26 @@ const capName = s => s.trim().toLowerCase().replace(/(^|[\s'-])(\p{L})/gu,(m,a,b
 // Même patient si « nom + prénom » est identique, quel que soit le découpage nom / prénom
 const nomComplet = s => norm(s).replace(/[-']/g,' ').replace(/\s+/g,' ');
 const motsTries = s => nomComplet(s).split(' ').filter(Boolean).sort().join(' ');
-const samePatient = (r,c) => !!(r.nom||r.prenom) && motsTries(r.nom+' '+r.prenom)===motsTries(c.nom+' '+c.prenom);
+// Mémoire des choix faits à l'import et dans « Vérifier » : ils ne sont plus redemandés quand le même document est réimporté
+//  alias:<écriture>=><écriture de la fiche>  même patient écrit autrement · corr:<ligne lue>=>{…}  correction faite dans l'aperçu
+//  decoche:<ligne lue>  ligne décochée · fus:<ligne>  ligne fusionnée dans une autre · sig:<lignes>  consultations gardées distinctes
+let memoCache={d:null};
+function memoire(){ const d=state.distincts||[]; if(memoCache.d===d && memoCache.n===d.length) return memoCache;
+  const m={d, n:d.length, alias:new Map(), corr:new Map(), dec:new Set(), fus:new Set(), sig:new Set()};
+  for(const x of d){ if(typeof x!=='string') continue;
+    if(x.startsWith('alias:')){ const i=x.indexOf('=>'); m.alias.set(x.slice(6,i), x.slice(i+2)); }
+    else if(x.startsWith('corr:')){ const i=x.indexOf('=>'); try{ m.corr.set(x.slice(5,i), JSON.parse(x.slice(i+2))); }catch(e){} }
+    else if(x.startsWith('decoche:')) m.dec.add(x.slice(8)); else if(x.startsWith('fus:')) m.fus.add(x.slice(4)); else if(x.startsWith('sig:')) m.sig.add(x.slice(4)); }
+  return memoCache=m; }
+function retenir(cle, remplacer){ let d=state.distincts||[]; if(remplacer) d=d.filter(x=>!(typeof x==='string' && x.startsWith(remplacer))); if(!d.includes(cle)) d=d.concat(cle); state.distincts=d; }
+function oublier(prefixe){ state.distincts=(state.distincts||[]).filter(x=>!(typeof x==='string' && x.startsWith(prefixe))); }
+const aliasMots = k => { const a=memoire().alias; for(let n=0; a.has(k) && n<5; n++) k=a.get(k); return k; };
+function retenirAlias(de, vers){ if(!de||!vers) return; const a=motsTries((de.nom||'')+' '+(de.prenom||'')), b=motsTries((vers.nom||'')+' '+(vers.prenom||''));
+  if(!a || !b || a===b) return; oublier('alias:'+b+'=>'); retenir('alias:'+a+'=>'+b, 'alias:'+a+'=>'); }
+// signature d'une ligne (patient · date · IAH) et d'un groupe de lignes
+const sigLigne = r => [motsTries((r.nom||'')+' '+(r.prenom||'')), r.date||'', num(r.iah)??''].join('|');
+const sigGroupe = rows => [...new Set(rows.map(sigLigne))].sort().join('§');
+const samePatient = (r,c) => !!(r.nom||r.prenom) && aliasMots(motsTries(r.nom+' '+r.prenom))===aliasMots(motsTries(c.nom+' '+c.prenom));
 const rowsOf = r => state.consults.filter(c=>samePatient(r,c));
 // Noms qui ne sont JAMAIS des patients (praticiens, secrétariat… visibles sur l'agenda Doctolib) : jamais importés
 const NON_PATIENTS=[]; // (version téléphone : liste non publiée)
@@ -8249,7 +8275,7 @@ function appliquerPresta(r){
   const p=r._presta, presta=r.prestataire||p.source;
   // patient reconnu : sa fiche (compléter sa dernière consultation) ou nouvelle ligne de consultation ; « ressemble à » : même patient ou autre patient
   if(r.choix==='nouveau') noterDistincts(r);
-  const base=r.proche&&r.choix!=='nouveau'?state.consults.find(x=>x.id===r.proche):null;
+  const base=r.proche&&r.choix!=='nouveau'?state.consults.find(x=>x.id===r.proche):null; if(base) retenirAlias(r, base);
   const lst=(base?rowsOf(base):rowsOf(r)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   // Capture d'un portail prestataire = état des lieux à un instant T : jamais de nouvelle ligne de consultation,
   // ni de lieu (PMB / Somnum), ni de date de consultation. Patient inconnu : non intégré (signalé à la fin de l'import).
@@ -9279,12 +9305,22 @@ function texteVersConsultations(t, annee){
 let imp={rows:null, source:'', annee:new Date().getFullYear(), msg:''};
 const RANG=Object.fromEntries(STATUTS.map((s,i)=>[s.v,i]));
 // Même patient et même examen : même date, date manquante d'un côté, ou même IAH
-function existante(r){ return state.consults.find(c=>samePatient(r,c) && (c.date===r.date || !c.date || !r.date || (num(c.iah)!=null && num(c.iah)===num(r.iah)))); }
+function existante(r){ return state.consults.find(c=>samePatient(r,c) && (c.date===r.date || !c.date || !r.date || (num(c.iah)!=null && num(c.iah)===num(r.iah))))
+  || (memoire().fus.has(sigLigne(r)) ? rowsOf(r).sort((a,b)=>nbInfos(b)-nbInfos(a))[0] : undefined); } // ligne déjà fusionnée une fois
 // Doublons potentiels d'une ligne importée :
 //  - ex : même examen déjà dans le tableau (sera complété, pas dupliqué)
 //  - connu : patient déjà dans le tableau avec une autre date
 //  - dupImp : même patient déjà présent plus haut dans la liste importée
+function memoImport(r){
+  if(r._sig0!==undefined) return; r._sig0=sigLigne(r); const m=memoire(), note=t=>r._memo=(r._memo||[]).concat(t);
+  const co=m.corr.get(r._sig0); if(co){ for(const [k,v] of Object.entries(co)) if(['nom','prenom','date','iah'].includes(k)) r[k]=v; note('corrigée comme la dernière fois'); }
+  const k=motsTries((r.nom||'')+' '+(r.prenom||'')), ka=k?aliasMots(k):k;
+  if(ka!==k){ const c=state.consults.find(c=>c.nom && motsTries(c.nom+' '+(c.prenom||''))===ka);
+    if(c){ note(`« ${r.nom} ${r.prenom||''} » = ${c.nom} ${c.prenom||''} (même patient, choix retenu)`); r.nom=c.nom; r.prenom=c.prenom||''; } }
+  if(m.dec.has(r._sig0)){ r._decoche=true; note('décochée la dernière fois'); }
+}
 function marquerDoublons(R){
+  R.forEach(memoImport);
   R.forEach((r,i)=>{
     if(r._nox){
       const c=correspondanceNox(r);
@@ -9328,6 +9364,7 @@ function marquerDoublons(R){
     choixImport(r, !!(r.ex||r.connu));
     r.doublon=!!(r.ex||r.connu||r.dupImp>=0||r.proche);
   });
+  R.forEach(r=>{ if(r._decoche && !r._decocheFait){ r.sel=false; r.selAuto=false; r._decocheFait=true; } });
 }
 function impSetRows(rows, source, ajouter){
   // dernier filet, quelle que soit la source : un praticien n'est jamais importé comme patient
@@ -9492,7 +9529,9 @@ function aVerifierImport(r){
   if((r._somnum||r._agenda||r._adr||r._motif) && !r.date) return 'date non lue';
   if(r._ocr && /^\d{2,3}$/.test(r.iah||'')) return 'IAH à vérifier (virgule perdue ?)';
   if(r._somnum || r._presta || r._adr || r._agenda || (r._nox&&r.maj)) return '';
-  if(r.ex) return 'examen déjà dans le tableau';
+  if(r.ex){ const c=state.consults.find(x=>x.id===r.ex); // même document réimporté : rien de nouveau, rien à trancher
+    if(memoire().fus.has(sigLigne(r)) || (c && (c.date||'')===(r.date||'') && num(c.iah)===num(r.iah))) return '';
+    return 'examen déjà dans le tableau'; }
   if(r.connu) return 'patient déjà dans le tableau (autre date)';
   return '';
 }
@@ -9586,7 +9625,7 @@ function renderImport(){
       <td class="cell-sel" title="${av?'⚠️ À vérifier : '+esc(av)+' — ':'✅ Ligne sûre — '}cliquer pour cocher · glisser pour cocher plusieurs lignes · Maj+clic pour une plage"><input type="checkbox" data-f="sel" ${r.sel?'checked':''}>${av?'<span class="imp-av" aria-label="à vérifier">⚠️</span>':''}</td>
       ${dbl?`<td class="hint" style="min-width:260px">${pourquoi(r)}</td>`:''}
       <td><input type="date" data-f="date" value="${esc(r.date)}"></td>
-      <td><input type="text" data-f="nom" value="${esc(r.nom)}"></td>
+      <td><input type="text" data-f="nom" value="${esc(r.nom)}">${r._memo?`<div class="imp-memo" title="Choix retenu lors d'un import précédent">🧠 ${r._memo.map(esc).join(' · ')}</div>`:''}</td>
       <td><input type="text" data-f="prenom" value="${esc(r.prenom)}"></td>
       <td><input class="num${suspect?' ocr-filled':''}" type="text" data-f="iah" value="${esc(r.iah)}"${suspect?' title="Virgule peut-être perdue à la lecture de l\'image (ex. 94 au lieu de 9,4) : à vérifier"':''}></td>
       <td><select data-f="statut" class="st-${r.statut}">${[...STATUTS].sort((a,b)=>(b.v==='cr')-(a.v==='cr')).map(s=>`<option value="${s.v}" ${s.v===r.statut?'selected':''}>${s.label}</option>`).join('')}</select></td>
@@ -9663,6 +9702,9 @@ function renderImport(){
     el.addEventListener('change',()=>{
       r[f]=f==='sel'?el.checked:el.value;
       if(f==='choix') r._choixAuto=false;
+      if(r._sig0){ // retenu pour le prochain import du même document
+        if(f==='sel'){ if(el.checked) oublier('decoche:'+r._sig0); else retenir('decoche:'+r._sig0); save(); }
+        if(['nom','prenom','date','iah'].includes(f)){ retenir('corr:'+r._sig0+'=>'+JSON.stringify({nom:r.nom, prenom:r.prenom||'', date:r.date||'', iah:r.iah||''}), 'corr:'+r._sig0+'=>'); save(); } }
       if(f==='nom'||f==='prenom'||f==='date'||f==='iah') marquerDoublons(R);
       renderImport();
     });
@@ -9726,6 +9768,7 @@ function renderImport(){
       if(!r._agenda && r.choix){
         if(r.choix==='nouveau') noterDistincts(r);
         else { const base=r.proche?state.consults.find(c=>c.id===r.proche):null, lst=(base?rowsOf(base):rowsOf(r)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+          if(base) retenirAlias(r, base);
           if(lst.length){ r.nom=lst[0].nom; r.prenom=lst[0].prenom||''; // écriture de la fiche existante : une seule fiche par patient
             if(r.choix==='ligne') forceNouv=true; else cibleFiche=lst.find(c=>c.date===r.date) || (base?null:existante(r)) || lst[0]; } } }
       const ex=(r._agenda==='bleu'||forceNouv)?null:(cibleFiche||existante(r)); // recalculé ligne par ligne : un doublon interne à l'import complète la ligne déjà ajoutée
@@ -10095,6 +10138,7 @@ function noterDdnExamen(c, r){
     if(!o.ddn){ o.ddn=r.ddn; m=` · 🎂 date de naissance ajoutée : ${fmtDate(r.ddn)}`; }
     else if(o.ddn!==r.ddn) alerte=`date de naissance du rapport${r.date?' du '+fmtDate(r.date):''} : ${fmtDate(r.ddn)} ≠ fiche : ${fmtDate(o.ddn)}`+(alerte?' — '+alerte:'');
   }
+  if(alerte && ((o.ddnVus||[]).includes(alerte) || (r.ddn && r.ddn!==o.ddn && (o.ddnVus||[]).includes('ddn:'+r.ddn)))) alerte=''; // déjà vu et tranché
   if(alerte){ o.ddnAlerte={txt:alerte, lue:r.ddn||'', date:r.date||'', le:today()}; m+=` · <b style="color:#c0392b">⚠️ date de naissance à vérifier</b> (${esc(alerte)})`; }
   return m;
 }
