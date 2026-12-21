@@ -7840,7 +7840,7 @@ const MOT_MAJ=/^[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ'-]+$/;
 function splitNomComplet(s){
   const mots=s.trim().split(/\s+/).filter(Boolean);
   let nom=mots.filter(w=>MOT_MAJ.test(w)), pre=mots.filter(w=>!MOT_MAJ.test(w));
-  if(!nom.length && pre.length>1){ nom=[pre.pop()]; }
+  if(!nom.length && pre.length>1){ nom=[pre.pop()]; while(pre.length>1 && /^(da|de|del|della|des|di|do|dos|das|du|van|von|der|den|le|la|ben|bin|el|al|mac|mc|saint|st|d'|l')$/i.test(pre[pre.length-1])) nom.unshift(pre.pop()); }
   if(!pre.length && nom.length>1) pre=[nom.pop()];
   return {nom:nom.join(' ').toUpperCase(), prenom:capName(pre.join(' '))};
 }
@@ -8230,7 +8230,10 @@ function parseListeASD(mots){
       fu=nums[0]?dec(nums[0].s):''; ia=nums[1]?dec(nums[1].s):''; }
     // case du patient : à gauche de la colonne « Traitement en cours »
     const tr=B.filter(m=>/^traitement$/.test(m.n) && m.x<a.d.x).sort((x,y)=>x.x-y.x)[0];
-    const lim=tr?tr.x-hm*0.5:a.d.x-hm*10;
+    let lim=tr?tr.x-hm*0.5:a.d.x-hm*10;
+    // colonne SÉCU (en-tête ou n° à 13-15 chiffres) : sa petite icône de carte Vitale est parfois lue comme des lettres → hors de la case du patient
+    const hS=M.find(m=>/^s[ée]cu$/i.test(m.s.trim())), nS=B.filter(m=>/^[12][\dAB]{5}/i.test(m.s.replace(/\s/g,'')) && m.s.replace(/\D/g,'').length>=6).sort((x,y)=>x.x-y.x)[0];
+    const xS=Math.min(hS?hS.x:Infinity, nS?nS.x:Infinity); if(isFinite(xS) && xS-hm*0.5<lim) lim=xS-hm*0.5;
     const G=B.filter(m=>m.x+m.w<=lim).sort((x,y)=>x.cy-y.cy), lignes=[];
     for(const m of G){ const l=lignes[lignes.length-1]; if(l && Math.abs(m.cy-l.cy)<hm*0.6) l.m.push(m); else lignes.push({cy:m.cy, m:[m]}); }
     lignes.forEach(l=>l.m.sort((x,y)=>x.x-y.x));
